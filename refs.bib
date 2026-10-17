@@ -237,20 +237,22 @@
   organization={IEEE}
 }
 
-@article{expand-simclr,
-  author = {Ting Chen and Simon Kornblith and Mohammad Norouzi and Geoffrey Hinton},
-  title = {{A Simple Framework for Contrastive Learning of Visual Representations}},
-  journal = {arXiv preprint arXiv:2002.05709},
-  year = {2020},
-  url = {https://arxiv.org/abs/2002.05709}
+% 以下expand-simclr、expand-moco、expand-vicregl、expand-dira已按PEAC/ACE-v2论文bib更新为正式发表版本，键名保持不变。
+@inproceedings{expand-simclr,
+  title={A simple framework for contrastive learning of visual representations},
+  author={Chen, Ting and Kornblith, Simon and Norouzi, Mohammad and Hinton, Geoffrey},
+  booktitle={International Conference on Machine Learning},
+  pages={1597--1607},
+  year={2020},
+  organization={PMLR}
 }
 
-@article{expand-moco,
-  author = {Kaiming He and Haoqi Fan and Yuxin Wu and Saining Xie and Ross Girshick},
-  title = {{Momentum Contrast for Unsupervised Visual Representation Learning}},
-  journal = {arXiv preprint arXiv:1911.05722},
-  year = {2019},
-  url = {https://arxiv.org/abs/1911.05722}
+@inproceedings{expand-moco,
+  title={Momentum contrast for unsupervised visual representation learning},
+  author={He, Kaiming and Fan, Haoqi and Wu, Yuxin and Xie, Saining and Girshick, Ross},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={9729--9738},
+  year={2020}
 }
 
 @article{expand-genesis,
@@ -269,12 +271,12 @@
   url = {https://arxiv.org/abs/2102.10680}
 }
 
-@article{expand-vicregl,
-  author = {Adrien Bardes and Jean Ponce and Yann LeCun},
-  title = {{VICRegL: Self-Supervised Learning of Local Visual Features}},
-  journal = {arXiv preprint arXiv:2210.01571},
-  year = {2022},
-  url = {https://arxiv.org/abs/2210.01571}
+@inproceedings{expand-vicregl,
+  title={{VICRegL}: Self-Supervised Learning of Local Visual Features},
+  author={Bardes, Adrien and Ponce, Jean and LeCun, Yann},
+  booktitle={Advances in Neural Information Processing Systems},
+  volume={35},
+  year={2022}
 }
 
 @article{expand-ibot,
@@ -285,18 +287,998 @@
   url = {https://arxiv.org/abs/2111.07832}
 }
 
-@article{expand-dira,
-  author = {Fatemeh Haghighi and Mohammad Reza Hosseinzadeh Taher and Michael B. Gotway and Jianming Liang},
-  title = {{DiRA: Discriminative, Restorative, and Adversarial Learning for Self-supervised Medical Image Analysis}},
-  journal = {arXiv preprint arXiv:2204.10437},
-  year = {2022},
-  url = {https://arxiv.org/abs/2204.10437}
+@inproceedings{expand-dira,
+  title={{DiRA}: Discriminative, restorative, and adversarial learning for self-supervised medical image analysis},
+  author={Haghighi, Fatemeh and Taher, Mohammad Reza Hosseinzadeh and Gotway, Michael B and Liang, Jianming},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={20824--20834},
+  year={2022}
 }
 
-@article{expand-adam,
-  author = {Mohammad Reza Hosseinzadeh Taher and Michael B. Gotway and Jianming Liang},
-  title = {{Representing Part-Whole Hierarchies in Foundation Models by Learning Localizability, Composability, and Decomposability from Anatomy via Self-Supervision}},
-  journal = {arXiv preprint arXiv:2404.15672},
-  year = {2024},
-  url = {https://arxiv.org/abs/2404.15672}
+@inproceedings{expand-adam,
+  author = {Hosseinzadeh Taher, Mohammad Reza and Gotway, Michael B. and Liang, Jianming},
+  title = {Representing Part-Whole Hierarchies in Foundation Models by Learning Localizability, Composability, and Decomposability from Anatomy via Self-Supervision},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages = {11269--11281},
+  year = {2024}
+}
+
+% ---------- 第二章（PEAC）及绪论1.2.1节补充文献；除特别注明外均取自PEAC_arXiv_BMVC/egbib.bib或ACE-v2_Submitting_MedIA/refs.bib ----------
+
+@inproceedings{pang2022popar,
+  title={{POPAR}: Patch Order Prediction and Appearance Recovery for Self-supervised Medical Image Analysis},
+  author={Pang, Jiaxuan and Haghighi, Fatemeh and Ma, DongAo and Islam, Nahid Ul and Hosseinzadeh Taher, Mohammad Reza and Gotway, Michael B and Liang, Jianming},
+  booktitle={MICCAI Workshop on Domain Adaptation and Representation Transfer},
+  pages={77--87},
+  year={2022},
+  organization={Springer}
+}
+
+@article{amir2021deep,
+  title={Deep {ViT} features as dense visual descriptors},
+  author={Amir, Shir and Gandelsman, Yossi and Bagon, Shai and Dekel, Tali},
+  journal={arXiv preprint arXiv:2112.05814},
+  year={2021}
+}
+
+@article{chen2020improved,
+  title={Improved baselines with momentum contrastive learning},
+  author={Chen, Xinlei and Fan, Haoqi and Girshick, Ross and He, Kaiming},
+  journal={arXiv preprint arXiv:2003.04297},
+  year={2020}
+}
+
+@inproceedings{chen2021exploring,
+  title={Exploring simple siamese representation learning},
+  author={Chen, Xinlei and He, Kaiming},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={15750--15758},
+  year={2021}
+}
+
+@inproceedings{zbontar2021barlow,
+  title={Barlow twins: Self-supervised learning via redundancy reduction},
+  author={Zbontar, Jure and Jing, Li and Misra, Ishan and LeCun, Yann and Deny, St{\'e}phane},
+  booktitle={International Conference on Machine Learning},
+  pages={12310--12320},
+  year={2021},
+  organization={PMLR}
+}
+
+@inproceedings{chen2021empirical,
+  title={An empirical study of training self-supervised vision transformers},
+  author={Chen, Xinlei and Xie, Saining and He, Kaiming},
+  booktitle={Proceedings of the IEEE/CVF International Conference on Computer Vision},
+  pages={9640--9649},
+  year={2021}
+}
+
+@article{bao2021beit,
+  title={{BEiT}: {BERT} pre-training of image transformers},
+  author={Bao, Hangbo and Dong, Li and Piao, Songhao and Wei, Furu},
+  journal={arXiv preprint arXiv:2106.08254},
+  year={2021}
+}
+
+@inproceedings{deng2009imagenet,
+  title={{ImageNet}: A large-scale hierarchical image database},
+  author={Deng, Jia and Dong, Wei and Socher, Richard and Li, Li-Jia and Li, Kai and Fei-Fei, Li},
+  booktitle={2009 IEEE Conference on Computer Vision and Pattern Recognition},
+  pages={248--255},
+  year={2009},
+  organization={IEEE}
+}
+
+@article{jaeger2014two,
+  title={Two public chest {X}-ray datasets for computer-aided screening of pulmonary diseases},
+  author={Jaeger, Stefan and Candemir, Sema and Antani, Sameer and W{\'a}ng, Y{\`\i}-Xi{\'a}ng J and Lu, Pu-Xuan and Thoma, George},
+  journal={Quantitative Imaging in Medicine and Surgery},
+  volume={4},
+  number={6},
+  pages={475},
+  year={2014},
+  publisher={AME Publications}
+}
+
+% 原bib条目缺少作者与题名，按挑战赛页面补全，请核对。
+@misc{rsna,
+  title={{RSNA} Pneumonia Detection Challenge},
+  author={{Radiological Society of North America}},
+  year={2018},
+  howpublished={\url{https://www.kaggle.com/c/rsna-pneumonia-detection-challenge}}
+}
+
+@article{shiraishi2000development,
+  title={Development of a digital image database for chest radiographs with and without a lung nodule: receiver operating characteristic analysis of radiologists' detection of pulmonary nodules},
+  author={Shiraishi, Junji and Katsuragawa, Shigehiko and Ikezoe, Junpei and Matsumoto, Tsuneo and Kobayashi, Takeshi and Komatsu, Ken-ichi and Matsui, Mitate and Fujita, Hiroshi and Kodera, Yoshie and Doi, Kunio},
+  journal={American Journal of Roentgenology},
+  volume={174},
+  number={1},
+  pages={71--74},
+  year={2000},
+  publisher={Am Roentgen Ray Soc}
+}
+
+@article{loshchilov2017decoupled,
+  title={Decoupled weight decay regularization},
+  author={Loshchilov, Ilya and Hutter, Frank},
+  journal={arXiv preprint arXiv:1711.05101},
+  year={2017}
+}
+
+@article{tarvainen2017mean,
+  title={Mean teachers are better role models: Weight-averaged consistency targets improve semi-supervised deep learning results},
+  author={Tarvainen, Antti and Valpola, Harri},
+  journal={Advances in Neural Information Processing Systems},
+  volume={30},
+  year={2017}
+}
+
+@inproceedings{ma2022benchmarking,
+  title={Benchmarking and Boosting Transformers for Medical Image Classification},
+  author={Ma, DongAo and Hosseinzadeh Taher, Mohammad Reza and Pang, Jiaxuan and Islam, Nahid Ul and Haghighi, Fatemeh and Gotway, Michael B and Liang, Jianming},
+  booktitle={Domain Adaptation and Representation Transfer: 4th MICCAI Workshop, DART 2022},
+  pages={12--22},
+  year={2022},
+  organization={Springer}
+}
+
+@inproceedings{o2020unsupervised,
+  title={Unsupervised learning of dense visual representations},
+  author={O Pinheiro, Pedro O and Almahairi, Amjad and Benmalek, Ryan and Golemo, Florian and Courville, Aaron C},
+  booktitle={Advances in Neural Information Processing Systems},
+  volume={33},
+  pages={4489--4500},
+  year={2020}
+}
+
+@inproceedings{xie2021propagate,
+  title={Propagate yourself: Exploring pixel-level consistency for unsupervised visual representation learning},
+  author={Xie, Zhenda and Lin, Yutong and Zhang, Zheng and Cao, Yue and Lin, Stephen and Hu, Han},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={16684--16693},
+  year={2021}
+}
+
+@inproceedings{wang2021dense,
+  title={Dense contrastive learning for self-supervised visual pre-training},
+  author={Wang, Xinlong and Zhang, Rufeng and Shen, Chunhua and Kong, Tao and Li, Lei},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={3024--3033},
+  year={2021}
+}
+
+@inproceedings{xiao2021region,
+  title={Region similarity representation learning},
+  author={Xiao, Tete and Reed, Colorado J and Wang, Xiaolong and Keutzer, Kurt and Darrell, Trevor},
+  booktitle={Proceedings of the IEEE/CVF International Conference on Computer Vision},
+  pages={10539--10548},
+  year={2021}
+}
+
+@inproceedings{yun2022patch,
+  title={Patch-level representation learning for self-supervised vision transformers},
+  author={Yun, Sukmin and Lee, Hankook and Kim, Jaehyung and Shin, Jinwoo},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={8354--8363},
+  year={2022}
+}
+
+@inproceedings{zhou2017fine,
+  title={Fine-tuning convolutional neural networks for biomedical image analysis: actively and incrementally},
+  author={Zhou, Zongwei and Shin, Jae and Zhang, Lei and Gurudu, Suryakanth and Gotway, Michael and Liang, Jianming},
+  booktitle={Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition},
+  pages={7340--7351},
+  year={2017}
+}
+
+@article{tajbakhsh2021guest,
+  title={Guest editorial annotation-efficient deep learning: the holy grail of medical imaging},
+  author={Tajbakhsh, Nima and Roth, Holger and Terzopoulos, Demetri and Liang, Jianming},
+  journal={IEEE Transactions on Medical Imaging},
+  volume={40},
+  number={10},
+  pages={2526--2533},
+  year={2021},
+  publisher={IEEE}
+}
+
+@inproceedings{taleb2021multimodal,
+  title={Multimodal self-supervised learning for medical image analysis},
+  author={Taleb, Aiham and Lippert, Christoph and Klein, Tassilo and Nabi, Moin},
+  booktitle={Information Processing in Medical Imaging: 27th International Conference, IPMI 2021},
+  pages={661--673},
+  year={2021},
+  organization={Springer}
+}
+
+% 已发表论文的bib中均无此条目，按CVPR 2022正式版补录，请核对。
+@inproceedings{liu2022convnet,
+  title={A {ConvNet} for the 2020s},
+  author={Liu, Zhuang and Mao, Hanzi and Wu, Chao-Yuan and Feichtenhofer, Christoph and Darrell, Trevor and Xie, Saining},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={11976--11986},
+  year={2022}
+}
+
+% ==================== 第三章（ACE/ACE-v2）补充文献，取自ACE-v2与ACE会议版bib ====================
+@inproceedings{hosseinzadeh2023towards,
+  title={Towards Foundation Models Learned from Anatomy in Medical Imaging via Self-Supervision},
+  author={Hosseinzadeh Taher, Mohammad Reza and Gotway, Michael B. and Liang, Jianming},
+  booktitle={MICCAI Workshop on Domain Adaptation and Representation Transfer},
+  pages={94--104},
+  year={2023},
+  publisher={Springer}
+}
+
+@article{perez2025exploring,
+  title={Exploring Scalable Medical Image Encoders beyond Text Supervision},
+  author={Perez-Garcia, Fernando and Sharma, Harshita and Bond-Taylor, Sam and Bouzid, Kenza and Salvatelli, Valentina and Ilse, Maximilian and Bannur, Shruthi and Castro, Daniel C. and Schwaighofer, Anton and Lungren, Matthew P. and others},
+  journal={Nature Machine Intelligence},
+  volume={7},
+  number={1},
+  pages={119--130},
+  year={2025}
+}
+
+@article{yao2025eva,
+  title={{EVA-X}: A Foundation Model for General Chest X-ray Analysis with Self-Supervised Learning},
+  author={Yao, Jingfeng and Wang, Xinggang and Song, Yuehao and Zhao, Huangxuan and Ma, Jun and Chen, Yajie and Liu, Wenyu and Wang, Bo},
+  journal={npj Digital Medicine},
+  volume={8},
+  number={1},
+  pages={678},
+  year={2025}
+}
+
+% 原bib为arXiv版本，此处按NeurIPS 2023正式版本整理，请核对
+@inproceedings{wang2023droppos,
+  title={{DropPos}: Pre-Training Vision Transformers by Reconstructing Dropped Positions},
+  author={Wang, Haochen and Fan, Junsong and Wang, Yuxi and Song, Kaiyou and Wang, Tong and Zhang, Zhaoxiang},
+  booktitle={Advances in Neural Information Processing Systems},
+  volume={36},
+  year={2023}
+}
+
+@article{tiu2022expert,
+  title={Expert-Level Detection of Pathologies from Unannotated Chest X-ray Images via Self-Supervised Learning},
+  author={Tiu, Ekin and Talius, Ellie and Patel, Pujan and Langlotz, Curtis P. and Ng, Andrew Y. and Rajpurkar, Pranav},
+  journal={Nature Biomedical Engineering},
+  volume={6},
+  number={12},
+  pages={1399--1406},
+  year={2022}
+}
+
+@inproceedings{luo2024devide,
+  title={{DeViDe}: Faceted Medical Knowledge to Enhance Vision Foundation Model Pretraining for Radiology},
+  author={Luo, Haozhe and Zhou, Ziyu and Hou, Zhiwei and Royer, Corentin and Reyes, Mauricio and Sekuboyina, Anjany and Menze, Bjoern},
+  booktitle={IEEE International Conference on Bioinformatics and Biomedicine (BIBM)},
+  pages={1779--1782},
+  year={2025},
+  doi={10.1109/BIBM66473.2025.11357035},
+  note={作者全名与顺序请核对}
+}
+
+@article{lian2021structure,
+  title={A Structure-Aware Relation Network for Thoracic Diseases Detection and Segmentation},
+  author={Lian, Jie and Liu, Jingyu and Zhang, Shu and Gao, Kai and Liu, Xiaoqing and Zhang, Dingwen and Yu, Yizhou},
+  journal={IEEE Transactions on Medical Imaging},
+  volume={40},
+  number={8},
+  pages={2042--2052},
+  year={2021}
+}
+
+@misc{siim-acr,
+  author = {Zawacki, Anna and Wu, Carol and Shih, George and Elliott, Julia and Fomitchev, Mikhail and Hussain, Mohannad and Lakhani, Paras and Culliton, Phil and Bao, Shunxing},
+  title = {{SIIM-ACR} Pneumothorax Segmentation},
+  year = {2019},
+  howpublished = {\url{https://kaggle.com/competitions/siim-acr-pneumothorax-segmentation}}
+}
+
+@misc{tahir2021covidquex,
+  author = {Tahir, Anas M. and Chowdhury, Muhammad E. H. and Qiblawey, Yazan and Khandakar, Amith and Rahman, Tawsifur and Kiranyaz, Serkan and Khurshid, Uzair and Ibtehaz, Nabil and Mahmud, Sakib and Ezeddin, Maymouna},
+  title = {{COVID-QU-Ex} Dataset},
+  year = {2021},
+  howpublished = {Kaggle},
+  doi = {10.34740/kaggle/dsv/3122958}
+}
+
+@inproceedings{sun2019deep,
+  title={Deep High-Resolution Representation Learning for Human Pose Estimation},
+  author={Sun, Ke and Xiao, Bin and Liu, Dong and Wang, Jingdong},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={5693--5703},
+  year={2019}
+}
+
+@inproceedings{radford2021learning,
+  title={Learning Transferable Visual Models from Natural Language Supervision},
+  author={Radford, Alec and Kim, Jong Wook and Hallacy, Chris and Ramesh, Aditya and Goh, Gabriel and Agarwal, Sandhini and Sastry, Girish and Askell, Amanda and Mishkin, Pamela and Clark, Jack and others},
+  booktitle={International Conference on Machine Learning},
+  pages={8748--8763},
+  year={2021},
+  publisher={PMLR}
+}
+
+@article{hinton2023represent,
+  title={How to Represent Part-Whole Hierarchies in a Neural Network},
+  author={Hinton, Geoffrey},
+  journal={Neural Computation},
+  volume={35},
+  number={3},
+  pages={413--452},
+  year={2023}
+}
+
+@inproceedings{selvaraju2017grad,
+  title={{Grad-CAM}: Visual Explanations from Deep Networks via Gradient-Based Localization},
+  author={Selvaraju, Ramprasaath R. and Cogswell, Michael and Das, Abhishek and Vedantam, Ramakrishna and Parikh, Devi and Batra, Dhruv},
+  booktitle={Proceedings of the IEEE International Conference on Computer Vision},
+  pages={618--626},
+  year={2017}
+}
+
+@inproceedings{jiang2023anatomical,
+  title={Anatomical Invariance Modeling and Semantic Alignment for Self-Supervised Learning in {3D} Medical Image Analysis},
+  author={Jiang, Yankai and Sun, Mingze and Guo, Heng and Bai, Xiaoyu and Yan, Ke and Lu, Le and Xu, Minfeng},
+  booktitle={Proceedings of the IEEE/CVF International Conference on Computer Vision},
+  pages={15859--15869},
+  year={2023}
+}
+
+@inproceedings{wu2024voco,
+  title={{VoCo}: A Simple-yet-Effective Volume Contrastive Learning Framework for {3D} Medical Image Analysis},
+  author={Wu, Linshan and Zhuang, Jiaxin and Chen, Hao},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={22873--22882},
+  year={2024}
+}
+
+@inproceedings{zhou2025lamps,
+  title={Lamps: Learning Anatomy from Multiple Perspectives via Self-Supervision in Chest Radiographs},
+  author={Zhou, Ziyu and Luo, Haozhe and Taher, Mohammad Reza Hosseinzadeh and Pang, Jiaxuan and Ding, Xiaowei and Gotway, Michael B. and Liang, Jianming},
+  booktitle={Foundation Models for General Medical AI: Third International Workshop, MedAGI 2025, Held in Conjunction with MICCAI 2025},
+  year={2025},
+  publisher={Springer}
+}
+
+@article{ma2025fully,
+  title={A Fully Open {AI} Foundation Model Applied to Chest Radiography},
+  author={Ma, DongAo and Pang, Jiaxuan and Gotway, Michael B. and Liang, Jianming},
+  journal={Nature},
+  year={2025}
+}
+
+@inproceedings{islam2025foundation,
+  title={Foundation {X}: Integrating Classification, Localization, and Segmentation through Lock-Release Pretraining Strategy for Chest X-ray Analysis},
+  author={Islam, Nahid Ul and Ma, DongAo and Pang, Jiaxuan and Velan, Shivasakthi Senthil and Gotway, Michael and Liang, Jianming},
+  booktitle={2025 IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  pages={3647--3656},
+  year={2025}
+}
+
+@article{oquab2023dinov2,
+  title={{DINOv2}: Learning Robust Visual Features without Supervision},
+  author={Oquab, Maxime and Darcet, Timoth{\'e}e and Moutakanni, Th{\'e}o and Vo, Huy and Szafraniec, Marc and Khalidov, Vasil and Fernandez, Pierre and Haziza, Daniel and Massa, Francisco and El-Nouby, Alaaeldin and others},
+  journal={arXiv preprint arXiv:2304.07193},
+  year={2023}
+}
+
+@inproceedings{islam2023self,
+  title={Self-Supervised Learning with Local Contrastive Loss for Detection and Semantic Segmentation},
+  author={Islam, Ashraful and Lundell, Benjamin and Sawhney, Harpreet and Sinha, Sudipta N. and Morales, Peter and Radke, Richard J.},
+  booktitle={Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision},
+  pages={5624--5633},
+  year={2023}
+}
+
+@article{van2008visualizing,
+  title={Visualizing Data Using {t-SNE}},
+  author={Van der Maaten, Laurens and Hinton, Geoffrey},
+  journal={Journal of Machine Learning Research},
+  volume={9},
+  number={11},
+  pages={2579--2605},
+  year={2008}
+}
+
+@article{cho2023chess,
+  title={{CheSS}: Chest X-ray Pre-trained Model via Self-Supervised Contrastive Learning},
+  author={Cho, Kyungjin and Kim, Ki Duk and Nam, Yujin and Jeong, Jiheon and Kim, Jeeyoung and Choi, Changyong and Lee, Soyoung and Lee, Jun Soo and Woo, Seoyeon and Hong, Gil-Sun and others},
+  journal={Journal of Digital Imaging},
+  volume={36},
+  number={3},
+  pages={902--910},
+  year={2023}
+}
+
+@inproceedings{bucilua2006model,
+  title={Model Compression},
+  author={Bucilu{\v{a}}, Cristian and Caruana, Rich and Niculescu-Mizil, Alexandru},
+  booktitle={Proceedings of the 12th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+  pages={535--541},
+  year={2006}
+}
+
+@inproceedings{luo2025xbench,
+  title={{XBench}: A Comprehensive Benchmark for Visual-Language Explanations in Chest Radiography},
+  author={Luo, Haozhe and Shu, Shelley Zixin and Zhou, Ziyu and Ot{\'a}lora, Sebastian and Reyes, Mauricio},
+  booktitle={IEEE International Symposium on Biomedical Imaging (ISBI)},
+  pages={1--5},
+  publisher={IEEE},
+  year={2026},
+  doi={10.1109/ISBI61048.2026.11515566}
+}
+
+@misc{nci_plco_images,
+  author = {{National Cancer Institute}},
+  title = {{PLCO} Images},
+  howpublished = {The Cancer Data Access System, \url{https://cdas.cancer.gov/learn/plco/images/}}
+}
+
+@article{chowdhury2020ai,
+  author = {Chowdhury, Muhammad E. H. and Rahman, Tawsifur and Khandakar, Amith and Mazhar, Rashid and Kadir, Muhammad Abdul and Mahbub, Zaid Bin and Islam, Khandaker Reajul and Khan, Muhammad Salman and Iqbal, Atif and Al-Emadi, Nasser and Reaz, Mamun Bin Ibne and Islam, Muhammad Tariqul},
+  title = {Can {AI} Help in Screening Viral and {COVID-19} Pneumonia?},
+  journal = {IEEE Access},
+  volume = {8},
+  pages = {132665--132676},
+  year = {2020}
+}
+
+@article{rahman2021image,
+  author = {Rahman, Tawsifur and Khandakar, Amith and Qiblawey, Yazan and Tahir, Anas and Kiranyaz, Serkan and Kashem, Saad Bin Abul and Islam, Mohammad Tariqul and Al Maadeed, Somaya and Zughaier, Susu M. and Khan, Muhammad Salman and Chowdhury, Muhammad E. H.},
+  title = {Exploring the Effect of Image Enhancement Techniques on {COVID-19} Detection Using Chest {X-ray} Images},
+  journal = {Computers in Biology and Medicine},
+  volume = {132},
+  pages = {104319},
+  year = {2021}
+}
+
+@article{nguyen2022vindr,
+  title={{VinDr-CXR}: An Open Dataset of Chest X-rays with Radiologist's Annotations},
+  author={Nguyen, Ha Q. and Lam, Khanh and Le, Linh T. and Pham, Hieu H. and Tran, Dat Q. and Nguyen, Dung B. and Le, Dung D. and Pham, Chi M. and Tong, Hang T. T. and Dinh, Diep H. and others},
+  journal={Scientific Data},
+  volume={9},
+  number={1},
+  pages={429},
+  year={2022}
+}
+
+@article{rosenthal2017tb,
+  title={The {TB} Portals: An Open-Access, Web-Based Platform for Global Drug-Resistant-Tuberculosis Data Sharing and Analysis},
+  author={Rosenthal, Alex and Gabrielian, Andrei and Engle, Eric and Hurt, Darrell E. and Alexandru, Sofia and Crudu, Valeriu and Sergueev, Eugene and Kirichenko, Valery and Lapitskii, Vladzimir and Snezhko, Eduard and others},
+  journal={Journal of Clinical Microbiology},
+  volume={55},
+  number={11},
+  pages={3267--3282},
+  year={2017}
+}
+
+@article{demner2016preparing,
+  title={Preparing a Collection of Radiology Examinations for Distribution and Retrieval},
+  author={Demner-Fushman, Dina and Kohli, Marc D. and Rosenman, Marc B. and Shooshan, Sonya E. and Rodriguez, Laritza and Antani, Sameer and Thoma, George R. and McDonald, Clement J.},
+  journal={Journal of the American Medical Informatics Association},
+  volume={23},
+  number={2},
+  pages={304--310},
+  year={2016}
+}
+
+@misc{kermany2018labeled,
+  title={Labeled Optical Coherence Tomography ({OCT}) and Chest X-ray Images for Classification},
+  author={Kermany, Daniel and Zhang, Kang and Goldbaum, Michael},
+  howpublished={Mendeley Data, V2},
+  year={2018}
+}
+
+@article{wang2020covid,
+  title={{COVID-Net}: A Tailored Deep Convolutional Neural Network Design for Detection of {COVID-19} Cases from Chest X-ray Images},
+  author={Wang, Linda and Lin, Zhong Qiu and Wong, Alexander},
+  journal={Scientific Reports},
+  volume={10},
+  number={1},
+  pages={19549},
+  year={2020}
+}
+
+@article{tsai2021rsna,
+  title={The {RSNA} International {COVID-19} Open Radiology Database ({RICORD})},
+  author={Tsai, Emily B. and Simpson, Scott and Lungren, Matthew P. and Hershman, Michelle and Roshkovan, Leonid and Colak, Errol and Erickson, Bradley J. and Shih, George and Stein, Anouk and Kalpathy-Cramer, Jayashree and others},
+  journal={Radiology},
+  volume={299},
+  number={1},
+  pages={E204--E213},
+  year={2021}
+}
+
+% ==================== 第四章（HarMoE）补充文献 ====================
+@inproceedings{zhang2022contrastive,
+  title={Contrastive Learning of Medical Visual Representations from Paired Images and Text},
+  author={Zhang, Yuhao and Jiang, Hang and Miura, Yasuhide and Manning, Christopher D. and Langlotz, Curtis P.},
+  booktitle={Machine Learning for Healthcare Conference (MLHC)},
+  pages={2--25},
+  year={2022},
+  organization={PMLR}
+}
+
+@inproceedings{bannur2023learning,
+  title={Learning to Exploit Temporal Structure for Biomedical Vision-Language Processing},
+  author={Bannur, Shruthi and Hyland, Stephanie and Liu, Qianchu and Perez-Garcia, Fernando and Ilse, Maximilian and Castro, Daniel C. and Boecking, Benedikt and Sharma, Harshita and Bouzid, Kenza and Thieme, Anja and others},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={15016--15027},
+  year={2023}
+}
+
+@article{zhang2023biomedclip,
+  title={{BiomedCLIP}: A Multimodal Biomedical Foundation Model Pretrained from Fifteen Million Scientific Image-Text Pairs},
+  author={Zhang, Sheng and Xu, Yanbo and Usuyama, Naoto and Xu, Hanwen and Bagga, Jaspreet and Tinn, Robert and Preston, Sam and Rao, Rajesh and Wei, Mu and Valluri, Naveen and others},
+  journal={arXiv preprint arXiv:2303.00915},
+  year={2023}
+}
+
+@inproceedings{phan2024decomposing,
+  title={Decomposing Disease Descriptions for Enhanced Pathology Detection: A Multi-Aspect Vision-Language Pre-Training Framework},
+  author={Phan, Vu Minh Hieu and Xie, Yutong and Qi, Yuankai and Liu, Lingqiao and Liu, Liyang and Zhang, Bowen and Liao, Zhibin and Wu, Qi and To, Minh-Son and Verjans, Johan W.},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={11492--11501},
+  year={2024}
+}
+
+@article{park2025radzero,
+  title={{RadZero}: Similarity-Based Cross-Attention for Explainable Vision-Language Alignment in Radiology with Zero-Shot Multi-Task Capability},
+  author={Park, Jonggwon and Kim, Soobum and Yoon, Byungmu and Choi, Kyoyun},
+  journal={arXiv preprint arXiv:2504.07416},
+  year={2025},
+  note={arXiv编号请核对}
+}
+
+@inproceedings{chen2022multi,
+  title={Multi-Modal Masked Autoencoders for Medical Vision-and-Language Pre-Training},
+  author={Chen, Zhihong and Du, Yuhao and Hu, Jinpeng and Liu, Yang and Li, Guanbin and Wan, Xiang and Chang, Tsung-Hui},
+  booktitle={Medical Image Computing and Computer Assisted Intervention (MICCAI)},
+  pages={679--689},
+  year={2022},
+  publisher={Springer}
+}
+
+@article{yang2025qwen3,
+  title={{Qwen3} Technical Report},
+  author={Yang, An and Li, Anfeng and Yang, Baosong and Zhang, Beichen and Hui, Binyuan and Zheng, Bo and Yu, Bowen and Gao, Chang and Huang, Chengen and Lv, Chenxu and others},
+  journal={arXiv preprint arXiv:2505.09388},
+  year={2025}
+}
+
+@inproceedings{jia2021scaling,
+  title={Scaling Up Visual and Vision-Language Representation Learning with Noisy Text Supervision},
+  author={Jia, Chao and Yang, Yinfei and Xia, Ye and Chen, Yi-Ting and Parekh, Zarana and Pham, Hieu and Le, Quoc and Sung, Yun-Hsuan and Li, Zhen and Duerig, Tom},
+  booktitle={International Conference on Machine Learning (ICML)},
+  pages={4904--4916},
+  year={2021},
+  organization={PMLR}
+}
+
+@inproceedings{cherti2023reproducible,
+  title={Reproducible Scaling Laws for Contrastive Language-Image Learning},
+  author={Cherti, Mehdi and Beaumont, Romain and Wightman, Ross and Wortsman, Mitchell and Ilharco, Gabriel and Gordon, Cade and Schuhmann, Christoph and Schmidt, Ludwig and Jitsev, Jenia},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={2818--2829},
+  year={2023}
+}
+
+@inproceedings{oakden2020hidden,
+  title={Hidden Stratification Causes Clinically Meaningful Failures in Machine Learning for Medical Imaging},
+  author={Oakden-Rayner, Luke and Dunnmon, Jared and Carneiro, Gustavo and R{\'e}, Christopher},
+  booktitle={Proceedings of the ACM Conference on Health, Inference, and Learning (CHIL)},
+  pages={151--159},
+  year={2020}
+}
+
+@article{zech2018variable,
+  title={Variable Generalization Performance of a Deep Learning Model to Detect Pneumonia in Chest Radiographs: A Cross-Sectional Study},
+  author={Zech, John R. and Badgeley, Marcus A. and Liu, Manway and Costa, Anthony B. and Titano, Joseph J. and Oermann, Eric Karl},
+  journal={PLoS Medicine},
+  volume={15},
+  number={11},
+  pages={e1002683},
+  year={2018}
+}
+
+@article{degrave2021ai,
+  title={{AI} for Radiographic {COVID-19} Detection Selects Shortcuts over Signal},
+  author={DeGrave, Alex J. and Janizek, Joseph D. and Lee, Su-In},
+  journal={Nature Machine Intelligence},
+  volume={3},
+  number={7},
+  pages={610--619},
+  year={2021}
+}
+
+@article{bekker2020learning,
+  title={Learning from Positive and Unlabeled Data: A Survey},
+  author={Bekker, Jessa and Davis, Jesse},
+  journal={Machine Learning},
+  volume={109},
+  number={4},
+  pages={719--760},
+  year={2020}
+}
+
+@article{geirhos2020shortcut,
+  title={Shortcut Learning in Deep Neural Networks},
+  author={Geirhos, Robert and Jacobsen, J{\"o}rn-Henrik and Michaelis, Claudio and Zemel, Richard and Brendel, Wieland and Bethge, Matthias and Wichmann, Felix A.},
+  journal={Nature Machine Intelligence},
+  volume={2},
+  number={11},
+  pages={665--673},
+  year={2020}
+}
+
+@article{ganin2016domain,
+  title={Domain-Adversarial Training of Neural Networks},
+  author={Ganin, Yaroslav and Ustinova, Evgeniya and Ajakan, Hana and Germain, Pascal and Larochelle, Hugo and Laviolette, Fran{\c{c}}ois and Marchand, Mario and Lempitsky, Victor},
+  journal={Journal of Machine Learning Research},
+  volume={17},
+  number={59},
+  pages={1--35},
+  year={2016}
+}
+
+@article{arjovsky2019invariant,
+  title={Invariant Risk Minimization},
+  author={Arjovsky, Martin and Bottou, L{\'e}on and Gulrajani, Ishaan and Lopez-Paz, David},
+  journal={arXiv preprint arXiv:1907.02893},
+  year={2019}
+}
+
+@inproceedings{rebuffi2017learning,
+  title={Learning Multiple Visual Domains with Residual Adapters},
+  author={Rebuffi, Sylvestre-Alvise and Bilen, Hakan and Vedaldi, Andrea},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  volume={30},
+  year={2017}
+}
+
+@inproceedings{riquelme2021scaling,
+  title={Scaling Vision with Sparse Mixture of Experts},
+  author={Riquelme, Carlos and Puigcerver, Joan and Mustafa, Basil and Neumann, Maxim and Jenatton, Rodolphe and Susano Pinto, Andr{\'e} and Keysers, Daniel and Houlsby, Neil},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  volume={34},
+  year={2021}
+}
+
+@inproceedings{luo2025interplay,
+  title={On the Interplay of Human-{AI} Alignment, Fairness, and Performance Trade-Offs in Medical Imaging},
+  author={Luo, Haozhe and Zhou, Ziyu and Shu, Shelley Zixin and Pahud de Mortanges, Aur{\'e}lie and Berke, Robert and Reyes, Mauricio},
+  booktitle={Medical Image Computing and Computer Assisted Intervention (MICCAI)},
+  pages={420--430},
+  publisher={Springer},
+  year={2025},
+  doi={10.1007/978-3-032-05185-1_41}
+}
+
+@article{wang2023real,
+  title={A Real-World Dataset and Benchmark for Foundation Model Adaptation in Medical Image Classification},
+  author={Wang, Dequan and Wang, Xiaosong and Wang, Lilong and Li, Mengzhang and Da, Qian and Liu, Xiaoqiang and Gao, Xiangyu and Shen, Jun and He, Junjun and Shen, Tian and others},
+  journal={Scientific Data},
+  volume={10},
+  number={1},
+  pages={574},
+  year={2023}
+}
+
+@article{tahir2021covid,
+  title={{COVID-19} Infection Localization and Severity Grading from Chest {X}-ray Images},
+  author={Tahir, Anas M. and Chowdhury, Muhammad E. H. and Khandakar, Amith and Rahman, Tawsifur and Qiblawey, Yazan and Khurshid, Uzair and Kiranyaz, Serkan and Ibtehaz, Nabil and Rahman, M. Sohel and Al-Maadeed, Somaya and others},
+  journal={Computers in Biology and Medicine},
+  volume={139},
+  pages={105002},
+  year={2021}
+}
+
+@article{gundel2021robust,
+  title={Robust Classification from Noisy Labels: Integrating Additional Knowledge for Chest Radiography Abnormality Assessment},
+  author={G{\"u}ndel, Sebastian and Setio, Arnaud A. A. and Ghesu, Florin C. and Grbic, Sasa and Georgescu, Bogdan and Maier, Andreas and Comaniciu, Dorin},
+  journal={Medical Image Analysis},
+  volume={72},
+  pages={102087},
+  year={2021}
+}
+
+@article{luo2026kepil,
+  title={{KEPIL}: Knowledge-Enhanced Prompt-Image Learning for Prompt-Robust Disease Detection},
+  author={Luo, Haozhe and Shu, Shelley Zixin and Zhou, Ziyu and Berke, Robert and Reyes, Mauricio},
+  journal={arXiv preprint arXiv:2605.09132},
+  year={2026},
+  doi={10.48550/arXiv.2605.09132}
+}
+
+@inproceedings{luo2024dwarf,
+  title={{DWARF}: Disease-Weighted Network for Attention Map Refinement},
+  author={Luo, Haozhe and Pahud de Mortanges, Aur{\'e}lie and Inel, Oana and Reyes, Mauricio},
+  booktitle={ISIC, iMIMIC, EARTH, and DeCaF Workshops at MICCAI},
+  pages={59--68},
+  publisher={Springer},
+  year={2024},
+  doi={10.1007/978-3-031-77610-6_6}
+}
+
+@inproceedings{shu2025hybrid,
+  title={Hybrid Explanation-Guided Learning for Transformer-Based Chest {X}-Ray Diagnosis},
+  author={Shu, Shelley Zixin and Luo, Haozhe and Poellinger, Alexander and Reyes, Mauricio},
+  booktitle={Interpretability of Machine Intelligence in Medical Image Computing (iMIMIC)},
+  series={Lecture Notes in Computer Science},
+  volume={16464},
+  pages={33--42},
+  publisher={Springer},
+  year={2025},
+  doi={10.1007/978-3-032-17611-0_4}
+}
+
+% ==================== 第五章（CliniXBench）补充文献 ====================
+
+@article{gichoya2022ai,
+  title={AI recognition of patient race in medical imaging: a modelling study},
+  author={Gichoya, Judy Wawira and Banerjee, Imon and Bhimireddy, Ananth Reddy and Burns, John L and Celi, Leo Anthony and Chen, Li-Ching and Correa, Ramon and Dullerud, Natalie and Ghassemi, Marzyeh and Huang, Shih-Cheng and others},
+  journal={The Lancet Digital Health},
+  volume={4},
+  number={6},
+  pages={e406--e414},
+  year={2022},
+  publisher={Elsevier}
+}
+
+@article{xu2024addressing,
+  title={Addressing fairness issues in deep learning-based medical image analysis: a systematic review},
+  author={Xu, Zikang and Li, Jun and Yao, Qingsong and Li, Han and Zhao, Mingyue and Zhou, S Kevin},
+  journal={npj Digital Medicine},
+  volume={7},
+  number={1},
+  pages={286},
+  year={2024},
+  publisher={Nature Publishing Group UK London}
+}
+
+@article{zech2018confounding,
+  title={Confounding variables can degrade generalization performance of radiological deep learning models},
+  author={Zech, John R and Badgeley, Marcus A and Liu, Manway and Costa, Anthony B and Titano, Joseph J and Oermann, Eric K},
+  journal={arXiv preprint arXiv:1807.00431},
+  year={2018}
+}
+
+@article{yoon2024domain,
+  title={Domain generalization for medical image analysis: A review},
+  author={Yoon, Jee Seok and Oh, Kwanseok and Shin, Yooseung and Mazurowski, Maciej A and Suk, Heung-Il},
+  journal={Proceedings of the IEEE},
+  volume={112},
+  number={10},
+  pages={1583--1609},
+  year={2024},
+  publisher={IEEE}
+}
+
+@article{boone2023rood,
+  title={ROOD-MRI: Benchmarking the robustness of deep learning segmentation models to out-of-distribution and corrupted data in MRI},
+  author={Boone, Lyndon and Biparva, Mahdi and Forooshani, Parisa Mojiri and Ramirez, Joel and Masellis, Mario and Bartha, Robert and Symons, Sean and Strother, Stephen and Black, Sandra E and Heyn, Chris and others},
+  journal={NeuroImage},
+  volume={278},
+  pages={120289},
+  year={2023},
+  publisher={Elsevier}
+}
+
+@article{hwang2020recalibration,
+  title     = {Automated identification of chest radiographs with referable abnormality with deep learning: need for recalibration},
+  author    = {Hwang, Eui Jin and Kim, Hyungjin and Lee, Jong Hyuk and Goo, Jin Mo and Park, Chang Min},
+  journal   = {European Radiology},
+  volume    = {30},
+  number    = {12},
+  pages     = {6902--6912},
+  year      = {2020},
+  doi       = {10.1007/s00330-020-07062-7}
+}
+
+@article{sambyal2023calibration,
+  title     = {Understanding calibration of deep neural networks for medical image classification},
+  author    = {Sambyal, Abhishek Singh and Niyaz, Usma and Krishnan, Narayanan C. and Bathula, Deepti R.},
+  journal   = {Computer Methods and Programs in Biomedicine},
+  volume    = {242},
+  pages     = {107816},
+  year      = {2023},
+  doi       = {10.1016/j.cmpb.2023.107816}
+}
+
+@misc{xu2024calibration,
+  title     = {Calibration and Uncertainty Estimation Challenges in Self-Supervised Chest X-ray Pathology Classification Models},
+  author    = {Xu, Jenny and Rajpurkar, Pranav},
+  year      = {2024},
+  note      = {Medical Imaging with Deep Learning (MIDL), Short Paper},
+  url       = {https://openreview.net/forum?id=PfCY5BLNHc}
+}
+
+@article{nechaev2025samples,
+  title={How many samples to label for an application given a foundation model? Chest X-ray classification study},
+  author={Nechaev, Nikolay and Przhezdzetskaia, Evgeniia and Gombolevskiy, Viktor and Umerenkov, Dmitry and Dylov, Dmitry},
+  journal={arXiv preprint arXiv:2510.11553},
+  year={2025}
+}
+
+@article{rajpurkar2017chexnet,
+  title={Chexnet: Radiologist-level pneumonia detection on chest x-rays with deep learning},
+  author={Rajpurkar, Pranav and Irvin, Jeremy and Zhu, Kaylie and Yang, Brandon and Mehta, Hershel and Duan, Tony and Ding, Daisy and Bagul, Aarti and Langlotz, Curtis and Shpanskaya, Katie and others},
+  journal={arXiv preprint arXiv:1711.05225},
+  year={2017}
+}
+
+@article{hong2024out,
+  title={Out-of-distribution detection in medical image analysis: A survey},
+  author={Hong, Zesheng and Yue, Yubiao and Chen, Yubin and Cong, Lele and Lin, Huanjie and Luo, Yuanmei and Wang, Mini Han and Wang, Weidong and Xu, Jialong and Yang, Xiaoqi and others},
+  journal={arXiv preprint arXiv:2404.18279},
+  year={2024}
+}
+
+@article{park2023clinical,
+  title     = {Methods for Clinical Evaluation of Artificial Intelligence Algorithms for Medical Diagnosis},
+  author    = {Park, Seong Ho and Han, Kyunghwa and Jang, Hye Young and Park, Ji Eun and Lee, June-Goo and Kim, Dong Wook and Choi, Jaesoon},
+  journal   = {Radiology},
+  volume    = {306},
+  number    = {1},
+  pages     = {20--31},
+  year      = {2023},
+  doi       = {10.1148/radiol.220182}
+}
+
+@article{faghani2023uncertainty,
+  title     = {Quantifying Uncertainty in Deep Learning of Radiologic Images},
+  author    = {Faghani, Shahriar and Moassefi, Mana and Rouzrokh, Pouria and Khosravi, Bardia and Baffour, Francis I. and Ringler, Michael D. and Erickson, Bradley J.},
+  journal   = {Radiology},
+  volume    = {308},
+  number    = {2},
+  pages     = {e222217},
+  year      = {2023},
+  doi       = {10.1148/radiol.222217}
+}
+
+@article{lambert2024trustworthy,
+  title     = {Trustworthy clinical {AI} solutions: A unified review of uncertainty quantification in Deep Learning models for medical image analysis},
+  author    = {Lambert, Benjamin and Forbes, Florence and Doyle, Senan and Dehaene, Harmonie and Dojat, Michel},
+  journal   = {Artificial Intelligence in Medicine},
+  volume    = {150},
+  pages     = {102830},
+  year      = {2024},
+  doi       = {10.1016/j.artmed.2024.102830}
+}
+
+@article{vegalar2026uncertainty,
+  title     = {Uncertainty quantification for artificial intelligence in medical imaging: what every radiologist needs to know},
+  author    = {Vega Lara, Fernando and Koopmans, Lisa D. and Roest, Christian and Turkbey, Baris and Yakar, Derya and Kwee, Thomas C.},
+  journal   = {Abdominal Radiology},
+  year      = {2026},
+  doi       = {10.1007/s00261-026-05714-8}
+}
+
+@article{rajaraman2022calibration,
+  title     = {Deep learning model calibration for improving performance in class-imbalanced medical image classification tasks},
+  author    = {Rajaraman, Sivaramakrishnan and Ganesan, Prasanth and Antani, Sameer},
+  journal   = {PLOS ONE},
+  volume    = {17},
+  number    = {1},
+  pages     = {e0262838},
+  year      = {2022},
+  doi       = {10.1371/journal.pone.0262838}
+}
+
+@article{penso2024confidence,
+  title     = {Confidence Calibration of a Medical Imaging Classification System That is Robust to Label Noise},
+  author    = {Penso, Coby and Frenkel, Lior and Goldberger, Jacob},
+  journal   = {IEEE Transactions on Medical Imaging},
+  volume    = {43},
+  number    = {6},
+  pages     = {2050--2060},
+  year      = {2024},
+  doi       = {10.1109/TMI.2024.3353762}
+}
+
+@article{whata2024uncertainty,
+  title     = {Uncertainty quantification in multi-class image classification using chest X-ray images of {COVID-19} and pneumonia},
+  author    = {Whata, Albert and Dibeco, Katlego and Madzima, Kudakwashe and Obagbuwa, Ibidun},
+  journal   = {Frontiers in Artificial Intelligence},
+  volume    = {7},
+  pages     = {1410841},
+  year      = {2024},
+  doi       = {10.3389/frai.2024.1410841}
+}
+
+@article{han2026clear,
+  title     = {{CLEAR}: an auditable foundation model for radiology grounded in clinical concepts},
+  author    = {Han, Tianyu and Wu, Riga and Tian, Yu and Khader, Firas and Adams, Lisa C. and Bressem, Keno K. and Davatzikos, Christos and Kather, Jakob Nikolas and Shen, Li and Mankoff, David A. and Barbosa Jr, Eduardo Mortani and Truhn, Daniel},
+  journal   = {Nature Biomedical Engineering},
+  year      = {2026},
+  doi       = {10.1038/s41551-026-01741-4}
+}
+
+@inproceedings{elallaf2026medprobclip,
+  title     = {{MedProbCLIP}: Probabilistic Adaptation of Vision-Language Foundation Model for Reliable Radiograph-Report Retrieval},
+  author    = {Elallaf, Ahmad and Zhang, Yu and Masupalli, Yuktha and Yang, Jeong and Lee, Young and Cao, Zechun and Liang, Gongbo},
+  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV) Workshops},
+  pages     = {1--10},
+  month     = mar,
+  year      = {2026}
+}
+
+@article{liu2025multimodal,
+  title={A multimodal multidomain multilingual medical foundation model for zero shot clinical diagnosis},
+  author={Liu, Fenglin and Li, Zheng and Yin, Qingyu and Huang, Jinfa and Luo, Jiebo and Thakur, Anshul and Branson, Kim and Schwab, Patrick and Yin, Bing and Wu, Xian and Zheng, Yefeng and Clifton, David A},
+  journal={npj Digital Medicine},
+  volume={8},
+  number={1},
+  pages={86},
+  year={2025},
+  publisher={Nature Publishing Group UK London}
+}
+
+@article{zhou2022generalized,
+  title={Generalized radiograph representation learning via cross-supervision between images and free-text radiology reports},
+  author={Zhou, Hong-Yu and Chen, Xiaoyu and Zhang, Yinghao and Luo, Ruibang and Wang, Liansheng and Yu, Yizhou},
+  journal={Nature Machine Intelligence},
+  volume={4},
+  number={1},
+  pages={32--40},
+  year={2022},
+  publisher={Nature Publishing Group UK London}
+}
+
+@inproceedings{agarwal2018reductions,
+  title={A reductions approach to fair classification},
+  author={Agarwal, Alekh and Beygelzimer, Alina and Dud{\'\i}k, Miroslav and Langford, John and Wallach, Hanna},
+  booktitle={International conference on machine learning},
+  pages={60--69},
+  year={2018},
+  organization={PMLR}
+}
+
+@article{d2022underspecification,
+  title={Underspecification presents challenges for credibility in modern machine learning},
+  author={D'Amour, Alexander and Heller, Katherine and Moldovan, Dan and Adlam, Ben and Alipanahi, Babak and Beutel, Alex and Chen, Christina and Deaton, Jonathan and Eisenstein, Jacob and Hoffman, Matthew D and others},
+  journal={Journal of Machine Learning Research},
+  volume={23},
+  number={226},
+  pages={1--61},
+  year={2022}
+}
+
+@inproceedings{yue2025chexworld,
+  title={Chexworld: Exploring image world modeling for radiograph representation learning},
+  author={Yue, Yang and Wang, Yulin and Tao, Chenxin and Liu, Pan and Song, Shiji and Huang, Gao},
+  booktitle={Proceedings of the Computer Vision and Pattern Recognition Conference},
+  pages={20778--20788},
+  year={2025}
+}
+
+@article{PhysioNet-brax-1.1.0,
+  author = {Reis, Eduardo Pontes and Paiva, Joselisa and {Bueno da Silva}, Maria Carolina and {Sousa Ribeiro}, Guilherme Alberto and {Fornasiero Paiva}, Victor and Bulgarelli, Lucas and Lee, Henrique and {dos Santos}, Paulo Victor and brito, vanessa and Amaral, Lucas and Beraldo, Gabriel and {Haidar Filho}, Jorge Nebhan and Teles, Gustavo and Szarf, Gilberto and Pollard, Tom and Johnson, Alistair and Celi, Leo Anthony and Amaro, Edson},
+  title = {{BRAX, a Brazilian labeled chest X-ray dataset}},
+  journal = {{PhysioNet}},
+  year = {2022},
+  month = jun,
+  note = {Version 1.1.0},
+  doi = {10.13026/grwk-yh18},
+  url = {https://doi.org/10.13026/grwk-yh18}
+}
+
+@inproceedings{assran2023self,
+  title={Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture},
+  author={Assran, Mahmoud and Duval, Quentin and Misra, Ishan and Bojanowski, Piotr and Vincent, Pascal and Rabbat, Michael and LeCun, Yann and Ballas, Nicolas},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={15619--15629},
+  year={2023}
+}
+
+@inproceedings{he2016deep,
+  title={Deep residual learning for image recognition},
+  author={He, Kaiming and Zhang, Xiangyu and Ren, Shaoqing and Sun, Jian},
+  booktitle={Proceedings of the IEEE conference on computer vision and pattern recognition},
+  pages={770--778},
+  year={2016}
 }

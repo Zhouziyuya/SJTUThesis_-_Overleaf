@@ -233,6 +233,10 @@
 
 % 正文初稿的显式核对标记；核对完成后逐项删除，不隐藏未完成事项。
 \newcommand{\needinfo}[2]{\par\begingroup\color{orange!65!black}\noindent\textbf{【待补充 #1】}#2\par\endgroup}
+% 行内标记：\termcheck{编号}{术语}为术语待确认（蓝色），\needcheck{编号}{内容}为内容待确认（橙色）；
+% 编号对应各章末尾的待确认清单，确认后去掉外层命令、保留第二个参数即可。不要在标题和图表题注中使用。
+\newcommand{\termcheck}[2]{{\color{blue!60!black}#2}\textsuperscript{\color{blue!60!black}\scriptsize[#1]}}
+\newcommand{\needcheck}[2]{{\color{orange!65!black}#2}\textsuperscript{\color{orange!65!black}\scriptsize[#1]}}
 
 % 保留可点击链接，不显示链接边框。
 

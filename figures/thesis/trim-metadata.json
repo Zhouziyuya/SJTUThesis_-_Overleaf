@@ -1,0 +1,21 @@
+{
+  "pagebox": "mediabox",
+  "trim_order": "left bottom right top; bp",
+  "figures": {
+    "acev2_ladder": "4.60bp 132.21bp 341.25bp 13.44bp",
+    "clinix_exposure": "0.00bp 2.17bp 0.44bp 15.03bp",
+    "lamps_extrapolation": "103.31bp 162.38bp 404.60bp 232.29bp",
+    "peac_correspondence": "56.05bp 25.46bp 52.07bp 5.60bp",
+    "peac_arch": "29.71bp 129.26bp 57.03bp 17.13bp",
+    "ace_arch": "115.37bp 104.18bp 184.05bp 46.64bp",
+    "peac_crop": "24.54bp 254.67bp 327.31bp 38.52bp",
+    "clinix_calibration": "18.73bp 13.14bp 8.26bp 16.62bp",
+    "harmoe_umap": "4.22bp 0.00bp 0.00bp 4.21bp",
+    "acev2_uniqueness": "0.00bp 4.79bp 0.00bp 1.78bp",
+    "lamps_dna": "38.32bp 924.48bp 187.98bp 150.57bp",
+    "clinix_overview": "15.83bp 5.96bp 15.83bp 12.53bp",
+    "acev2_arch": "1.48bp 25.69bp 4.08bp 0.00bp",
+    "harmoe_arch": "18.74bp 0.00bp 5.84bp 1.71bp",
+    "lampsv2_arch": "4.46bp 0.00bp 5.72bp 0.00bp"
+  }
+}

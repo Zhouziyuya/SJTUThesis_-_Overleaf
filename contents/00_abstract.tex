@@ -1,0 +1,22 @@
+% !TEX root = ../main.tex
+% 正文初稿：数值取自当前本地论文；待核验事项通过needinfo标记。
+\begin{abstract}[lang=zh]
+医学影像智能分析依赖能够兼顾全局上下文、局部结构与疾病语义的可迁移表征。然而，精细标注不足、不同来源数据的异质性以及评价协议不一致，使得模型的表征学习与可靠性验证面临不同层次的挑战。本文以胸部X射线影像为主要对象，围绕解剖结构知识学习、多源信息整合和临床相关多维评估开展研究。
+
+首先，针对同一解剖区域在不同观察中的表示一致性问题，提出PEAC，通过公共网格建立同图视图间的精确局部对应，并结合全局与局部一致性学习。其次，针对一致性目标不足以表达部分—整体关系的问题，提出ACE的组合与分解框架，并在ACE-v2中进一步整合结构独特性和独立的一致性视角，通过循环预训练组织层级解剖知识。已有迁移实验和属性分析表明，这些学习目标能够为疾病分类、器官与病灶分割及结构对应提供可复用信息。
+
+针对多源胸片的部分标签与来源差异，HarMoE采用统一疾病词表、三状态监督和共享／来源特异路径，在整合数据的同时限制来源相关信息对迁移的影响。进一步地，CliniXBench区分原生零样本、线性探测与全量微调协议，从判别、公平性、鲁棒性、空间定位、校准和标注累积适应性六个维度评价模型。
+
+现有研究结果表明，结构先验与多源监督能够支持可迁移的医学影像表征，但模型在不同任务和可靠性维度上的表现并不必然同向变化。预训练表征、下游适配和可用监督共同影响最终评价。因此，方法设计需要与协议明确、维度完整的实验分析相结合，才能准确描述其适用范围。
+
+\needinfo{G-01}{本页摘要已按四章主体研究调整。ACE-v2、HarMoE及CliniXBench的待核对统计与最终配置确认后，需同步核验摘要、绪论贡献与全文总结。}
+\end{abstract}
+\begin{abstract}[lang=en]
+Transferable representations for medical image analysis must retain global context, local anatomy, and disease-relevant information. Limited fine-grained annotations, heterogeneous data sources, and inconsistent evaluation protocols create distinct challenges for learning and assessing these representations. This dissertation studies anatomical representation learning, multi-source integration, and multidimensional reliability evaluation, primarily in chest radiography.
+
+PEAC establishes exact within-image patch correspondence through grid-aligned cropping and combines global and local consistency. ACE extends this formulation to part--whole relationships through composition and decomposition, while ACE-v2 incorporates structural uniqueness and a dedicated consistency perspective within cyclic pretraining. Existing transfer experiments and property analyses support the utility of these objectives for classification, segmentation, and anatomical correspondence.
+
+HarMoE addresses heterogeneous supervision through a unified disease vocabulary, tri-state labels, and shared and dataset-specific pathways. CliniXBench then separates native zero-shot inference, linear probing, and full fine-tuning, evaluating discrimination, subgroup fairness, robustness, visual grounding, calibration, and data-accrual resilience.
+
+Anatomical priors and multi-source supervision support transferable representations, but gains across tasks and reliability dimensions are not necessarily aligned. Model behavior depends on pretraining, adaptation, and supervision. Protocol-aware, multidimensional evaluation is therefore essential to establish the scope of these methods. Updated results and unresolved experimental details remain to be incorporated into this draft.
+\end{abstract}

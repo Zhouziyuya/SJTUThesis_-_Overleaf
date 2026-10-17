@@ -1,0 +1,33 @@
+% !TeX encoding = UTF-8
+% !TeX program = xelatex
+% 使用官方SJTUThesis配置；SJTUTeX核心由TeX发行版提供。
+% 正文扩展稿 v3；未决材料通过needinfo标记，不是最终提交稿。
+% 西文和数学字体沿用官方默认newtx；中文固定为Overleaf/Linux默认的Fandol。
+\documentclass[type=doctor,cjk-font=fandol]{sjtuthesis}
+\input{setup}
+\begin{document}
+\maketitle
+% 当前预览暂不生成原创性声明及个人简历。
+\frontmatter
+% 沿用所用模板的默认目录样式，不强制将前置标题加入总目录。
+\input{contents/00_abstract}
+\tableofcontents
+\listoffigures
+\listoftables
+\listofalgorithms
+\input{contents/00a_nomenclature}
+\mainmatter
+\input{contents/01_intro}
+\input{contents/02_peac}
+\input{contents/03_ace}
+\input{contents/04_harmoe}
+\input{contents/05_clinixbench}
+\input{contents/06_summary}
+% 按官方模板使用BibLaTeX/Biber，文献统一维护在refs.bib。
+\printbibliography[heading=bibintoc]
+% 后续需要附录时在这里启用 \appendix 并添加正式附录。
+\backmatter
+\input{contents/achievements}
+% 致谢待正文定稿后补写。
+% \input{contents/acknowledgements}
+\end{document}

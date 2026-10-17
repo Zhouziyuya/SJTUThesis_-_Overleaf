@@ -1,0 +1,513 @@
+% !TEX root = ../main.tex
+% 正文：数值取自CliniXBench本地整合稿（main.tex）与模块化稿（sections/*.tex、supplementary_materials.tex）；待核验事项通过needinfo标记。
+\chapter{面向临床可靠性的胸片基础模型多维评估}\label{chap:clinixbench}
+\section{引言}
+前述章节从结构先验与多源监督出发改善表征，但方法评价不能止于平均分类性能。高AUC的模型可能在特定人群中表现较差，在图像扰动后出现较大变化，或产生与病灶位置不重合的空间证据；其概率输出也可能与实际事件频率不一致。因此，模型选择需要回答“在何种数据和适配条件下，哪些属性得到支持”，而非仅回答哪一个预训练模型总体最好。
+
+预训练权重本身并不直接定义最终使用系统。输入预处理、文本提示、分类头和参数更新方式都会改变从影像到输出的映射：对于同一组权重，原生图文推理衡量其既有语义接口，线性探测衡量冻结视觉特征的可读取性，全量微调衡量目标监督下的适应结果。若不区分这些设置，模型排名就混合了预训练质量、预测接口和目标标签使用量。此外，当不同方法的平均分类得分已很接近时，其群体差异、空间证据或概率尺度仍可能明显不同。
+
+为此，本章介绍胸片基础模型基准CliniXBench\cite{thesis-clinix}。该基准将判别、公平性、鲁棒性、空间定位、校准和标注累积适应性组织为六个互补维度，并明确区分零样本、线性探测与全量微调三类协议，使评价对象成为“模型与协议的组合”。本章关注三个问题：（1）不同预训练范式在匹配协议下是否保持相同排序；（2）全量适配是否同时改善所有维度；（3）低标注阶段的性能与稳定性是否可由高标注阶段推断。基准研究的贡献不在于提出新的预训练目标，而在于构造可比较的协议、识别影响排名的条件并揭示不同指标之间的关系，从而为前述方法章提供互补的评价视角。本章研究基于公开回顾性数据，“临床可靠性”限定为本章明确度量的属性集合，不等同于实际临床部署或前瞻验证。
+
+\FloatBarrier
+\section{相关工作}
+\subsection{胸片基础模型评估}
+胸片基础模型包括有监督、视觉自监督和视觉语言预训练（VLP）等路径。监督预训练利用疾病标签，视觉自监督利用影像自身构造目标，视觉语言预训练进一步利用报告文本；它们获得的信息类型不同，提供的原生输出接口也不同。视觉语言模型可在不使用目标标签时通过文本提示输出疾病得分，纯视觉编码器则通常需增加任务头。若将前者的零样本结果与后者的全量微调结果直接比较，性能差异同时包含适配方式的影响，难以归因于预训练目标\cite{saporta2022benchmarking}。
+
+与单篇方法论文中的对比不同，跨模型基准还需处理架构、分辨率、公开实现和检查点版本的差异。强行使所有模型使用相同输入设置可能破坏某些权重的预期接口，完全沿用各自配置又可能引入额外优势。较合理的做法是统一任务数据、监督预算、测试集和选择规则，同时记录必要的模型特定设置与具体权重标识。
+
+\subsection{多维可靠性与适配协议}
+不同可靠性指标对应不同要求：AUC衡量排序，群体差异指标衡量特定人口划分下的差异，扰动敏感性衡量输入变化下的稳定性，空间重合指标衡量热图与标注的对应，校准考察输出分数是否具有概率意义，标注累积实验则考察适配初期的学习速度与稳定性。这些维度之间不存在必然的同向关系。例如，对模型得分$s_i$施加严格单调变换$g$时，只要排序不变AUROC就保持不变，但若把$g(s_i)$作为概率，其与真实阳性频率的关系可能改变；热图可以保持最大响应位置，却通过扩大激活范围改变Dice。亚组差异与扰动稳定性同样无法由总体AUC推出。因此，本研究采用分维度、分协议报告，不人为合成可能掩盖差异的总分，并以疾病宏平均描述总体趋势、以代表性反例说明其限制。
+
+\FloatBarrier
+\section{统一评估设计}
+本章将评价条件表示为$\pi=(a,n,\mathcal D_{\mathrm{tr}},\mathcal D_{\mathrm{va}},\mathcal D_{\mathrm{te}},u)$，其中$a$为适配方式，$n$为标签预算，三项数据分别为训练、验证和测试划分，$u$包含预处理、阈值及选模规则。对于预训练模型$m$，评价得到分维度结果向量$\mathbf R(m;\pi)$。比较模型时既需说明$m$，也需说明$\pi$；改变协议后，原先的排序没有必然保持的理由。
+
+\subsection{模型、数据与预训练暴露审计}
+\paragraph{模型与数据集}
+基准包含14个公开胸片基础模型（表\ref{tab:clinix-models}）。视觉语言组为RadZero、CARZero\cite{lai2024carzero}、MAVL、KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、DeViDe和CheXZero；监督组为Ark+与FoundationX；自监督组为RAD-DINO、EVA-X、Lamps、Adam-v2和CheXWorld。ImageNet初始化和随机初始化的ViT-B、Swin-B与ResNet-50作为判别参考，不计入主要基础模型排名。
+
+\begin{table}[htbp]
+\centering
+\bicaption{CliniXBench评测的胸片基础模型概览}{Overview of the benchmarked chest X-ray foundation models}
+\label{tab:clinix-models}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/sections/3_experimental setup.tex tab:model_overview
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llllccl}
+\toprule
+范式 & 模型 & 预训练目标 & 输入分辨率 & 预训练规模 & 参数量 (M) & 视觉骨干 \\
+\midrule
+\multirow{7}{*}{VLP}
+& RadZero & Contrastive + supervision & 224 & 377K & 209.4 & ViT-Base \\
+& CARZero & Contrastive + supervision & 224 & 377K & 220.8 & ViT-Base \\
+& MAVL & Contrastive + multi-aspect supervision & 224 & 377K & 19.7 & ResNet-50 \\
+& KAD & Contrastive + supervision & 224 & 377K & 222.3 & ViT-Base \\
+& MedKLIP & Contrastive + supervision & 224 & 377K & 14.5 & ResNet-50 \\
+& DeViDe & Contrastive + supervision & 224 & 377K & 222.3 & ViT-Base \\
+& CheXZero & Contrastive & 224 & 227K & 151.3 & ViT-Base \\
+\midrule
+\multirow{2}{*}{SL}
+& Ark+ & Multi-task sup. + teacher--student & 768 & 704K & 195.2 & SwinV1-Large \\
+& FoundationX & Multi-task sup. + teacher--student & 224 & 742K & 86.7 & SwinV1-Base \\
+\midrule
+\multirow{5}{*}{SSL}
+& RAD-DINO & DINOv2 self-distillation & 518 & 883K & 86.6 & ViT-Base \\
+& EVA-X & Contrastive + masked image modeling & 224 & 520K & 86.6 & ViT-Base \\
+& Lamps & Multi-task cyclic SSL & 448 & 1040K & 86.7 & SwinV1-Base \\
+& Adam-v2 & Part--whole hierarchy SSL & 224 & 926K & 87.6 & ConvNeXt \\
+& CheXWorld & JEPA-style representation prediction & 224 & 500K & 86.6 & ViT-Base \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{VLP模型的参数量包含视觉、文本编码器及解码器；SL与SSL模型仅统计视觉编码器。}
+\end{table}
+
+评价覆盖CheXpert、ChestX-ray14、Covid-QU-Ex、RSNA Pneumonia、SIIM-ACR、ChestDR、VinDr-CXR和BRAX八个数据集，其中VinDr-CXR的6类全局诊断与22类局部征象分别评价，共形成九个判别设置。官方划分在可用时保留；否则RSNA与SIIM-ACR采用80\%/10\%/10\%划分，BRAX采用70\%/10\%/20\%划分，测试集在所有模型间保持固定。标签统一后，判别涉及36类疾病，跨数据集空间定位涉及23类，校准分析使用14个可兼容二值标签。三个集合对应不同分析子集，不能互换为同一分母；对缺少某项标注的模型—数据组合不以零分填补，而是在有效项目集合上聚合。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.95\linewidth,height=0.67\textheight,keepaspectratio,trim={15.83bp 5.96bp 15.83bp 12.53bp},clip]{thesis/clinix_overview.pdf}
+\bicaption{CliniXBench的数据、模型、适配协议与六维评价框架}{Datasets, models, adaptation protocols and six evaluation dimensions in CliniXBench}
+\label{fig:clinix-overview}
+\end{figure}
+
+\paragraph{预训练暴露审计}
+即使下游测试划分固定，预训练接触过下游影像也会影响外部验证的解释。基准依据原始论文、模型卡和公开实现，记录每个已发布检查点是否使用了下游数据集的训练侧、训练与验证侧，或无法排除全库暴露（图\ref{fig:clinix-exposure}、表\ref{tab:clinix-exposure}）。该记录是数据集层面的来源信息，而非重新执行图像去重得到的结论；“--”仅表示未报告使用，未知状态不直接编码为未见数据。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.9\linewidth,height=0.67\textheight,keepaspectratio,trim={0.00bp 2.17bp 0.44bp 15.03bp},clip]{thesis/clinix_exposure.pdf}
+\bicaption{预训练数据与下游数据暴露关系}{Pretraining exposure to downstream datasets}
+\label{fig:clinix-exposure}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\bicaption{已发布检查点的预训练数据与下游数据集重叠记录}{Reported overlap between released-checkpoint pretraining corpora and downstream datasets}
+\label{tab:clinix-exposure}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/sections/7_appendix.tex tab:pretraining_overlap（与supplementary_materials.tex tab:sup_pretraining_overlap一致）
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llccccccccc}
+\toprule
+范式 & 模型 & 规模 & CheXpert & CXR14 & Covid-QU-Ex & RSNA & SIIM-ACR & ChestDR & VinDr-CXR & BRAX \\
+\midrule
+\multirow{7}{*}{VLP}
+& RadZero & 377K & -- & -- & -- & -- & -- & -- & -- & -- \\
+& CARZero & 377K & -- & -- & -- & -- & -- & -- & -- & -- \\
+& MAVL & 377K & -- & -- & -- & -- & -- & -- & -- & -- \\
+& KAD & 377K & -- & -- & -- & -- & -- & -- & -- & -- \\
+& MedKLIP & 377K & -- & -- & -- & -- & -- & -- & -- & -- \\
+& DeViDe & 377K & -- & -- & -- & -- & -- & -- & -- & -- \\
+& CheXZero & 227K & -- & -- & -- & -- & -- & -- & -- & -- \\
+\midrule
+\multirow{2}{*}{SL}
+& Ark+ & 704K & Tr & Tr & -- & Tr & -- & -- & Tr & -- \\
+& FoundationX & 742K & Tr$^\dagger$ & Tr$^\dagger$ & -- & Tr$^\dagger$ & Tr$^\dagger$ & -- & Tr$^\dagger$ & -- \\
+\midrule
+\multirow{5}{*}{SSL}
+& RAD-DINO & 883K & Tr+Val & All & -- & -- & -- & -- & -- & All \\
+& EVA-X & 520K & Tr & Tr & -- & -- & -- & -- & -- & -- \\
+& Lamps & 1040K & Tr & Tr & -- & Tr & Tr & -- & Tr & -- \\
+& Adam-v2 & 926K & Tr & Tr & -- & Tr & -- & -- & Tr & -- \\
+& CheXWorld & 500K & Tr & Tr & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{Tr表示使用训练划分（下游测试划分未参与梯度优化）；Tr+Val表示使用训练和验证划分；All表示使用完整或未划分的数据源，不能排除测试影像暴露；“--”表示未报告使用，不代表已验证无重叠。$\dagger$：FoundationX排除测试影像参与优化，但原研究报告逐轮监测测试集性能。预训练规模沿用附录统计，不等同于独立患者数。}
+\end{table}
+
+由表\ref{tab:clinix-exposure}可见，七个VLP检查点均以MIMIC-CXR预训练，未报告使用本章八个下游数据源；多个SL与SSL编码器使用了下游数据集的训练划分，其线性探测与微调结果衡量的是从域内初始化出发的迁移。RAD-DINO的公开检查点包含完整ChestX-ray14和BRAX，这两个测试集的结果不能解释为对完全未见影像的迁移；FoundationX的测试影像虽未用于梯度优化，却被用于训练期性能监测。前者涉及数据暴露，后者涉及选择过程，二者需分别对待。理想的审计还应覆盖患者级关系（不同图像可能来自同一患者），当前记录尚停留在数据集层面。
+
+\needinfo{C-01}{请确认CliniXBench最终使用main.tex还是更新后的模块化稿，并提供模型权重、数据划分和疾病映射；逐模型暴露记录已补入，仍需与具体权重和训练清单对应。}
+
+\subsection{三类适配协议}
+三类协议的比较对象见表\ref{tab:clinix-protocols}。协议A为原生零样本推理，仅适用于七个VLP模型：按各模型官方提示形式构造疾病查询，经其原生图文推理通路输出得分，全部参数冻结。协议B为线性探测，冻结图像编码器，仅训练任务分类头：
+\begin{equation}
+ \phi^*_{m}=\arg\min_\phi\sum_{(I,y)\in\mathcal D_{\mathrm{tr}}}
+ \ell\bigl(h_\phi(f_{\theta_m}(I)),y\bigr),
+ \label{eq:clinix-lp}
+\end{equation}
+其中$\theta_m$不更新。协议C为全量微调，以$\theta_m$初始化并同时优化$\theta$和$\phi$。两者的区别在于可调整参数集合：前者直接考察冻结表示的读取难度，后者允许表示重新组织，也更易受标签预算和优化选择影响。线性探测采用AdamW，基础学习率$1\times10^{-4}$，前20轮线性预热后余弦衰减，共150轮；微调沿用相同的数据划分与优化框架，并在检查点需要时保留模型特定输入分辨率。
+
+\begin{table}[htbp]
+\centering
+\bicaption{三种适配协议的比较对象}{Interpretation of three adaptation protocols}
+\label{tab:clinix-protocols}
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lllll}
+\toprule
+协议 & 适用模型 & 编码器 & 目标标签使用 & 评价重点 \\
+\midrule
+A：原生零样本 & 7个VLP模型 & 冻结 & 不使用 & 原生图文接口的迁移能力 \\
+B：线性探测 & 全部14个模型 & 冻结 & 训练任务头 & 冻结视觉表示的可用性 \\
+C：全量微调 & 全部14个模型 & 更新 & 更新编码器与任务头 & 目标任务监督下的适应结果 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\end{table}
+
+匹配协议意味着任务数据、选模规则和监督预算相同，而非不同架构的每个超参数强行一致，必要的模型特定预处理需逐项记录。验证集用于选择检查点、提示或阈值，测试集仅用于评价已确定的系统；若为计算某指标额外学习标定器或在测试标注上选择阈值，则属于使用目标侧信息的诊断性分析，需单独标明。
+
+\subsection{评价维度与指标}
+\paragraph{判别与公平性}
+对每个疾病$c$计算AUROC，并按疾病等权宏平均。人口亚组评价在CheXpert上包括性别、年龄与种族，在ChestX-ray14和BRAX上包括性别与年龄；年龄按预设区间离散化（CheXpert与BRAX为20--40、40--60、60--80和80岁以上，ChestX-ray14另设0--20岁组）。对某人口属性的组集合$\mathcal G$，阈值无关的差异为
+\begin{equation}
+ \Delta_{\mathrm{AUC}}=\max_{g\in\mathcal G}\mathrm{AUC}_g-\min_{g\in\mathcal G}\mathrm{AUC}_g.
+\end{equation}
+阈值相关的差异采用DEOdds，基于群体$g$在阈值$t$下的真阳性率与假阳性率：
+\begin{equation}
+ \operatorname{TPR}_g(t)=P(s\geq t\mid y=1,g),\qquad
+ \operatorname{FPR}_g(t)=P(s\geq t\mid y=0,g).
+ \label{eq:clinix-group-rates}
+\end{equation}
+两类指标回答不同问题：模型可能在各组保持相近AUROC，却因分数尺度不同而在统一阈值下产生不同错误率。总体AUROC与差异指标的关系用Spearman秩相关描述。DEOdds在多个群体与两类率上的最终聚合方式，当前稿件尚未完全明确，本文仅保留其定义。群体中缺少阳性或阴性样本时，AUROC记为不可估计，而非按0.5处理。
+
+\paragraph{鲁棒性与空间定位}
+鲁棒性分析在测试影像上施加五类受控扰动：金属伪影（随机渲染起搏器、锁骨固定板或螺钉）、低曝光叠加高斯噪声、水平运动模糊、对比度／gamma压缩及曝光变化。每类扰动设三个强度，主分析采用level-3，以绝对相对AUROC变化衡量敏感性：
+\begin{equation}
+ \Delta_{\mathrm{rel}}=\left|\frac{A_{\mathrm{pert}}-A_{\mathrm{clean}}}{A_{\mathrm{clean}}}\right|.
+ \label{eq:clinix-robust}
+\end{equation}
+先取绝对值再平均，可防止某一扰动下的上升抵消另一扰动下的下降；结果对五类扰动和14类疾病等权汇总，越小越稳定。该指标是相对变化而非AUROC百分点：干净AUROC为0.90、扰动后为0.855时，相对变化为5\%，绝对下降为4.5个百分点。受控扰动提供可重复的压力测试，但与真实设备差异并非一一对应。
+
+空间定位在具有框或掩码标注的五个数据集（ChestX-ray14、RSNA、SIIM-ACR、Covid-QU-Ex和VinDr局部征象）上开展。适配分类器通过Grad-CAM从较深特征层生成疾病相关热图，VLP零样本则使用对应疾病得分的空间响应。Pointing Game以最大激活点是否落入标注区域计分；Dice@opt在优化激活阈值后衡量区域重合：
+\begin{equation}
+ \mathrm{Dice}(S,G)=\frac{2|S\cap G|}{|S|+|G|}.
+\end{equation}
+Pointing Game只检查峰值位置，对热图范围不敏感；Dice同时受范围、形状和阈值影响，若阈值在测试标注上优化，则属于上界式诊断分析。两者均衡量“模型—解释方法”整体的空间对应，而非决策的因果依据\cite{saporta2022benchmarking}。
+
+\paragraph{校准与标注累积适应性}
+对二值事件预测$p_i$与标签$y_i$，Brier分数为$N^{-1}\sum_i(p_i-y_i)^2$。将预测按置信度分箱为$B_m$，ECE可写为
+\begin{equation}
+ \mathrm{ECE}=\sum_{m=1}^{M}\frac{|B_m|}{N}
+ \left|\frac1{|B_m|}\sum_{i\in B_m}p_i-\frac1{|B_m|}\sum_{i\in B_m}y_i\right|.
+\end{equation}
+模块化稿采用15个等宽分箱，在每个来源测试集内按样本加权计算ECE，再在来源间等权平均，以避免跨机构混合不同患病率的概率；适配协议下先对五次运行的概率逐图平均。另以有符号校准误差区分过度与不足自信，校准结果对14类疾病等权宏平均，且不做事后再标定。校准与排序能力相互独立：完美排序的模型仍可能系统性过度自信，而输出接近总体阳性率的常数预测可能具有较低ECE却缺乏判别力，因此校准需与判别联合阅读。
+
+标注累积适应性在Covid-QU-Ex上使用嵌套训练子集，预算为28、120、360、720与1460幅已标注影像，较大预算包含较小预算的全部样本。测试集（$n=6788$）固定，每个预算分别进行线性探测和全量微调并重复三个种子，报告均值、种子标准差和早期／后期排名相关。该实验衡量标注逐步增加时的适配行为，与图像扰动鲁棒性不同；各预算为独立适配，不等价于沿同一优化轨迹的持续学习。预算换算为日历时间（约每日四幅合格标注）仅用于展示。
+
+\subsection{统计分析与可复现设置}
+适配实验通常使用五个对齐种子，标注累积实验使用三个种子；确定性零样本预测不存在训练种子波动，其不确定性通过对测试病例自助重采样估计。种子标准差主要反映优化随机性，与测试患者抽样的不确定性需分别解释；同一患者的多幅影像也不应视为完全独立。各模型共享划分与种子，可在相同条件下进行配对比较；秩关联采用Spearman $\rho$，假设检验均为双侧。由于同时比较多个模型、疾病和维度，本文优先报告效应大小与代表性差异，不把每个较大均值都写作显著改善。
+
+\needinfo{C-02}{请补齐各实验完整统计表及配置：DEOdds聚合、分类阈值来源、Dice@opt阈值选择划分、概率映射、每疾病样本数、置信区间和显著性检验。当前main.tex仍有Supplementary Table X占位。}
+
+\FloatBarrier
+\section{实验结果与分析}
+\subsection{判别性能与协议差异}
+图\ref{fig:clinix-discrimination-all}给出各模型在三类协议下的判别结果。原生零样本下，排名高度依赖数据集：RadZero在九个设置中的五个（Covid-QU-Ex、SIIM-ACR、ChestDR、VinDr局部征象和BRAX）取得最高AUROC，CARZero在三个设置（CheXpert、ChestX-ray14和VinDr全局诊断）领先，CheXZero在RSNA领先；RadZero的零样本均值最高（82.9\%），CARZero次之（81.6\%）。在ChestX-ray14、ChestDR、VinDr局部征象和BRAX等包含大量细粒度共现征象的数据集上，零样本性能普遍较低。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.72\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 7.52bp 5.04bp 0.00bp},clip]{thesis/exp_clinix-discrimination-all.pdf}
+\bicaption{三类适配协议下的完整判别比较}{Complete discrimination comparison under three adaptation protocols}
+\label{fig:clinix-discrimination-all}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/discrimination_figure.pdf
+\end{figure}
+
+匹配适配下，排序明显改变。Ark+在线性探测和全量微调下均在九个设置中的八个领先（线性探测下RadZero在Covid-QU-Ex领先，微调下CARZero在RSNA领先），平均AUROC分别为90.8\%和91.2\%；FoundationX在多个数据集上同样具有竞争力。由于SL组仅含两个模型，这一优势不宜直接推广为范式层面的普遍结论。CARZero是适配后最具竞争力的VLP编码器：线性探测下在RSNA、VinDr全局诊断和VinDr局部征象上分别达到89.19\%、94.48\%和92.21\%，微调后在RSNA以89.67\%略高于Ark+的89.51\%。RAD-DINO微调后在CheXpert和ChestX-ray14上分别达到89.80\%和83.61\%，MAVL在VinDr局部征象上达到90.73\%。这说明原生零样本表现既不能预判冻结表示的质量，也不能预判充分适配后的结果。
+
+全量微调对不同模型的作用并不一致。Ark+和CARZero等强冻结表示仅有有限增益，Lamps和Adam-v2等较弱冻结表示明显改善，而RadZero虽在线性探测下于Covid-QU-Ex领先，微调后却在ChestX-ray14和SIIM-ACR上明显下降或不稳定。与此同时，微调压缩了模型间差距：Covid-QU-Ex上线性探测结果分布较宽，微调后14个模型中有11个超过99.4\% AUROC。ImageNet初始化的编码器在微调后也缩小了与胸片专用模型的大部分差距，随机初始化模型则明显较弱。因此，领域预训练的价值在本地监督有限或编码器基本冻结时最为突出。
+
+\needinfo{C-03}{模块化稿已将“18个数据集—协议比较”解释为9个设置（VinDr全局／局部分开）×2个适配协议，本稿据此采用“九个设置中的八个”表述；请确认最终稿口径及平均AUROC的纳入设置。}
+
+\subsection{亚组公平性与扰动鲁棒性}
+\paragraph{亚组公平性}
+图\ref{fig:clinix-fairness-all}同时呈现群体AUROC差异、DEOdds及其与总体性能的关系。（1）适配后DEOdds与总体判别强相关：微调后总体AUROC与平均DEOdds在CheXpert、ChestX-ray14和BRAX上的Spearman相关分别为0.63、0.91和0.92，线性探测下ChestX-ray14和BRAX上也已达到0.89和0.76；而总体AUROC与最大最小AUROC差异之间没有一致关系。因此，部分低性能模型表现出的“公平性优势”主要局限于依赖工作点的DEOdds。（2）适配改变范式间的阈值相关公平性排序：CheXpert上线性探测时SSL的平均DEOdds最低，微调后VLP最低，SL在两种适配下DEOdds均最差，却在两种适配下均具有最小的平均AUROC差异。（3）同一范式内部差异显著：RadZero从线性探测下较差的CheXpert DEOdds变为微调后的最低值，同时判别性能下降；线性探测下CheXWorld的性别DEOdds、Adam-v2的年龄DEOdds和RAD-DINO的种族AUROC差异分别最优。此外，年龄差异在各队列中最突出且适配后依然存在，性别差异相对较小，CheXpert还表现出种族相关差异。由此可见，亚组可靠性取决于“模型—队列—协议—指标”的组合，应在每次适配和阈值选择后重新评价。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.74\textheight,keepaspectratio ,pagebox=mediabox,trim={2.12bp 0.00bp 0.20bp 0.00bp},clip]{thesis/exp_clinix-fairness-all.pdf}
+\bicaption{人口亚组差异及其与总体判别的关系}{Subgroup disparities and their associations with overall discrimination}
+\label{fig:clinix-fairness-all}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/fairness_stacked.pdf
+\end{figure}
+
+\paragraph{扰动鲁棒性}
+图\ref{fig:clinix-robustness-all}与表\ref{tab:clinix-robustness-numbers}给出各模型在五类扰动下的敏感性。（1）零样本鲁棒性在VLP模型间差异明显：七个模型的平均绝对相对变化为3.46\%，CARZero最稳定（1.94\%），CheXZero（2.27\%）和RadZero（2.45\%）次之，MedKLIP最敏感（6.79\%）。（2）全量微调普遍增大扰动敏感性：SL在两种适配下均最稳健（2.68\%和2.99\%），SSL由2.98\%增至3.42\%，VLP由3.15\%增至4.83\%，增幅最大。（3）鲁棒性排序可在适配后反转：RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%；RAD-DINO（0.89\%$\rightarrow$1.40\%）和Ark+（1.58\%$\rightarrow$1.55\%）则在两种协议下均保持稳定。（4）扰动类型是失效的主要决定因素：零样本下运动模糊影响最大（7.32\%），适配后低曝光叠加噪声影响最大（6.01\%和7.21\%），金属伪影影响最小（0.70\%和0.86\%），曝光变化对适配最敏感（1.70\%$\rightarrow$4.14\%）。一种可能的解释是目标训练强化了当前数据中有效但对光度变化敏感的线索，但现有聚合结果尚不能区分具体机制。总之，冻结表示阶段测得的鲁棒性不能直接移用于微调后的模型，需在预期适配完成后按扰动类型重新评价。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.73\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 16.83bp 0.31bp 0.00bp},clip]{thesis/exp_clinix-robustness-all.pdf}
+\bicaption{不同模型与适配协议下的五类扰动敏感性}{Sensitivity to five perturbations across models and adaptation protocols}
+\label{fig:clinix-robustness-all}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/robustness_montage_overall_with_all_barplot_vector.pdf
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\bicaption{不同协议下的扰动敏感性汇总（绝对相对AUROC变化，\%）。组内最优加粗，次优加下划线}{Perturbation sensitivity across protocols (absolute relative AUROC change, \%). Best within group in bold, second best underlined}
+\label{tab:clinix-robustness-numbers}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/sections/4_results.tex Sec. robustness, Results (i)--(iv)
+\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llccc}
+\toprule
+汇总层级 & 对象 & 原生零样本 & 线性探测 & 全量微调 \\
+\midrule
+\multirow{3}{*}{范式均值}
+& SL & -- & \best{2.68} & \best{2.99} \\
+& SSL & -- & \second{2.98} & \second{3.42} \\
+& VLP & 3.46 & 3.15 & 4.83 \\
+\midrule
+\multirow{6}{*}{代表模型}
+& CARZero & \best{1.94} & -- & -- \\
+& CheXZero & \second{2.27} & -- & -- \\
+& RadZero & 2.45 & 0.63 & 7.06 \\
+& MedKLIP & 6.79 & -- & -- \\
+& RAD-DINO & -- & 0.89 & 1.40 \\
+& Ark+ & -- & 1.58 & 1.55 \\
+\midrule
+\multirow{4}{*}{扰动类型}
+& 运动模糊 & 7.32 & -- & -- \\
+& 低曝光+高斯噪声 & -- & 6.01 & 7.21 \\
+& 曝光变化 & -- & 1.70 & 4.14 \\
+& 金属伪影 & -- & 0.70 & 0.86 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{数值越小越稳定，为相对变化而非AUROC百分点。零样本仅适用于VLP模型，为单次确定性推理；适配结果为多次运行平均。“代表模型”仅列原稿正文报告的数值，该组仅在零样本列（七个VLP模型的完整排序）标注最优／次优；扰动类型行为模型平均。“--”表示原稿未报告。}
+\end{table}
+
+\subsection{空间定位}
+图\ref{fig:clinix-pg-all}展示三个协议下的逐疾病Pointing Game结果，表\ref{tab:clinix-grounding-examples}汇总代表性数值。（1）零样本定位高度依赖模型与疾病：CheXZero的平均Pointing Game最高（0.229），MAVL次之（0.205）；CheXZero在肺部阴影、间质性肺病、浸润、肺炎和实变上较强，而MAVL在COVID-19和气胸上、DeViDe在心影增大上最优。（2）CARZero是适配后最稳定的定位模型，线性探测和微调下的平均Pointing Game分别为0.361和0.348，均居首位。（3）SSL模型的空间定位整体较弱：线性探测下五个SSL模型均低于0.15，领先者为CARZero、FoundationX（0.276）和CheXZero（0.266）；微调后Lamps明显改善，其余SSL模型仍处于下半区。（4）微调对空间证据的影响双向且因模型而异：14个模型中8个改善，增幅最大的是Lamps（0.043$\rightarrow$0.220）、MedKLIP（0.113$\rightarrow$0.215）、KAD（0.160$\rightarrow$0.243）和Ark+（0.219$\rightarrow$0.288），而RadZero（0.229$\rightarrow$0.146）、EVA-X（0.149$\rightarrow$0.068）、CheXZero（0.266$\rightarrow$0.209）和FoundationX（0.276$\rightarrow$0.235）下降。（5）定位难度强烈依赖疾病：心影增大始终最易定位，肺部阴影和浸润等大范围异常次之；钙化和胸膜增厚虽分别有194和169例阳性定位样本，仍定位较差，说明难度不能仅归因于样本量；肋骨骨折、锁骨骨折和肺囊肿等罕见局灶征象则因标注较少而不稳定。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.75\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 41.58bp 27.50bp 0.00bp},clip]{thesis/exp_clinix-pg-all.pdf}
+\bicaption{三个适配协议下的逐疾病Pointing Game结果}{Disease-wise Pointing Game results under three adaptation protocols}
+\label{fig:clinix-pg-all}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/pointing_game_heatmap.pdf
+\end{figure}
+
+为补足只看热图峰值的限制，图\ref{fig:clinix-dice-zs}至图\ref{fig:clinix-dice-ft}给出全部23类疾病的Dice@opt结果。零样本下，CheXZero的平均Dice@opt为0.210、平均疾病排名为2.15，MAVL对应为0.168和2.93；心影增大的重合度最高，CheXZero和DeViDe分别达到0.594和0.560。两个定位指标并不可互换：CheXZero在COVID-19上的Pointing Game仅为0.010，Dice@opt却为0.231，说明最大响应点可能落在标注外，而更宽的响应区域仍与病灶相交；该疾病上Dice@opt最优的是MedKLIP（0.306），Pointing Game最优的却是MAVL。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.99\linewidth,height=.72\textheight,keepaspectratio]{thesis/exp_clinix-dice-zs.pdf}
+\bicaption{原生零样本下23类疾病的完整Dice@opt结果}{Complete disease-wise Dice@opt: zs}
+\label{fig:clinix-dice-zs}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/zeroshot_dice_heatmap.pdf
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.99\linewidth,height=.72\textheight,keepaspectratio ,pagebox=mediabox,trim={4.12bp 2.23bp 3.91bp 6.36bp},clip]{thesis/exp_clinix-dice-lp.pdf}
+\bicaption{线性探测下23类疾病的完整Dice@opt结果}{Complete disease-wise Dice@opt: lp}
+\label{fig:clinix-dice-lp}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/linearprob_dice_heatmap.pdf
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.99\linewidth,height=.72\textheight,keepaspectratio ,pagebox=mediabox,trim={4.12bp 1.23bp 3.92bp 6.58bp},clip]{thesis/exp_clinix-dice-ft.pdf}
+\bicaption{全量微调下23类疾病的完整Dice@opt结果}{Complete disease-wise Dice@opt: ft}
+\label{fig:clinix-dice-ft}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/finetune_dice_heatmap.pdf
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\bicaption{空间定位的代表性结果。各列最优结果加粗，次优结果加下划线}{Representative visual grounding results. Best in each column in bold, second best underlined}
+\label{tab:clinix-grounding-examples}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/sections/4_results.tex Sec. vsg；supplementary_materials.tex / 7_appendix.tex Dice@opt说明
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llcccc}
+\toprule
+\multirow{2}{*}{范式} & \multirow{2}{*}{模型（评价对象）} & \multicolumn{3}{c}{Pointing Game} & Dice@opt \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-6}
+& & 零样本 & 线性探测 & 全量微调 & 零样本 \\
+\midrule
+\multicolumn{6}{l}{\textit{（a）23类疾病等权平均}} \\
+\multirow{6}{*}{VLP}
+& CARZero & -- & \best{0.361} & \best{0.348} & -- \\
+& CheXZero & \best{0.229} & 0.266 & 0.209 & \best{0.210} \\
+& MAVL & \second{0.205} & -- & -- & \second{0.168} \\
+& RadZero & -- & 0.229 & 0.146 & -- \\
+& KAD & -- & 0.160 & 0.243 & -- \\
+& MedKLIP & -- & 0.113 & 0.215 & -- \\
+\midrule
+\multirow{2}{*}{SL}
+& FoundationX & -- & \second{0.276} & 0.235 & -- \\
+& Ark+ & -- & 0.219 & 0.288 & -- \\
+\midrule
+\multirow{2}{*}{SSL}
+& Lamps & -- & 0.043 & 0.220 & -- \\
+& EVA-X & -- & 0.149 & 0.068 & -- \\
+\midrule
+\multicolumn{6}{l}{\textit{（b）零样本疾病级示例}} \\
+\multirow{4}{*}{VLP}
+& CheXZero（心影增大） & -- & -- & -- & 0.594 \\
+& DeViDe（心影增大） & -- & -- & -- & 0.560 \\
+& MedKLIP（COVID-19） & -- & -- & -- & 0.306 \\
+& CheXZero（COVID-19） & 0.010 & -- & -- & 0.231 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{数值采用0至1尺度，越高越好。（a）仅列原稿正文报告的模型，最优／次优按原稿给出的完整排序标注（微调列仅标注第一名）；完整模型—疾病矩阵见图\ref{fig:clinix-pg-all}及图\ref{fig:clinix-dice-zs}至图\ref{fig:clinix-dice-ft}。“--”表示原稿未单独报告。}
+\end{table}
+
+图\ref{fig:clinix-maps-linearprob1}至图\ref{fig:clinix-maps-finetune2}给出十四个模型在两类适配协议下覆盖23类疾病的定性对照。每个疾病列在同一协议内固定同一阳性影像，白色矩形表示专家框标注，白色轮廓表示掩码；疾病按可用阳性定位样本数分为两组，第一组包括肺部阴影、COVID-19、心影增大、气胸、结节／肿块、肺不张、胸腔积液、间质性肺病、主动脉增大、肺纤维化、钙化和浸润，第二组包括胸膜增厚、肺炎、实变、其他病灶、纵隔移位、肋骨骨折、肺空洞、肺动脉增大、肺气肿、锁骨骨折和肺囊肿。例图来自一次固定运行，仅作定量结果的补充。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth,height=.76\textheight,keepaspectratio ,pagebox=mediabox,trim={1.15bp 2.02bp 5.74bp 0.88bp},clip]{thesis/exp_clinix-maps-linearprob1.pdf}
+\bicaption{线性探测下十四个模型的空间响应：第1组疾病}{Spatial evidence from all fourteen models: linearprob, disease group 1}
+\label{fig:clinix-maps-linearprob1}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/grounding_vis_all_group1_linearprob.pdf
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth,height=.76\textheight,keepaspectratio ,pagebox=mediabox,trim={1.15bp 2.02bp 7.74bp 0.00bp},clip]{thesis/exp_clinix-maps-linearprob2.pdf}
+\bicaption{线性探测下十四个模型的空间响应：第2组疾病}{Spatial evidence from all fourteen models: linearprob, disease group 2}
+\label{fig:clinix-maps-linearprob2}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/grounding_vis_all_group2_linearprob.pdf
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth,height=.76\textheight,keepaspectratio ,pagebox=mediabox,trim={1.15bp 2.02bp 6.74bp 0.88bp},clip]{thesis/exp_clinix-maps-finetune1.pdf}
+\bicaption{全量微调下十四个模型的空间响应：第1组疾病}{Spatial evidence from all fourteen models: finetune, disease group 1}
+\label{fig:clinix-maps-finetune1}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/grounding_vis_all_group1_finetune.pdf
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth,height=.76\textheight,keepaspectratio ,pagebox=mediabox,trim={1.15bp 2.02bp 7.74bp 0.00bp},clip]{thesis/exp_clinix-maps-finetune2.pdf}
+\bicaption{全量微调下十四个模型的空间响应：第2组疾病}{Spatial evidence from all fourteen models: finetune, disease group 2}
+\label{fig:clinix-maps-finetune2}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/grounding_vis_all_group2_finetune.pdf
+\end{figure}
+
+定性结果与定量指标一致：CARZero在肺部阴影、心影增大、积液、浸润和实变等常见异常上呈现较集中的响应；FoundationX等模型在部分大范围异常上也具有空间对应，但激活可能覆盖更宽的解剖区域。微调使某些模型的响应聚焦，也使另一些模型的响应扩散或移位；小范围钙化、骨折和肺囊肿的重合较不稳定。
+
+\subsection{校准与标注累积适应性}
+\paragraph{校准}
+图\ref{fig:clinix-calibration}、图\ref{fig:clinix-resilience-calibration-all}和表\ref{tab:clinix-calibration}给出各协议下的校准结果。（1）零样本判别几乎不提供校准信息：原生VLP的宏平均ECE从DeViDe的10.9\%到MAVL的79.3\%，相差七倍以上；误差方向因模型而异，CARZero、RadZero、MAVL、MedKLIP和CheXZero以过度自信为主，KAD与DeViDe则偏向低估置信度；零样本AUROC与ECE的Spearman相关仅为$-0.14$。（2）拟合任务头基本消除了模型间与范式间的校准差异：线性探测后宏平均ECE收缩到3.1\%至4.5\%，多数模型微调后为2.7\%至4.2\%；范式均值以SL最低（3.28\%和2.87\%），SSL（3.64\%和3.22\%）与VLP（3.89\%和3.67\%）次之，范式间差距不足1个百分点，远小于零样本下数十个百分点的跨度。（3）全量微调并不保证校准改善：RadZero的ECE由线性探测的3.79\%升至微调的7.63\%，Adam-v2由4.05\%变为4.17\%，两种协议下的校准排序相关仅为0.28。RadZero在判别和鲁棒性上同样出现适配后反转，说明全量更新编码器可同时改变多个可靠性维度。（4）适配后的残余误差主要由疾病而非模型决定：肺部阴影在两种适配下的平均ECE最高（8.0\%和7.7\%），其次为心影增大（6.3\%和5.8\%）和COVID-19（6.0\%和4.5\%），而肿块、肺气肿和结节通常低于2\%。因此，零样本VLP得分宜主要作为排序分数使用，依赖概率阈值的场景应在最终适配后按疾病检查校准。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.95\linewidth,height=0.67\textheight,keepaspectratio,trim={18.73bp 13.14bp 8.26bp 16.62bp},clip]{thesis/clinix_calibration.pdf}
+\bicaption{原生零样本VLP模型的疾病级可靠性图与校准误差}{Disease-wise reliability diagrams and calibration errors for zero-shot VLP models}
+\label{fig:clinix-calibration}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\bicaption{不同协议下的宏平均ECE汇总（\%）。范式组内最优加粗，次优加下划线}{Macro-averaged ECE across protocols (\%). Best paradigm in bold, second best underlined}
+\label{tab:clinix-calibration}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/sections/4_results.tex Sec. calibration, Results (i)--(iv)
+\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llccc}
+\toprule
+汇总层级 & 对象 & 原生零样本 & 线性探测 & 全量微调 \\
+\midrule
+模型范围 & 全部可评价模型 & 10.9--79.3 & 3.1--4.5 & 2.7--4.2$^{\ast}$ \\
+\midrule
+\multirow{3}{*}{范式均值}
+& SL & -- & \best{3.28} & \best{2.87} \\
+& SSL & -- & \second{3.64} & \second{3.22} \\
+& VLP & -- & 3.89 & 3.67 \\
+\midrule
+\multirow{4}{*}{代表模型}
+& DeViDe & 10.9 & -- & -- \\
+& MAVL & 79.3 & -- & -- \\
+& RadZero & -- & 3.79 & 7.63 \\
+& Adam-v2 & -- & 4.05 & 4.17 \\
+\midrule
+\multirow{3}{*}{疾病（模型平均）}
+& 肺部阴影 & -- & 8.0 & 7.7 \\
+& 心影增大 & -- & 6.3 & 5.8 \\
+& COVID-19 & -- & 6.0 & 4.5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{ECE越小越好。$\ast$：多数模型落在该范围，RadZero微调后（7.63\%）为离群值。DeViDe与MAVL分别为零样本最低与最高ECE。“--”表示原稿未单独报告。}
+\end{table}
+
+\paragraph{标注累积适应性}
+标注累积实验揭示了另一种模型质量（图\ref{fig:clinix-resilience-calibration-all}，表\ref{tab:clinix-accrual}）。全量微调下，28幅训练影像时七个VLP模型的AUROC跨度达38.7个百分点（CheXZero为86.42\%，MedKLIP为47.71\%），随后单调收缩为16.3、10.3和4.7个百分点，1460幅时仅为1.7个百分点（全部模型位于97.21\%至98.95\%）。早期排名也不能预测后期排名：领先模型由28幅时的CheXZero变为120幅时的RadZero，360幅及以上为CARZero；最小与最大预算间的排名相关仅为0.39，CheXZero由第一降至第五，CARZero则由第五升至第一。低预算下的另一失效模式是不稳定：28幅时种子标准差介于0.31（RadZero）与13.07（MAVL）个百分点之间，CARZero也达11.64，单次运行间相差可超过20个AUROC百分点；1460幅时全部模型降至0.05至0.29个百分点，而MedKLIP在720幅时仍为0.88，是最后收敛的模型。综合来看，RadZero在最小预算下同时兼顾准确与稳定，是标注累积条件下最具韧性的模型；CARZero则相反，1460幅时AUROC最高，却在最小预算下种子方差第二大。由此可见，最终饱和性能既不能反映早期适配速度，也不能反映低数据阶段的可重复性，模型选择应以实际可得的标注预算为依据。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.71\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 0.00bp 0.00bp 10.50bp},clip]{thesis/exp_clinix-resilience-calibration-all.pdf}
+\bicaption{标注累积适应性与跨协议校准的完整比较}{Complete data-accrual resilience and cross-protocol calibration comparison}
+\label{fig:clinix-resilience-calibration-all}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/figs/resilience_calibration.pdf
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\bicaption{标注累积实验中微调VLP模型随标注预算的变化}{Fine-tuned VLP models under increasing label budgets in the data-accrual experiment}
+\label{tab:clinix-accrual}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/sections/4_results.tex Sec. resilience
+\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+已标注影像数 & 28 & 120 & 360 & 720 & 1460 \\
+示意累积时间 & 约1周 & 约1个月 & 约3个月 & 约6个月 & 约1年 \\
+\midrule
+模型间AUROC跨度（百分点） & 38.7 & 16.3 & 10.3 & 4.7 & 1.7 \\
+领先模型 & CheXZero & RadZero & CARZero & CARZero & CARZero \\
+种子标准差范围（百分点） & 0.31--13.07 & -- & -- & -- & 0.05--0.29 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{Covid-QU-Ex三分类宏平均AUROC，测试集$n=6788$，每个预算三个随机种子。示意累积时间按每日约四幅合格标注换算，仅用于展示。“--”表示原稿未报告完整范围。}
+\end{table}
+
+\needinfo{C-04}{本章已补入整合稿和附录中的全部主要结果图、三张Dice@opt矩阵及四张完整定位对照图。仍请提供这些图对应的机器可读结果、各重复运行数据及最终补充表，以核对均值、误差范围和显著性；不从热图颜色推断未报告数值。}
+
+\subsection{多目标权衡与模型选择}
+表\ref{tab:clinix-summary}汇总了各维度的代表性观察。六个维度不存在统一的支配排序：Ark+判别领先，但总体公平性排名靠后；CARZero兼具较强判别和最优空间定位，但早期标注累积阶段不稳定；RadZero冻结时鲁棒性最好，微调后却在判别、鲁棒性和校准上同时退化；CheXZero等模型则在不主导任何单一维度的情况下表现较为均衡。在相同协议与共同任务集合上，可先排除在所有关注维度上均不优于另一模型的被支配设置；对于各有优势的模型，排序必须引入任务优先级。由于各维度量纲不同，直接加总原始数值缺乏明确含义，归一化方式、权重和缺失项目也会改变总排名。因此，模型选择应先确定适配方式、标签预算和优先属性，再比较相关维度。
+
+\begin{table}[htbp]
+\centering
+\bicaption{各评价维度在不同协议下的代表性观察}{Representative observations of each evaluation dimension across adaptation protocols}
+\label{tab:clinix-summary}
+% 实验来源：papers/CliniXBench_Submitting_Nature2026/main.tex Results与sections/4_results.tex
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lllll}
+\toprule
+维度 & 代表性量度 & 原生零样本 & 线性探测 & 全量微调 \\
+\midrule
+判别 & 最优模型平均AUROC（\%） & RadZero 82.9 & Ark+ 90.8 & Ark+ 91.2 \\
+公平性 & AUROC与DEOdds的Spearman $\rho$ & -- & CXR14 0.89；BRAX 0.76 & 0.63／0.91／0.92 \\
+鲁棒性 & RadZero绝对相对变化（\%） & 2.45 & 0.63 & 7.06 \\
+空间定位 & 最优模型Pointing Game & CheXZero 0.229 & CARZero 0.361 & CARZero 0.348 \\
+校准 & 宏平均ECE范围（\%） & 10.9--79.3 & 3.1--4.5 & 2.7--4.2（多数模型） \\
+标注累积 & 微调VLP模型间AUROC跨度（百分点） & -- & -- & 38.7（28幅）$\rightarrow$1.7（1460幅） \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{公平性一行中微调列依次对应CheXpert、ChestX-ray14和BRAX。各行分母、模型子集和指标单位不同，不可直接平均；完整统计表待补。}
+\end{table}
+
+\FloatBarrier
+\section{讨论}
+\subsection{与本论文方法的联系}
+CliniXBench中的Lamps仅作为基准比较模型，其预训练配置与检查点应依据原始评测记录核验；PEAC、ACE、ACE-v2和HarMoE尚未在当前基准中形成完整统一比较，因此本章为前述方法提供的是评价框架与证据边界，而非其六维优势的证明。将这些方法纳入统一的线性探测与微调协议，可进一步检验结构属性与后续行为之间的联系，例如局部对应改善是否伴随定位改善，外观稳定性目标是否降低扰动敏感性，共享来源表示是否在改善域外任务的同时改变亚组差异。比较时需保留接口差异：HarMoE的原生疾病查询系统保留跨模态解码与共享路径机制，仅提取其视觉编码器训练线性头则只测量主干的可读取信息；ACE系列的属性探测使用专用任务头，而CliniXBench主要评价疾病适配系统。
+
+\subsection{局限性与本人贡献}
+本研究受到公开队列覆盖、标签质量、预训练暴露信息不完整及人口亚组样本量的限制。模拟扰动不能覆盖全部实际设备差异，Grad-CAM重合不构成因果解释，单个标注累积任务也不足以代表所有医院的数据积累过程，结论限定于实际使用的模型版本、数据与协议。
+
+本章对应共同第一作者、署名第二的研究。本人参与方法设计、代码实现、数据处理、实验、分析和论文写作，与合作者共同完成评估体系及结果整理。该说明不推定任何模块由本人独立完成。
+
+\FloatBarrier
+\section{本章小结}
+本章介绍了胸片基础模型多维评估基准CliniXBench，在统一数据划分、对齐种子和三类适配协议下，从判别、公平性、鲁棒性、空间定位、校准和标注累积适应性六个维度评价了14个基础模型。结果表明：匹配适配下Ark+的平均AUROC最高（线性探测90.8\%、微调91.2\%），但零样本、线性探测与微调下的排序并不一致；全量微调在提升或压缩判别差距的同时，可能增大扰动敏感性、改变空间证据并破坏校准，RadZero是最典型的反例；校准主要由协议而非预训练范式决定；低标注阶段的模型差异与种子波动远大于高标注阶段，最终饱和性能不能代表早期适配能力。这些结果说明，预训练表示、下游适配和可用监督共同决定模型表现，不同维度之间存在条件相关的权衡。对全文方法研究而言，表征改进需要通过匹配协议和多维证据检验，才能形成准确的使用边界。

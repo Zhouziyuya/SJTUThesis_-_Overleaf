@@ -1,0 +1,572 @@
+% !TEX root = ../main.tex
+% 正文初稿：数值取自当前本地论文；待核验事项通过needinfo标记。
+\chapter{基于可扩展多视角整合的解剖表征学习}\label{chap:lamps}
+\section{引言}
+\FloatBarrier
+\subsection{固定属性集合的局限}
+一致性、结构特异性和部分—整体关系分别描述解剖表征的重要方面，但并未覆盖所有空间关系与观察变化。例如，局部区域的周围组织为未见区域提供上下文，左右翻转涉及空间等变性，块顺序变化涉及相对位置，而灰度分布变化影响外观稳定性。这些属性可形成不同的预训练任务，也可能对共享编码器提出不同要求。
+
+Lamps-v2\cite{thesis-lampsv2}将上述知识来源组织为可扩展的学习视角集合。其目标并非简单增加损失项，而是用统一的编码器接口承载不同输入构造和监督目标，并研究任务之间的互补与保留。更多视角是否改善表征、哪些属性发生冲突，都应当作为实验问题，而不是由任务数量直接推出的结论。
+
+% v3：博士论文层次的论述扩展。
+\paragraph{从若干属性到任务集合的组织}
+前三项结构目标已经表明，同一幅影像能够产生多种学习关系。然而，局部匹配并不要求模型预测未见区域，部分—整体匹配也不要求模型恢复被打乱的布局；对多尺度稳定性的学习，更不等价于对灰度变化的稳定性。如果把这些性质都笼统地称为解剖理解，容易掩盖模型实际上接受了哪些监督。本章将不同性质落实为明确的输入构造和输出目标，使所谓知识覆盖能够被逐项讨论。
+
+扩展任务集合还需要回答哪些变化应该被保留、哪些应该被忽略。左右翻转改变坐标，需要特征随位置一起变化；灰度重映射希望一定范围内的整体内容保持稳定；位置打乱则要求模型主动识别并纠正变化。这些要求并不相同。若对所有变化都使用同一种不变性损失，可能抹除位置意义；若对所有变化都逐像素恢复，又可能将大量容量用于与下游任务无关的细节。因此，视角设计必须同时说明变化类型与期望响应。
+
+这种区分使本章的研究问题从“能否增加更多任务”转变为“能否用共同表示承载不同信息需求”。任务头提供各自的输出接口，共享编码器承担信息组织，教师网络提供跨训练阶段的目标。视角扩展是否成功，需要检验新增任务与已有性质之间的关系，而不只是观察最终分类均值是否提高。已有三视角结果为这种问题提供了前期依据，十视角结果将在更新后检验更大集合下的行为。
+
+\FloatBarrier
+\subsection{本章研究内容}
+本章围绕三个方面展开：统一表示视角算子、任务头和监督目标；将十个视角按结构可区分性、空间关系和外观变化分组；通过循环训练组织不同目标。教师—学生和循环预训练在前章已有使用，本章的独立性来自视角集合的扩展及其整合分析。
+
+\needinfo{L-01}{作者已确认存在更新的Lamps-v2结果，稍后提供。本章先写十视角方法；当前目录中可识别的旧Lamps结果仅作为前期验证，不能作为十视角最终结果。}
+
+% v3：博士论文层次的论述扩展。
+为保持方法与实验的对应，本章将三个支柱作如下解释。可区分性支柱规定相同结构在不同观察中的共同性，以及不同位置之间的差异；关系支柱规定位置、邻域、可见与不可见区域、部分与整体之间的联系；变化支柱规定某些外观扰动下希望维持的表示。支柱是组织任务的分析框架，并不是预先定义的三个独立潜在向量，也没有假定编码器自动把所有知识分离到互不重叠的通道中。
+
+所谓可扩展性也包含两层含义。工程层面，可以通过新增输入算子、任务头和调度项接入新的目标；学习层面，则要求新增目标有助于表征，同时不过度破坏已有能力。前者可以由方法接口说明，后者必须由实验验证。本文据此将任务接口的完整描述与知识保留的评价设计分开呈现，避免用模块能够接入来替代模型能够学好的结论。
+
+\section{相关工作}
+\FloatBarrier
+\subsection{多任务自监督学习与知识保留}
+多任务预训练可以共享数据与骨干，但不同目标的最优表示未必相同。若把所有目标简单相加，损失尺度和梯度方向可能影响某些任务的学习；若逐项独立训练，后续任务又可能改变已有表示。循环训练以轮换任务的方式形成折中，但是否减少干扰仍需要属性探测与训练记录支持\cite{ma2023foundation}。
+
+% v3：博士论文层次的论述扩展。
+在相同参数上学习多个代理任务，与把多个独立模型的输出集成具有不同含义。模型集成可以让各成员保留自己的参数与表示，代价是推理需要多个模型；Lamps-v2则希望将多种训练信号融入一个共享编码器，在下游使用单一表示。这种参数共享降低了部署接口的复杂度，也使任务之间必须竞争有限容量。若两个任务依赖的信息不同，共享可能产生互补；若它们要求对同一变化采取相反响应，则可能出现冲突。
+
+教师网络能够平滑学生参数轨迹，但不保存每项任务的独立记忆。后续任务改变学生，教师会逐渐跟随；若某项能力长期未得到强化，其信息仍可能被削弱。循环访问任务能够反复提供监督，因而具有合理动机，但不能由EMA结构直接推出知识累积无损。知识保留应通过固定任务、固定数据与固定读取方式的重复测量来定义，否则每个阶段重新训练探测器可能掩盖表示变化。
+
+此外，损失绝对值较大不一定意味着该任务更难或更重要。位置分类的交叉熵、特征回归误差和两两匹配损失具有不同输出数量与归一化尺度；直接比较其数值缺少共同单位。循环训练减少了同一步中手工平衡这些数值的需求，却仍需要控制访问频次、学习率和单任务训练长度。因此，其优势应结合完整预算和最终属性讨论，而不是简单归结为免除了所有任务平衡问题。
+
+\FloatBarrier
+\subsection{解剖关系和变化建模}
+块顺序纠正继承了结构恢复预训练的思路\cite{pang2025popar}，掩码预测则与MAE、SimMIM等方法有关\cite{he2022masked,xie2022simmim}。Lamps-v2强调在特征空间中区分内部补全与外部推断，并同时考察空间关系与灰度／纹理扰动。人工扰动是构造学习信号的工具，不等同于真实病理过程；胸部左右结构也并非完全对称，因此翻转一致性应准确解释为变换等变约束。
+
+
+% v3：博士论文层次的论述扩展。
+掩码预测与空间外推共同利用可见内容预测不可见内容，但可用上下文的几何结构不同。内部遮挡可以被周围区域包围，外部区域则可能只在一侧或少数方向上与可见区域接触。可见比例相同不保证推断难度相同，空间距离和边界长度也会改变目标信息。因此，将外推与内插作为对照时，需要明确其几何条件，而不能把所有掩码任务视为同一个问题。
+
+外观变化则涉及另一类归纳偏置。恢复型方法倾向于保留受损细节，而变化一致性倾向于降低对某些细节的依赖。对于医学影像，两种需求都可能合理：器官形态需要对部分采集变化稳定，细小病灶又可能主要表现为局部纹理。Lamps-v2把恢复布局、预测特征和变化一致性分别设计为任务，是对这些不同需求的组织。其有效范围需要由任务级结果说明，尤其不能把人工扰动稳定性直接等同于真实异常的保持能力。
+
+\section{可扩展多视角学习框架}
+\FloatBarrier
+\subsection{统一视角接口与锚点采样}
+设共享编码器为$f_{\theta_s}$和$f_{\theta_t}$，从影像$I$中提取锚点区域$P$。第$i$个视角定义输入算子$\mathcal V_i$、任务头$H_i$和损失$\mathcal L_i$，其一般形式可写为
+\begin{equation}
+ \mathcal L_i=\ell_i\!\left(H_i(f_{\theta_s}(\mathcal V_i^s(P))),
+ \operatorname{sg}[\Psi_i(f_{\theta_t}(\mathcal V_i^t(P)))]\right),
+ \label{eq:lamps-interface}
+\end{equation}
+其中$\Psi_i$表示任务相关的目标变换，$\operatorname{sg}$表示停止梯度。该记号允许不同视角使用局部token、全局嵌入、位置标签或掩码区域，而不要求所有任务具有相同输出空间。
+
+锚点裁剪比例$r(e)$在训练中交替覆盖粗粒度与细粒度尺度，使编码器反复观察整体和局部统计。由于实际幅值、周期及十视角联合配置尚待更新记录确认，本稿不人为指定采样参数。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.95\linewidth,height=0.67\textheight,keepaspectratio,trim={4.46bp 0.00bp 5.72bp 0.00bp},clip]{thesis/lampsv2_arch.pdf}
+\bicaption{Lamps-v2的十视角框架：结构可区分性、关系与变化}{Ten anatomical perspectives organized into distinctiveness, relations and variations}
+\label{fig:lamps-arch}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\bicaption{十视角的目标与监督形式}{Objectives and supervision of the ten perspectives}
+\label{tab:lamps-perspectives}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{7.0cm}}
+\toprule
+Perspective & Property & Learning signal \\
+\midrule
+P1 & Uniqueness & Global distribution alignment across concentric multi-scale crops \\
+P2 & Consistency & Distance-aware matching of overlapping patches within an image \\
+P3 & Flip equivariance & Feature-map correspondence under flipping \\
+P4 & Order correction & Row/column position prediction and restored-feature alignment \\
+P5 & Extrapolation & Predicting outer-region features from visible inner regions \\
+P6 & Interpolation & Predicting inner-region features from surrounding visible regions \\
+P7 & Local comp-decomp & Matching fine- and coarse-grained tokens \\
+P8 & Global comp-decomp & Aligning whole-region and four sub-region embeddings \\
+P9 & Nonlinear intensity transformation & Global distribution alignment under intensity transformation \\
+P10 & Local pixel shuffling & Global distribution alignment under local perturbations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+% v3：博士论文层次的论述扩展。
+\paragraph{共同接口包含哪些信息}
+式\eqref{eq:lamps-interface}主要描述由教师特征提供监督的情形。对于位置纠正等任务，还存在由已知变换直接计算的标签；这些标签不必经过教师网络生成。因此，完整视角应同时记录学生可见内容、教师可见内容、目标生成规则、有效损失位置和所激活的任务头。共享接口的意义在于统一这些要素的组织方式，而不是强行让所有任务使用同一种损失或输出形状。
+
+设可见位置集合为$\Omega_{\mathrm{vis}}$，预测位置集合为$\Omega_{\mathrm{pred}}$。一致性任务在双方均可见的位置比较特征，外推与内插则使学生缺少$\Omega_{\mathrm{pred}}$中的内容，而教师读取较完整观察。记录集合关系有助于确认任务是否真的需要推断：如果目标区域通过另一路输入或未经处理的token进入学生，较低预测误差可能来自信息泄漏。本文没有据此认定现有实现存在泄漏，而是明确复现时需要保持的可见性定义。
+
+\paragraph{锚点的作用与尺度的含义}
+锚点为不同任务提供共同的空间起点，使位置纠正、尺度分解和局部变化可以在同一观察范围内定义。它并非由人工器官标签选出的解剖中心，因此“锚点”不意味着预训练知道器官名称。尺度调度改变锚点所覆盖的上下文：较小区域强调局部纹理和边界，较大区域包含更多结构关系。重复访问两种尺度，可以使同一编码器面临不同信息需求，但具体效果仍取决于裁剪分布与任务频次。
+
+在报告尺度时，应同时区分裁剪占原图的比例和缩放后的网络输入尺寸。二者组合决定一个token覆盖的实际解剖范围。固定448输入并不意味着所有任务观察了同样大小的结构，改变锚点范围也不必然改变网络token数量。对多视角方法而言，这种区分尤其重要，因为不同任务可能通过相同张量形状表达不同物理视野。
+
+\FloatBarrier
+\subsection{解剖可区分性视角}
+P1沿用同心多尺度观察的思想：教师读取锚点区域，学生读取其不同尺度的增强裁剪，通过全局分布交叉熵学习尺度变化下的语义一致性。P2构造同图重叠块匹配矩阵，目标值随空间距离减小。当前十视角稿将其描述为带阶梯目标的sigmoid-focal损失，与第三章的目标集合保持联系，但具体损失实现应分别记录。
+
+两个任务提供不同粒度的约束。P1关注围绕同一中心的整体语义，P2关注精确位置与邻域关系。它们的互补性应由同一模型上的结构区分、局部对应与尺度稳定性探测，而非仅由下游平均分数衡量。
+
+% v3：博士论文层次的论述扩展。
+P1与P2可以分别理解为结构中心与精确位置两个层面的描述。前者希望共同中心在上下文变化下保持可识别，后者希望相同位置在重叠观察中保持相近，同时按距离区分邻域。一个模型可能在前者表现较好，却不精确定位局部边界；也可能具有较好的位置匹配，却对较大尺度的结构身份不够稳定。因此，二者即使都涉及一致性，也不应合并为一个无法区分的属性。
+
+P2中的focal加权还涉及配对难度的分配。大量远处负配对可能较容易被分开，若它们占据主要梯度，会减少对精确对应与边界近邻的学习。难度相关权重旨在调整这种分配，但在软目标下其具体定义和参数必须与代码一致。当前正文不额外给出未经确认的focal变体；后续实验应将目标形状与加权形式分开，才能判断收益来自空间先验还是困难样本重加权。
+
+\FloatBarrier
+\subsection{解剖关系视角}
+\paragraph{翻转等变与位置恢复}
+P3使特征对水平翻转保持空间等变。记水平翻转算子为$\mathcal F$，学生编码原始区域，教师编码翻转区域，损失为
+\begin{equation}
+ \mathcal L_3=\|\mathcal F(f_{\theta_s}(P))-\operatorname{sg}[f_{\theta_t}(\mathcal F(P))]\|_1.
+\end{equation}
+这并不要求同一胸片左肺与右肺的特征完全相同，也不假设心影在解剖上对称，而是约束输入坐标变化与特征坐标变化相对应。
+
+P4将区域划分为网格后随机排列，通过任务头预测每块原始行列位置。以软位置目标$t_r,t_c$和预测分布$p_r,p_c$表示，位置损失可写为$D_{\mathrm{KL}}(t_r\|p_r)+D_{\mathrm{KL}}(t_c\|p_c)$；同时将学生特征按已知逆置换恢复到原顺序，与教师有序特征进行smooth-$L_1$对齐。位置预测和特征恢复分别约束空间布局与内容稳定性。
+\paragraph{外推与内插}
+P5从较大区域$C_1$中保留较小内部区域$C_2$，要求学生根据可见部分预测其外部区域的教师特征。设$\Omega_{\mathrm{out}}$为外推位置集合，预测器为$H_5$，则
+\begin{equation}
+ \mathcal L_5=\frac1{|\Omega_{\mathrm{out}}|}\sum_{j\in\Omega_{\mathrm{out}}}
+ \operatorname{SmoothL1}(\hat z_j,z^t_j).
+\end{equation}
+P6采用互补的空间方向，由周围可见区域预测内部遮挡区域$\Omega_{\mathrm{in}}$，将求和集合替换为$\Omega_{\mathrm{in}}$即可表示其特征预测目标。两者使用位置或掩码token标明预测区域，以区别“内容不可见”与“区域不存在”。
+
+外推要求从局部推断更大范围的结构联系，内插则利用周围上下文约束内部区域。二者在难度和可用信息上不同，只有控制可见比例、网络和训练预算后，才能判断方向本身的影响。预测对象是教师嵌入，并非生成一幅被证实正确的患者影像。
+\paragraph{局部与全局组合关系}
+P7使用第三章的局部组合／分解机制，将四个细粒度块与一个粗粒度块对齐。P8则把区域$P$分为四个子区域$P_1,\ldots,P_4$，分别提取全局嵌入，并通过组合头映射为整体嵌入，或通过分解头从整体预测子区域嵌入。局部任务在token尺度建立对应，全局任务在区域尺度组织信息。两者都以几何分割为监督来源，不能将每个子区域直接命名为特定器官。
+
+% v3：博士论文层次的论述扩展。
+\paragraph{等变性与不变性的具体差别}
+设$f$输出空间特征图。翻转等变希望$f(\mathcal F(P))$与$\mathcal F(f(P))$一致，而不变性希望$f(\mathcal F(P))$与$f(P)$在原坐标直接一致。前者保留结构移动后的空间身份，后者若用于未经对齐的局部特征，可能混淆左右位置。对池化后的全局向量，两者的区别可能被空间聚合部分隐藏，因此P3选择在特征图层面对齐。该设计表达的是计算坐标变换，与断言左右器官在形态或功能上完全相同无关。
+
+P4也同时包含变换身份与内容身份。已知排列给出每块应恢复到的位置，位置分类头学习预测该位置；逆置换后的特征对齐则要求重排观察所形成的内容描述与有序观察保持关系。即使位置预测正确，特征仍可能受到错误邻接上下文影响；即使特征相似，模型也可能没有准确恢复全局排列。分别报告两个目标或相关探测，有助于避免把任务成功简化为一个指标。
+
+\paragraph{未见区域预测的条件性}
+外推和内插的目标来自教师对完整区域的编码，并非不可见组织的人工真值。对于给定可见区域，真实不可见内容可能存在多个合理情况，尤其是局灶异常只发生在被遮挡位置时，可见上下文未必能够唯一确定它。因此，特征预测任务学习的是数据中的条件规律；它可以帮助组织典型结构关系，却不能保证恢复某个患者未被观察到的真实病灶。这里的预测应被理解为表征学习信号，不是医学影像补全诊断。
+
+比较P5与P6时，至少要区分可见比例、预测距离和目标难度三个因素。可见比例影响学生获得的信息总量，预测距离影响目标与上下文的关联，目标区域所含结构则影响其可预测性。若外推任务在某个结果中更好，可能与更强的结构约束有关，也可能与任务分布或输出位置数量有关。因而，只有控制这些条件的实验才能更直接地讨论方向本身的作用；现有十视角新结果到位后，应据实际对照解释。
+
+\paragraph{两个组合尺度为何并存}
+P7的局部组合保留多个token位置上的关系，P8的全局组合使用子区域级汇聚信息。前者更接近局部几何覆盖，后者更接近不同观察范围的语义组织。全局组合头即使采用线性形式，其输入仍来自非线性编码器，因此不能把整个映射称为线性解剖模型。四分区域也未必对应四个独立器官：它只是无需额外标注即可构造的覆盖划分。
+
+两个尺度同时存在的意义，是在局部细节和较大上下文之间建立多层预测关系。它们可能互补，也可能产生冗余；如果一种任务已经使编码器掌握另一种任务所需的信息，继续增加任务未必带来迁移收益。相应消融应比较单独P7、单独P8及其组合，并在相同预算下观察局部对应、区域检索与下游表现。此处提出的是辨别冗余与互补所需的分析结构，不填入尚未提供的十视角实验结果。
+
+\FloatBarrier
+\subsection{解剖变化视角}
+P9通过随机Bézier曲线构造平滑的非线性灰度映射$\mathcal T_{\mathrm{int}}$。学生处理变换后的区域，教师处理原始区域，以全局分布交叉熵鼓励对灰度变化的稳定性：
+\begin{equation}
+ \mathcal L_9=-\sum_k p_t^{(k)}(P)\log p_s^{(k)}(\mathcal T_{\mathrm{int}}(P)).
+\end{equation}
+这里的非线性变换针对强度分布，而不是几何形变。P10在若干局部窗口内置换像素，保持窗口之外及整体布局不变，同样通过全局分布对齐学习扰动稳定性。
+
+这两项任务降低模型对部分外观变化的依赖，但高频纹理也可能包含病变线索。因此，不能预设忽略局部纹理始终有益；应在细小病灶和纹理相关任务上检验增强强度是否破坏诊断信息。
+
+% v3：博士论文层次的论述扩展。
+对非线性灰度变化，需要区分空间坐标不变与图像信息不变。逐像素灰度映射保持每个像素所在位置，但改变局部对比度，可能压缩原本较弱的结构差异。若使用单调映射，灰度的排序可以保留，但幅度关系仍会变化。因此，P9所表达的是对一组受控强度变换的稳定性要求，而不是对任意成像条件或任意图像退化的不变性。曲线参数与采样范围决定该要求的强弱，属于复现时不能省略的配置。
+
+P10局部打乱则保留窗口中的像素集合，却破坏其内部邻接关系。小窗口可能主要改变高频纹理，大窗口则可能破坏边界或局部结构，二者对医学信息的影响不同。任务使用全局分布对齐，意味着模型被鼓励从仍然保留的结构组织识别共同内容；但不能据此认定所有高频信息都是噪声。对于纹理相关疾病，增强规模应与任务需求共同分析。
+
+两项变化任务与关系任务之间也可能存在张力。关系任务希望保留精细位置和局部内容，过强的变化稳定性则可能削弱这些细节。一个合理的分析方式是比较变化任务加入前后的边界任务、细小目标和局部对应，而不仅比较全局分类。若整体分类改善但局部指标下降，结论应是表示偏好发生变化，而非无条件的结构理解增强。
+
+\FloatBarrier
+\subsection{循环训练与知识整合}
+对任意任务调度$\sigma(e)$，训练目标可写为$\mathcal L^{(e)}=\mathcal L_{\sigma(e)}$，共享教师按式\eqref{eq:ema}更新。当前方法稿以每个视角一轮、十轮一循环的$\sigma(e)=(e\bmod10)+1$说明流程，但同时留有实际顺序、轮数和总循环数的核对事项。因此，该式应视为调度形式示例，不能作为最终运行记录。
+
+每次仅激活一个任务头能够降低同时保留多任务计算图的需求，但循环方式并不自动保证梯度冲突消失，也不能由EMA直接证明知识无损累积。判断知识整合需要在循环过程中使用固定探测任务，并同时报告训练时间、更新步数与各视角采样频次。
+\needinfo{L-02}{请随更新结果提供十视角的最终调度、每任务轮数、总更新步数、锚点尺度函数、损失权重、批大小、硬件及权重版本。现有十视角框架图可以直接复用，无需另补同类总图。}
+
+
+% v3：博士论文层次的论述扩展。
+十视角设置中，名义上的一个epoch不再具有单任务训练中的相同含义。如果每轮只访问一个视角，那么经过十轮才可能让所有视角各遍历一次；若把全部目标在同一轮中同时计算，则每个视角的访问次数与计算图规模都不同。因此，比较两种策略时应报告每个任务的实际更新次数和数据访问量。只使总epoch相同，并不能同时控制优化预算与目标曝光频次。
+
+调度还可能与锚点尺度变化相互作用。如果任务顺序与尺度周期固定锁定，某个视角可能长期只看到特定尺度，从而将任务类型与观察范围耦合。当前稿件尚未提供最终联合配置，因此本文不推测是否发生了这种耦合，但在记录实际实验时应同时保存视角编号与尺度采样轨迹。该信息能够帮助解释某项能力改善究竟来自目标设计还是采样偏好。
+
+知识保留可以用一个阶段—属性矩阵来描述。令$R_{e,j}$表示第$e$个检查点在第$j$个固定属性探测上的表现，并统一为数值越大越好，则$R_{e,j}$随训练的变化反映该属性被强化或削弱的过程。比较最终值与历史最佳值可以描述阶段性遗忘，但不能脱离探测噪声与检查点选择。这个矩阵是本论文为整理十视角更新实验提出的分析方式，不表示当前已经取得对应测量。
+
+\section{实验结果与分析}
+\FloatBarrier
+\subsection{版本、数据与训练预算}
+本节将当前目录中明确对应旧Lamps的实验作为前期验证。该版本以外推、顺序纠正和组合／分解三个任务为核心，采用448分辨率，在ChestX-ray14约86K影像及约1.04M影像集合上开展预训练。原稿还报告ViT和Swin骨干、器官／病灶分割及分类任务。其结果不应直接改名为十视角Lamps-v2。
+
+十视角版本的新实验已有更新，但本稿尚未获得对应文件，因此最终迁移结果、视角数量扩展曲线和知识保留结果将在更新后替换。本节的前期结果用于说明研究动机与训练方式的依据，不用于宣称十视角方案已获得同样性能。
+\FloatBarrier
+
+\subsubsection{数据集、任务与评价量的对应}
+为便于对照完整结果，表\ref{tab:lamps-task-map}列出各任务所用的数据、监督或目标及评价指标。相同数据集可以承担不同任务，结果应按具体任务解释。
+
+\begin{table}[htbp]
+\centering
+\bicaption{前期Lamps的数据集与评价任务对应}{Datasets and evaluation tasks}
+\label{tab:lamps-task-map}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/sections/3_experiments.tex
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{1.9cm}}
+\toprule
+Dataset & Task & Target / Supervision & Metric \\
+\midrule
+ChestX-ray14 & Disease classification & Image-level & AUC \\
+RSNA & Disease classification & Image-level & Accuracy \\
+VinDr-CXR / Shenzhen & Disease classification & Image-level & AUC \\
+JSRT / VinDr-Rib & Organ segmentation & Pixel-level & Dice \\
+SIIM / COVID-QU-Ex & Disease segmentation & Pixel-level & Dice \\
+IU-XRay & Report generation & Image--report pairs & BLEU, etc. \\
+ChestLandmarks & Anatomical probing & Frozen representations & Corr. error, etc. \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\par\smallskip\begin{minipage}{0.98\linewidth}\footnotesize 仅描述当前目录中前期Lamps实验；不代表十视角最终配置。低标注SIIM分类与SIIM分割为不同任务。分类、分割和报告生成使用各自的任务读出流程。\end{minipage}
+\end{table}
+
+\FloatBarrier
+
+\subsection{前期模型的完整解剖属性实验}
+本节补充Lamps原有三视角模型的实验链条，作为十视角扩展的前期验证。虽然当前方法章节已更新为十视角，现有结果稿中的实验仍采用外推、顺序校正和组合分解等早期配置，以下图表均显式注明版本，不能作为十视角最终结果引用。
+
+\subsubsection{组合分解与部分归属判别}
+组合分解实验从测试影像中裁剪一个区域，将其分成四个互不重叠的部分，比较原区域嵌入与经分解、再组合所得嵌入的相似度。对于没有专用任务头的基线，原稿使用整体嵌入与各部分平均嵌入的比较。图\ref{fig:lamps-comp-full}反映完整系统的组合分解能力，比较包含了专用任务头的影响，因此不宜直接解释为所有编码器在相同读出方式下的内在差异。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.43\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-comp-full.pdf}
+\bicaption{前期Lamps模型的组合与分解相似度分布}{Composition and decomposition similarity of the earlier Lamps model}
+\label{fig:lamps-comp-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/compdecomp.pdf
+\end{figure}
+
+DNA-test进一步检验一个局部区域是否属于候选整体。实验分别编码局部区域和两个候选整体，以余弦相似度较大的整体作为归属预测，并在ChestX-ray14测试侧计算准确率。图\ref{fig:lamps-dna-full}中，Lamps达到88.54\%，DINO为82.66\%，增加5.88个百分点。这一结果支持表征保留部分—整体归属信息，但该任务仍是人工定义的区域归属探测，不等同于解剖诊断。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.43\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-dna-full.pdf}
+\bicaption{前期Lamps模型的部分—整体归属测试}{Part-whole membership test of the earlier Lamps model}
+\label{fig:lamps-dna-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/dna-test.pdf
+\end{figure}
+
+\subsubsection{三角插值与跨患者对应}
+三角插值实验在影像中选取三个顶点及内部一点，从三个顶点嵌入推算内部点嵌入，再与真实内部点嵌入计算余弦相似度。在1000幅ChestLandmarks测试影像上重复这一过程，能够考察空间关系是否在嵌入中具有可计算性。图\ref{fig:lamps-triangle-full}的分布比较表明，前期Lamps在该探测下有较高且较集中的相似度；这说明的是嵌入层面的插值规律，而不是可以据三处影像观测重建真实病变。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.44\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-triangle-full.pdf}
+\bicaption{前期Lamps模型的三角嵌入插值}{Triangulated embedding interpolation of the earlier Lamps model}
+\label{fig:lamps-triangle-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/Triangulation.pdf
+\end{figure}
+
+跨患者对应使用13个查询标志点，以448像素裁剪得到局部特征，在目标影像中以步长8滑动检索最相近表示，并在1024像素坐标系下计算误差。图\ref{fig:lamps-correspond-full}保留查询—目标示例及误差比较；图\ref{fig:lamps-locality-full}进一步给出同一解剖结构跨患者的嵌入组织。对应误差有空间度量意义，降维图则提供分组结构的直观补充，二者共同支持局部解剖信息的分析。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.53\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-correspond-full.pdf}
+\bicaption{前期Lamps模型的标志点对应与误差}{Landmark correspondence and errors of the earlier Lamps model}
+\label{fig:lamps-correspond-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/correspondence.pdf
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.47\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-locality-full.pdf}
+\bicaption{前期Lamps模型的局部结构嵌入分布}{Local anatomical embedding distributions of the earlier Lamps model}
+\label{fig:lamps-locality-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/Locality.pdf
+\end{figure}
+
+\FloatBarrier
+\subsection{解剖属性及迁移性能}
+旧版研究使用无微调的嵌入检验组合关系、跨患者对应和局部结构组织。所谓DNA-test是对组合特征来源的识别测试，名称是实验类比，不涉及遗传物质；triangulation则利用参考位置的嵌入构造中间位置的表示。对具有专用组合头的模型与仅能平均子区域特征的模型比较时，头部能力本身也是协议差异，应将其明确记录。
+
+\begin{table}[htbp]
+\centering\small
+\bicaption{旧Lamps的少样本心脏分割结果（前期验证）}{Few-shot heart segmentation with the earlier Lamps model}
+\label{tab:lamps-old-fewshot}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Method & 2-shot Dice (\%) & 5-shot Dice (\%) & 10-shot Dice (\%) \\
+\midrule
+DINO & $82.30\pm0.85$ & $91.52\pm0.11$ & $92.87\pm0.02$ \\
+POPAR & $86.38\pm0.28$ & $91.35\pm0.08$ & $92.64\pm0.03$ \\
+RAD-DINO & $84.72\pm1.24$ & $92.46\pm0.04$ & $93.11\pm0.13$ \\
+Lamps (earlier version) & $89.60\pm0.17$ & $92.65\pm0.09$ & $93.85\pm0.09$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{0.96\linewidth}\footnotesize 摘自当前Lamps结果文件few-shot表的JSRT-Heart部分，不代表十视角Lamps-v2。\end{minipage}
+\end{table}
+
+在2-shot心脏分割中，旧Lamps相对该表最佳对比方法POPAR提高3.22个百分点；随着标签增加，各方法的差距缩小。此结果说明多视角结构预训练在极少标注条件下具有研究价值，但shot的采样方式、数据划分和重复次数仍需随最终表确认。已有报告生成实验可作为补充迁移结果，不作为本章解剖知识整合的核心证据。
+
+% v3：博士论文层次的论述扩展。
+少样本心脏分割表能够从不同标签预算观察预训练的价值。在2-shot条件下，少量样本很难充分覆盖心影形态，初始化所提供的结构信息可能更加重要；随着样本增多，下游监督能够补充任务特定信息，各方法差距因而可能缩小。旧Lamps在三种预算下均高于该表所列基线，但收益并非等比例增加。该结果支持分析标签效率，而不支持将某个预算的差值外推到所有器官。
+
+在解释2-shot结果时，还应关注两幅标注图像是否具有代表性。若样本覆盖的体型、病变和投照差异不足，均值可能对抽样敏感。表中“$\pm$”反映原稿记录的离散度，但不能在缺少抽样定义时区分病例选择与优化随机性。新结果应保留每次子集的标识，使结构预训练的收益能够与小样本采样波动分开分析。
+
+属性实验与少样本迁移分别提供不同证据。前者检验预训练嵌入能否表达指定关系，后者允许分割头甚至编码器适应目标任务。若两者同时改善，可以形成较完整的支持；若只有微调结果改善，则仍需要考虑优化初始化、训练头和目标任务适应的作用。本文因此不以单张few-shot表作为十视角知识整合成功的替代证明。
+
+\FloatBarrier
+\subsection{分类、分割与低标注分类的完整迁移}
+为观察结构探测能力是否能够转化为任务性能，原稿在疾病分类、器官分割和疾病分割上进行迁移。分类追加任务头，分割采用预训练编码器初始化的UperNet；原稿还包含VinDr-Rib等器官数据及VinDr-CXR等分类数据。图\ref{fig:lamps-transfer-full}保留全部原始分类和分割比较，避免只选择少数有利任务。图表中的前期Lamps检查点与本章十视角方法的最终模型应分别管理。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.59\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-transfer-full.pdf}
+\bicaption{前期Lamps模型的完整分类与分割迁移结果}{Complete classification and segmentation transfer results of the earlier Lamps model}
+\label{fig:lamps-transfer-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/seg_cls.pdf
+\end{figure}
+
+在少样本心脏分割之外，原稿还进行了SIIM气胸疾病分类的低标注实验。表\ref{tab:lamps-siim-lowlabel}补入5\%、10\%和50\%标签比例的结果。这些数值为疾病分类AUC，不能与本章SIIM分割Dice相混淆。
+
+\begin{table}[htbp]
+\centering
+\bicaption{前期Lamps的低标注气胸分类结果}{Low-label pneumothorax classification of the earlier Lamps model}
+\label{tab:lamps-siim-lowlabel}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/sections/4_results.tex ['tab:few-shot']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Method & 5\% labels & 10\% labels & 50\% labels \\
+\midrule
+DINO & $84.17 \pm 1.21$ & $87.30 \pm 0.38$ & $92.96 \pm 0.09$ \\
+POPAR & $84.48 \pm 0.37$ & $87.84 \pm 0.53$ & $92.95 \pm 0.06$ \\
+RAD-DINO & $89.04 \pm 0.27$ & $ 91.11 \pm 0.35$ & $ 94.54 \pm 0.74$ \\
+Lamps & $89.75 \pm 0.28$ & $91.28 \pm 0.21$ & $94.60 \pm 0.12$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\par\smallskip\begin{minipage}{0.98\linewidth}\footnotesize 指标为AUC（\%）；与心脏分割少样本表来自同一原表的另一半。\end{minipage}
+\end{table}
+
+Lamps相对RAD-DINO在三个比例下分别提高0.71、0.17和0.06个百分点。增量随标签预算增加而缩小，说明在这个实验中，较好的初始化主要改善低标注阶段的表现；50\%标签时两者均值已经十分接近。标准差仍需结合实际重复次数解释，不能由均值次序直接推出统计显著性。
+
+\FloatBarrier
+\subsection{报告生成与弱监督定位}
+报告生成检验预训练视觉表示能否支持跨模态序列输出。原稿在IU-XRay上采用R2Gen训练协议，保留相同报告生成流程并替换视觉初始化。表\ref{tab:lamps-report-lexical}与表\ref{tab:lamps-report-semantic}将八个指标拆成词面重合与语义相似度两组，完整保留比较方法。
+
+\begin{table}[htbp]
+\centering
+\bicaption{前期Lamps报告生成的词面指标}{Lexical report generation metrics of the earlier Lamps model}
+\label{tab:lamps-report-lexical}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/sections/4_results.tex ['tab:report']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+Method & BLEU-1 & BLEU-2 & BLEU-3 & BLEU-4 & ROUGE-L \\
+\midrule
+POPAR & 0.4410 & 0.2930 & 0.2133 & 0.1518 & 0.3730 \\
+PEAC & 0.4427 & 0.2755 & 0.1853 & 0.1329 & 0.3620 \\
+Adam-v2 & 0.3804 & 0.2359 & 0.1592 & 0.1147 & 0.3314 \\
+Rad-DINO & 0.4178 & 0.2705 & 0.1873 & 0.1370 & 0.3832 \\
+Lamps & 0.4543 & 0.3003 & 0.2136 & 0.1580 & 0.3987 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\par\smallskip\begin{minipage}{0.98\linewidth}\footnotesize 指标按原表小数尺度报告；不解释为疾病检出率。\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\bicaption{前期Lamps报告生成的BERTScore}{BERTScore of the earlier Lamps report generation model}
+\label{tab:lamps-report-semantic}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/sections/4_results.tex ['tab:report']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Method & Precision (P) & Recall (R) & F1 \\
+\midrule
+POPAR & 0.4407 & 0.2900 & 0.3634 \\
+PEAC & 0.3957 & 0.2879 & 0.3408 \\
+Adam-v2 & 0.3768 & 0.2429 & 0.3085 \\
+Rad-DINO & 0.3752 & 0.3050 & 0.3395 \\
+Lamps & 0.4521 & 0.2833 & 0.3662 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\par\smallskip\begin{minipage}{0.98\linewidth}\footnotesize 为原表BERTScore指标。\end{minipage}
+\end{table}
+
+前期Lamps在八项指标中的七项取得最高均值，但BERTScore召回率0.2833低于RAD-DINO的0.3050。BLEU-4相对POPAR由0.1518提高到0.1580，ROUGE-L由0.3730提高到0.3987。这说明不同评价维度的改善并不完全一致；报告生成的语句相似度也不能替代疾病事实正确性或遗漏风险的评价。
+
+弱监督定位实验在ChestX-ray14上仅使用图像级疾病标签训练分类器，再在787个具有边界框标注的病例上可视化八类疾病的Grad-CAM响应。图\ref{fig:lamps-gradcam-full}补入完整例图，观察响应是否集中于病灶，而非只判断分类标签是否正确。图中示例属于定性证据，未给出完整定量定位统计时，不额外推算定位准确率。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.62\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-gradcam-full.pdf}
+\bicaption{前期Lamps模型的八类疾病定位热图}{Eight-disease localization heatmaps of the earlier Lamps model}
+\label{fig:lamps-gradcam-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/gradcam.pdf
+\end{figure}
+
+\FloatBarrier
+\subsection{视角扩展与知识保留实验}
+
+\begin{table}[htbp]
+\centering\small
+\bicaption{旧三视角Lamps的整合实验}{Integration experiment for the earlier three-perspective Lamps model}
+\label{tab:lamps-old-ablation}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Perspective & Integration & \shortstack{CXR14\\AUC (\%)} & \shortstack{SIIM\\Dice (\%)} & \shortstack{Correspondence\\error} \\
+\midrule
+Extrapolation & -- & $82.44\pm0.26$ & $80.44\pm0.32$ & 69.33 \\
+Order correction & -- & $82.06\pm0.26$ & $79.64\pm0.18$ & 65.65 \\
+Comp-decomp & -- & $81.55\pm0.21$ & $79.73\pm0.76$ & 197.27 \\
+All & Direct summation & $82.96\pm0.24$ & $80.77\pm0.10$ & 71.80 \\
+All & Cyclic training & $83.16\pm0.05$ & $81.05\pm0.22$ & 68.17 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{0.96\linewidth}\footnotesize 摘自旧版组件消融表；对应误差为像素，越小越好。仅支持旧三视角设置的比较。\end{minipage}
+\end{table}
+
+循环训练在两个迁移指标上高于直接相加，但对应误差仍高于单独顺序纠正的65.65像素。这说明整合后的收益并不是每项属性都最优，而是不同能力的综合折中。十视角研究应进一步检查新增任务是否改善其目标属性，以及是否损害已学属性。当前尚无可据以填写的十视角完整矩阵，故不据旧表推断新增七个任务的收益。
+\needinfo{L-03}{请提供十视角最终主结果表，以及单视角、旧三视角、按支柱增加视角、完整十视角的消融；若已做知识保留实验，请附各阶段固定属性探测结果。最好提供可编辑表或CSV及均值、离散度和随机种子。}
+
+% v3：博士论文层次的论述扩展。
+旧三视角表中，单独组合分解的对应误差为197.27像素，明显高于单独顺序纠正的65.65像素，但其SIIM分割仍具有一定竞争力。这说明在专用映射帮助下完成部分—整体目标，不必然使未经同样映射的局部嵌入具备最好的检索性质。任务头、读取位置与空间分辨率都可能影响这一差异。这里保留结果本身与可解释因素，不在缺少额外消融时将其归因为某个唯一机制。
+
+循环模型在分类与分割上取得该表较好的综合结果，对应误差却没有优于单独顺序纠正。这种折中正是扩展到十视角时必须进一步分析的问题。若只比较完整模型与最弱单视角，容易高估知识整合；更有信息量的比较还包括各属性的最佳单视角、直接相加，以及固定总预算下增加某个任务后的变化。这样能够区分任务提供了新信息，还是仅增加了训练量。
+
+十视角结果的组织可按三个层次展开：先报告总体迁移，说明完整方法的任务价值；再按支柱增加或移除视角，分析哪类知识贡献较大；最后查看阶段—属性矩阵，分析最终收益是否伴随某项能力下降。若没有完成全部细粒度消融，应如实保留已有层次，不为凑齐结构而补造结果。该组织方式将在新表格到位后应用于实际数据。
+
+\FloatBarrier
+\subsection{训练策略及计算开销对比}
+旧稿还比较了外推特征目标与像素重建目标。仅使用外推时，ChestX-ray14线性探测AUC为73.48，加入MIM后为69.58；全量微调则由82.44升至82.68。该差异表明，允许编码器更新的下游得分与冻结表征质量可能呈现不同趋势。知识整合实验因此应同时报告冻结探测与全量适配，而不以单一协议决定目标选择。
+
+十视角训练策略的效率对比应对齐总更新步数、数据访问量与硬件；单轮显存较低并不意味着总耗时必然更少。本文将在实际记录到位后讨论损失相加、顺序训练和循环训练的性能与成本，不填入未经运行的估计值。
+
+% v3：博士论文层次的论述扩展。
+冻结探测与全量微调对MIM加入后给出不同趋势，具有直接的方法选择意义。冻结探测只允许预测头调整，因此更接近检验预训练是否已经形成便于读取的疾病表示；全量微调则允许编码器重新组织特征，可能弥补预训练阶段的部分不匹配。旧稿中线性探测下降而微调略升，说明“更适合直接读取”与“更适合继续优化”是不同目标，不能只选择对某方法有利的一个协议作总体结论。
+
+效率报告也应区分训练与使用阶段。单视角激活可以减少同时驻留的任务计算图，但十个任务头是否都保留优化器状态、教师是否对多种视图重复前向，以及不同视角的输入数量，都会影响峰值显存和总时间。下游若只使用编码器，预训练任务头的增加未必提高推理开销；若属性测试需要专用头，则应单独计入。本文采用这种分阶段成本解释，等待实际日志后再填写数值。
+
+\FloatBarrier
+\subsection{多任务基线与骨干适用性}
+多视角训练的优势需要同时接受现有多目标自监督方法的检验。表\ref{tab:lamps-multissl-full}比较DiRA、PEAC、RAD-DINO和前期Lamps；前两者主要利用ChestX-ray14，RAD-DINO具有更大的预训练规模，因此该表属于整体方案比较。有关循环策略的单独贡献，应以前面的同配置消融作为更直接证据。
+
+\begin{table}[htbp]
+\centering
+\bicaption{前期Lamps与多目标自监督方法的比较}{Earlier Lamps compared with multi-objective self-supervised methods}
+\label{tab:lamps-multissl-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/sections/5_ablations.tex ['tab:multi-ssl']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Method & CXR14 & RSNA & \shortstack{JSRT\\Heart} & SIIM \\
+\midrule
+DiRA & $81.12 \pm 0.17^ \dag$ & - & - & $69.24 \pm 0.41^\dag$ \\
+PEAC & $82.78\pm0.21$ & $74.39 \pm 0.66$ & $95.21\pm0.02$ & $78.98\pm 0.26$ \\
+RAD-DINO & $83.11\pm0.03$ & $74.33 \pm 0.61$ & $94.80\pm0.20$ & $79.64\pm 0.38$ \\
+Lamps & $83.40\pm0.13$ & $74.79 \pm 0.16$ & $95.35\pm0.02$ & $81.19\pm 0.21$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\par\smallskip\begin{minipage}{0.98\linewidth}\footnotesize CXR14为AUC、RSNA为准确率、两项分割为Dice，单位均为\%。带剑号的DiRA结果来自其原论文，其余为Lamps原稿的评估。原稿此处PEAC的SIIM为78.98，与其他表的78.97存在末位差异，保留来源值。\end{minipage}
+\end{table}
+
+前期Lamps在四项任务中分别达到83.40、74.79、95.35和81.19。与RAD-DINO相比，SIIM分割增加1.55个百分点，而ChestX-ray14增加0.29个百分点，局部结构监督所产生的收益具有明显任务差异。该组结果还与短预算组件消融中的83.16和81.05不同，因此不能将不同实验表拼接为一个检查点的跨任务向量。
+
+\begin{table}[htbp]
+\centering
+\bicaption{前期Lamps在ViT-B上的迁移结果}{Transfer results of earlier Lamps with ViT-B}
+\label{tab:lamps-vit-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/sections/5_ablations.tex ['tab:vit']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Method & CXR14 & RSNA & \shortstack{JSRT\\Heart} & SIIM \\
+\midrule
+Random init & $71.59 \pm 0.01$ & $63.17 \pm 0.01$ & $93.95 \pm 0.09$ & $71.01 \pm 2.07$ \\
+DINO & $78.93 \pm 0.57$ & $71.08 \pm 0.19$ & $94.79 \pm 0.47$ & $72.52 \pm 2.29$ \\
+SelfPatch & $ 79.29 \pm 0.81$ & $70.94 \pm 1.03$ & $94.78 \pm 0.34$ & $73.69 \pm 1.25$ \\
+Lamps & $ 79.32 \pm 0.08$ & $72.49 \pm 0.18$ & $94.88 \pm 0.08$ & $74.24 \pm 0.60$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\par\smallskip\begin{minipage}{0.98\linewidth}\footnotesize 原稿所有方法采用ViT-B，并在ChestX-ray14上以448像素输入进行预训练；指标单位为\%。\end{minipage}
+\end{table}
+
+在ViT-B上，相对SelfPatch，Lamps的ChestX-ray14 AUC仅增加0.03个百分点，而RSNA和SIIM分别增加1.55和0.55个百分点。ViT实验说明方法可以在另一类Transformer上实现并取得竞争结果，但不足以保证任意骨干均具有相同增益。因此本章使用“已在Swin和ViT上验证”这一有明确范围的表述。
+
+\FloatBarrier
+\subsection{掩码形式与外推学习目标的消融}
+外推可以通过特征对齐，也可以通过像素恢复实现，两者学习的内容并不相同。原稿先在相同掩码比例下比较外推、插值与随机掩码，再比较纯像素恢复、特征对齐与两者联合。图\ref{fig:lamps-mask-full}保留掩码形式的结果，表\ref{tab:lamps-extrap-loss-full}完整列出分类与解剖探测指标。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.46\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-mask-full.pdf}
+\bicaption{前期模型中不同掩码形式的消融}{Masking strategy ablation in the earlier model}
+\label{fig:lamps-mask-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/extrap_ablation.pdf
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\bicaption{前期模型中特征外推与像素恢复的比较}{Feature extrapolation versus pixel reconstruction in the earlier model}
+\label{tab:lamps-extrap-loss-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/sections/5_ablations.tex ['tab:extrap_ablation']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Objective & \shortstack{Fine-tuning\\AUC} & \shortstack{Linear-probing\\AUC} & \shortstack{Correspondence\\error} & Locality \\
+\midrule
+$\mathcal{L}_{MIM}$ & $81.73 \pm 0.21$ & $60.38 \pm 0.09$ & 261.26 & 0.41 \\
+$\mathcal{L}_{extrap}+\mathcal{L}_{MIM}$ & $82.68 \pm 0.08$ & $69.58\pm 0.06$ & 201.82 & 0.47 \\
+$\mathcal{L}_{extrap}$ & $82.44 \pm 0.26$ & $73.48 \pm 0.03$ & 69.33 & 0.56 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\par\smallskip\begin{minipage}{0.98\linewidth}\footnotesize AUC单位为\%；对应误差为1024像素坐标下的平均像素误差；局部性为轮廓系数，范围[-1,1]。\end{minipage}
+\end{table}
+
+联合像素恢复后，微调AUC由82.44提高到82.68，但线性探测AUC由73.48降至69.58，对应误差由69.33增至201.82像素，轮廓系数由0.56降至0.47。这一组结果尤其说明，下游微调性能的增加并不意味着未经适应的表征在所有结构任务上更好。分类器可能通过任务监督补偿表示差异，而冻结表征的几何信息仍发生变化。
+
+因此，选择特征外推的依据是多个目标之间的权衡，而不是它在单项微调分类中达到最高分。图\ref{fig:lamps-extrap-locality}提供局部嵌入分布的对应示例，用于帮助理解轮廓系数变化，不替代定量指标。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.44\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-extrap-locality.pdf}
+\bicaption{前期模型中像素恢复对局部嵌入分布的影响}{Effect of pixel reconstruction on local embedding distributions}
+\label{fig:lamps-extrap-locality}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/extrap_MIM_compare.pdf
+\end{figure}
+
+\FloatBarrier
+\subsection{眼底影像中的跨领域补充验证}
+原稿还将前期方法用于左右眼底影像的标志点对应。图\ref{fig:lamps-fundus-full}展示真实标志点、预测匹配与距离分布，检验解剖关系学习在胸片以外是否仍具有可迁移性。由于成像机制、结构尺度和训练数据不同，该实验应独立于胸片主结果解读，不能与胸片像素误差直接求平均。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.45\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_lamps-fundus-full.pdf}
+\bicaption{前期Lamps在眼底影像中的对应实验}{Correspondence experiment of earlier Lamps on fundus images}
+\label{fig:lamps-fundus-full}
+% 实验来源：papers/Lamps-v2_Submitting_MedIA/Figure/fundus.pdf
+\end{figure}
+
+这组实验扩展了方法的观察范围，但目前仍主要是原稿所提供的对应案例和特定设置下的比较。十视角方法在眼底数据上的效果尚未由这些结果验证；后续整合新结果时，应明确预训练域、检查点与目标任务，避免把前期的跨领域探索计为新模型已完成的实验。
+
+\FloatBarrier
+\subsection{局限与异常结构分析}
+多视角学习依赖代理任务与下游需求之间的联系。翻转等变不等于人体严格对称，强度扰动稳定不等于对真实病变稳定，预测不可见区域的特征也不保证恢复患者的真实结构。较强先验可能对非典型体位、术后结构或局部细小异常产生不同影响，需要结合病例和任务级结果分析。
+
+此外，显式训练某项属性后，该属性不能继续作为同一含义下的涌现证据。十视角模型对对称、内插和外推进行了直接监督，其评价应侧重跨患者、跨尺度或跨任务的泛化，而非仅证明能完成训练形式相同的任务。
+\section{本章小结}
+\FloatBarrier
+\subsection{知识来源扩展的另一维度}
+本章建立了Lamps-v2的十视角方法描述，并通过旧版前期实验说明多目标整合的动机与证据边界。最终十视角结论有待更新结果补入。无论采用多少视角，结构预训练本身都不能自动处理不同医院的标签缺失与来源差异，下一章因此转向异质多源监督下的表征学习。

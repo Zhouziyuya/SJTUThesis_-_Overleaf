@@ -257,7 +257,7 @@ Shenzhen     & 域外 & 单标签 & 肺结核 & --   & 全部662幅 \\
 \end{table}
 
 \paragraph{排序性能}
-HarMoE在全部11个数据集上取得最高的AUC。在多标签任务中（表\ref{tab:harmoe-multilabel}），HarMoE相对各列次优方法的AUC增量为：CheXpert 0.002、ChestX-ray14 0.014、OpenI 0.018、ChestDR 0.040、VinDr-CXR 0.004。增量最大的ChestDR是长尾分布的域外数据集，HarMoE为0.756，次优的CheXzero为0.716；域内的CheXpert上，CARZero、MedKLIP、MAVL等方法的AUC已在0.90以上，HarMoE的优势很小。单标签任务全部为域外数据（表\ref{tab:harmoe-single}），HarMoE相对次优方法的AUC增量为：COVID-QU-Ex 0.046（MAVL，0.870）、RSNA 0.029（MAVL，0.907）、Montgomery 0.029（BioViL，0.921）、SIIM-ACR 0.012（RadZero，0.931）、Shenzhen 0.009（RadZero，0.916）和JSRT 0.002（RadZero，0.738）\needcheck{P4-07}{}。增量最大的COVID-QU-Ex所含的COVID-19不在训练词表中，这表明模型能够借助文本编码器中的语义关联识别未见过的疾病概念。JSRT与Shenzhen上的差距较小，在未给出置信区间的情况下不宜视为稳定的优势。
+HarMoE在全部11个数据集上取得最高的AUC。在多标签任务中（表\ref{tab:harmoe-multilabel}），HarMoE相对各列次优方法的AUC增量为：CheXpert 0.002、ChestX-ray14 0.014、OpenI 0.018、ChestDR 0.040、VinDr-CXR 0.004。增量最大的ChestDR是长尾分布的域外数据集，HarMoE为0.756，次优的CheXzero为0.716；域内的CheXpert上，CARZero、MedKLIP、MAVL等方法的AUC已在0.90以上，HarMoE的优势很小。单标签任务全部为域外数据（表\ref{tab:harmoe-single}），HarMoE相对次优方法的AUC增量为：COVID-QU-Ex 0.046（MAVL，0.870）、RSNA 0.029（MAVL，0.907）、Montgomery 0.029（BioViL，0.921）、SIIM-ACR 0.012（RadZero，0.931）、Shenzhen 0.009（RadZero，0.916）和JSRT 0.002（RadZero，0.738）。增量最大的COVID-QU-Ex所含的COVID-19不在训练词表中，这表明模型能够借助文本编码器中的语义关联识别未见过的疾病概念。JSRT与Shenzhen上的差距较小，在未给出置信区间的情况下不宜视为稳定的优势。
 
 \paragraph{固定阈值下的判别性能}
 HarMoE在六个单标签数据集上的MCC均为最高，其中RSNA为0.726，比次优的BioViL-T（0.675）高0.051；COVID-QU-Ex为0.675，比MAVL（0.585）高0.090；Montgomery为0.878，比BioViL（0.823）高0.055。多标签任务中，ChestX-ray14、OpenI和ChestDR的MCC分别为0.305、0.464和0.255，比次优方法高0.035、0.070和0.035，AUC的提高在这些数据集上同样转化为更可靠的二值判定。MCC与AUC的排序并不总是一致：CheXpert上HarMoE的AUC（0.926）略高于CARZero（0.924），MCC（0.603）却低于CARZero（0.609）和MAVL（0.606）；VinDr-CXR上HarMoE的MCC（0.269）低于RadZero（0.284）。排序性能更高不必然带来更好的阈值判别，实际使用时仍需要在目标数据上确定工作点。
@@ -497,16 +497,13 @@ P4-03 正文写“消解同义词后取并集”，附录写“仅做小写与�
 P4-04 线性预测器在训练中作用于$\mathbf g_f$，测试时作用于$\mathbf g_s$；请确认是否另有对$\mathbf g_s$的直接监督、专家随机丢弃等机制。
 P4-05 $\mathbf g_s$由平均池化得到单个向量，再经线性预测器输出固定的229维得分，这与“对词表外疾病按模板生成提示即可识别”之间如何衔接（如是否对每个疾病查询分别池化并打分）；COVID-QU-Ex中的COVID-19是否确实不在训练词表中、测试时如何得到其得分。
 P4-06 表中KAD的ChestDR与VinDr-CXR两列数值完全相同（0.623／0.140），KAD与BioMedCLIP的RSNA数值完全相同（0.778／0.414）；BioMedCLIP在COVID-QU-Ex上的AUC为0.337、MCC为0.000，低于随机水平。请核对是否为抄录错误或标签方向问题。
-P4-07 原稿正文写Montgomery的AUC提高4.1\%、RSNA和Montgomery的MCC分别提高7.9\%和7.1\%，与表中数值（0.029、0.051、0.055）不符；本章按表中数值写入。
-P4-08 稀疏混合专家在COVID-QU-Ex上的AUC：原稿正文写0.804，但雷达图中0.804为朴素联合训练、稀疏混合专家为0.765，本章按图写入；另请补充稀疏混合专家的设置（专家数、top-$k$、插入层）。
+P4-08 稀疏混合专家的设置（专家数、top-$k$、插入层）请补充。COVID-QU-Ex上的AUC已按雷达图取0.765（原稿正文0.804实为朴素联合训练）。
 P4-09 朴素联合训练按原稿图注理解为“去掉DA-MoE、保留统一词表与掩码监督”，请确认。
 P4-10 图\ref{fig:harmoe-scale-full}中图文对比学习的四个数值（0.784、0.703、0.716、0.673）与主表中CheXzero的结果完全相同，请确认该设置是否即为CheXzero；若是，其骨干与初始化与HarMoE不同，比较中还混有这些差异。另请确认仅用MIMIC-CXR训练的HarMoE是否保留专家模块。
-P4-11 （已核对）逐疾病表的均值均为所列类别的简单平均，与总体表一致，原H-04中关于均值不一致的说明不再成立。
 P4-12 MCC的固定工作点如何确定（如统一取0.5，或在何处选择阈值）。
 P4-13 定位评价使用的响应图取自哪一层、哪个疾病查询的交叉注意力；ChestX-ray14定位所用的带框子集规模；RSNA与SIIM-ACR、COVID-QU-Ex分别使用框标注还是掩码标注。
 P4-14 数据规模：ChestX-ray14官方测试集通常为25,596幅，附录写6,412幅；SIIM-ACR的12,089幅与第三章的统计问题相同（见P3-03）；CheXpert、ChestDR、VinDr-CXR、RSNA和COVID-QU-Ex的测试集规模请补充。
 P4-15 本章成果的署名与贡献说明是否保留、放在何处，请按学校对合作成果的要求确认措辞。
 P4-16 残差强度$\alpha$的取值、专家的初始化方式及预热检查点的来源；$\mathcal L_{\mathrm{reg}}$按$1/N$对全部$N$层平均，而专家只存在于第2至第$N$层，请确认归一化方式。
 P4-17 训练词表覆盖测试疾病的情况：除COVID-19外，ChestDR、VinDr-CXR中的部分类别（如Tortuous aorta、Clavicle fracture）是否在229类中，请给出对照。
-P4-18 绪论中“ChestX-ray14、CheXpert和PadChest只提供结构化标签、无法直接进入图文对比学习”的表述：PadChest与CheXpert（CheXpert Plus）后来均有报告文本发布，请确认措辞。
 P4-19 各基线是由本文统一重新评测，还是引用自原文献；基线所用的提示模板是否与HarMoE相同。}

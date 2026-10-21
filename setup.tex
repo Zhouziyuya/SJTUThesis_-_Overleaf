@@ -144,6 +144,18 @@
 \usepackage{adjustbox}
 \usepackage{placeins}
 
+% 浮动体参数：默认\floatpagefraction=0.5，超过半页的图表一旦推迟，
+% 就会在下一页开头被单独排成浮动页，前后有文字也不与正文同页。
+% 提高浮动页门槛并放宽页顶浮动体比例，使中等尺寸的图表与正文同页排版；
+% 接近整页的图表仍单独成页。
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+
 % 表格中支持跨行
 \usepackage{multirow}
 

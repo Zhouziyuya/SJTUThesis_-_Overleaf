@@ -712,14 +712,14 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 \tablenote{最优结果加粗，次优结果加下划线。}
 \end{table}
 
-\begin{figure}[htbp]
+% 不用p位置、不在此处加\FloatBarrier，使该图与后文同页排版，而不是被强制单独成页。
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=.96\linewidth,height=.54\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 0.00bp 0.00bp 3.16bp},clip]{thesis/exp_acev2-froc-full.pdf}
 \bicaption{八类疾病在$T=0.1$下的FROC曲线}{FROC curves for eight thoracic diseases at $T=0.1$}
 \label{fig:acev2-froc-full}
 \end{figure}
 
-\FloatBarrier
 \subsection{消融实验}\label{sec:ace-ablation}
 消融实验均使用SwinV1-B骨干，在ChestX-ray14上按相同设置预训练100轮，使用4张NVIDIA A6000显卡。
 

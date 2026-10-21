@@ -35,9 +35,9 @@ HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（�
 \subsection{多源标签统一}\label{sec:harmoe-label}
 四个预训练数据集的标注方式互不兼容：MIMIC-CXR提供自由文本报告；CheXpert采用含不确定标签的14类体系；ChestX-ray14提供由自然语言处理从报告中抽取的14类二值标签；PadChest基于层级编码体系标注了174种影像所见。四者的规模分别约为37.7万、22.4万、11.2万和16.1万幅，合计约87.3万幅。各数据集的测试划分均不参与预训练：MIMIC-CXR使用官方训练集（368,960幅），CheXpert使用训练集（223,414幅），ChestX-ray14使用官方训练与验证划分（86,524幅），CheXpert与ChestX-ray14的官方测试集（668幅与25,596幅）留作域内评价；PadChest没有官方划分，且不用于下游评价，全部约16.1万幅用于预训练。实际用于预训练的影像约84.0万幅。标签统一分三步进行。
 
-第一步，对提供自由文本报告的MIMIC-CXR，使用大语言模型Qwen3\cite{yang2025qwen3}从报告中抽取各疾病的二值标签\needcheck{P4-02}{}。系统提示要求模型仅在报告明确描述某一所见存在时输出1，在该所见被否定、描述为不存在或不确定时输出0，并按固定键名以JSON格式返回。解码采用贪心策略，程序从输出中解析第一个JSON子串，并将各项转换为$\{0,1\}$。
+第一步，对提供自由文本报告的MIMIC-CXR，使用大语言模型Qwen3\cite{yang2025qwen3}从报告中抽取各疾病的二值标签。系统提示要求模型仅在报告明确描述某一所见存在时输出1，在该所见被否定、描述为不存在或不确定时输出0，并按固定键名以JSON格式返回。解码采用贪心策略，程序从输出中解析第一个JSON子串，并将各项转换为$\{0,1\}$。
 
-第二步，构建全局疾病词表。记第$k$个数据集的标注类别集合为$\mathcal C_k$，$k=1,\dots,K$，此处$K=4$。将各集合中的类别名统一为小写并去除首尾空白后按数据集顺序合并，某一类别仅在尚未出现时追加，得到统一疾病词表$\mathcal C=\bigcup_{k=1}^{K}\mathcal C_k$，共$|\mathcal C|=229$类\needcheck{P4-03}{}。
+第二步，构建全局疾病词表。记第$k$个数据集的标注类别集合为$\mathcal C_k$，$k=1,\dots,K$，此处$K=4$。将各集合中的类别名统一为小写并去除首尾空白后按数据集顺序合并，某一类别仅在尚未出现时追加，得到统一疾病词表$\mathcal C=\bigcup_{k=1}^{K}\mathcal C_k$，共$|\mathcal C|=229$类。
 
 第三步，为每个样本构造三状态标签$\mathbf y_i\in\{-1,0,1\}^{|\mathcal C|}$，1、0和$-1$分别表示阳性、阴性和未知。训练时，按数据集特定的索引映射将样本的原始标签投影到全局词表，当前数据集未标注的位置一律置为$-1$。记样本$i$的已知标签集合为
 \begin{equation}
@@ -47,7 +47,7 @@ HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（�
 分类损失只在$\Omega_i$上计算（式\eqref{eq:harmoe-bce}），即掩码监督。因此，一个只标注14类的数据集只为这14类提供监督，词表中其余215类不受影响，词表扩展不会带来假阴性。
 
 \subsection{基于疾病提示的跨模态编码}\label{sec:harmoe-prompt}
-在统一词表的基础上，本章以固定的文本嵌入表示每个疾病概念，不再使用自由报告。对每个疾病$c\in\mathcal C$构造疾病提示“There is $c$.”，由冻结的临床文本编码器编码，得到文本嵌入$\mathbf F_t\in\mathbb R^{|\mathcal C|\times D}$；视觉编码器从输入胸片中提取视觉token $\mathbf F_v\in\mathbb R^{P\times D}$，其中$P$为图像块数，$D$为嵌入维度。无论数据集是否提供报告，模型的文本输入都相同，标签型数据集因此可以与报告型数据集一起训练。对词表以外的疾病，测试时可按同一模板生成提示，无需修改网络结构\needcheck{P4-05}{}。这种提示式编码与CARZero和RadZero相同\cite{lai2024carzero,park2025radzero}，本章的区别在于其后的解码器结构与多源训练方式。
+在统一词表的基础上，本章以固定的文本嵌入表示每个疾病概念，不再使用自由报告。对每个疾病$c\in\mathcal C$构造疾病提示“There is $c$.”，由冻结的临床文本编码器编码，得到文本嵌入$\mathbf F_t\in\mathbb R^{|\mathcal C|\times D}$；视觉编码器从输入胸片中提取视觉token $\mathbf F_v\in\mathbb R^{P\times D}$，其中$P$为图像块数，$D$为嵌入维度。无论数据集是否提供报告，模型的文本输入都相同，标签型数据集因此可以与报告型数据集一起训练。对词表以外的疾病，测试时可按同一模板生成提示，无需修改网络结构。这种提示式编码与CARZero和RadZero相同\cite{lai2024carzero,park2025radzero}，本章的区别在于其后的解码器结构与多源训练方式。
 
 \subsection{共享路径与数据集路由专家}\label{sec:harmoe-decoder}
 DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享路径学习与数据集无关的跨模态语义，来源特异专家路径（下文简称专家路径）以低秩专家（按数据集分配的LoRA低秩残差模块，下文简称专家）吸收与来源相关的分布差异。
@@ -68,7 +68,7 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
  \quad \mathbf A_m^{(k)}\in\mathbb R^{D\times r},\ \mathbf B_m^{(k)}\in\mathbb R^{r\times D},
  \label{eq:harmoe-lora}
 \end{equation}
-其中$\mathbf W_m$与共享路径相同，$r\ll D$为专家的秩，$\alpha$控制残差强度\needcheck{P4-16}{}。每个专家在每个解码层增加$2\times4\times D\times r$个参数。专家路径的查询取自其自身上一层的状态$\mathbf F_d^{(l-1)}$（$\mathbf F_d^{(0)}=\mathbf F_t$），键和值取自$\mathbf F_v$：
+其中$\mathbf W_m$与共享路径相同，$r\ll D$为专家的秩，$\alpha$控制残差强度。每个专家在每个解码层增加$2\times4\times D\times r$个参数。专家路径的查询取自其自身上一层的状态$\mathbf F_d^{(l-1)}$（$\mathbf F_d^{(0)}=\mathbf F_t$），键和值取自$\mathbf F_v$：
 \begin{gather}
  \hat{\mathbf F}_d^{(l)}=\operatorname{Attn}\bigl(\widetilde{\mathbf z}_q^{(l)},\ \widetilde{\mathbf z}_k^{(l)},\ \widetilde{\mathbf z}_v^{(l)}\bigr),
  \label{eq:harmoe-expert-attn}\\
@@ -83,7 +83,7 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
  \mathbf g_f=\mathbf g_s+\mathbf g_d,
  \label{eq:harmoe-additive}
 \end{equation}
-其中$\mathbf g_s$为共享成分，$\mathbf g_d$为来源特异的修正。测试时关闭专家路径，只将$\mathbf g_s$输入线性预测器，得到各疾病的得分\needcheck{P4-04}{}。这一推理方式不需要知道测试影像来自哪个数据集。
+其中$\mathbf g_s$为共享成分，$\mathbf g_d$为来源特异的修正。测试时关闭专家路径，只将$\mathbf g_s$输入线性预测器，得到各疾病的得分。这一推理方式不需要知道测试影像来自哪个数据集。
 
 \subsection{训练目标}\label{sec:harmoe-objective}
 训练目标包括掩码二元交叉熵、正交损失和专家正则三项。
@@ -117,7 +117,7 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
  \mathcal L=\mathcal L_{\mathrm{bce}}+\lambda_{\mathrm{orth}}\,\mathcal L_{\mathrm{orth}}+\lambda_{\mathrm{reg}}\,\mathcal L_{\mathrm{reg}},
  \label{eq:harmoe-total}
 \end{equation}
-$\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度。训练时，每一步先按各数据集剩余批次数的比例抽取一个数据集，再从中抽取一个小批量，因此同一批次的样本来自同一来源，专家的选择在批次层面确定。共享部分从预热检查点初始化，专家参数初始化为接近零的值\needcheck{P4-16}{}。
+$\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度。训练时，每一步先按各数据集剩余批次数的比例抽取一个数据集，再从中抽取一个小批量，因此同一批次的样本来自同一来源，专家的选择在批次层面确定。共享部分从预热检查点初始化，专家参数初始化为接近零的值。
 
 \FloatBarrier
 \section{实验结果与分析}\label{sec:harmoe-exp}
@@ -162,13 +162,13 @@ Shenzhen     & 域外 & 单标签 & 肺结核 & --   & 全部662幅 \\
 \end{table}
 
 \paragraph{评价协议与指标}
-所有评价均不进行微调或线性探测：预训练模型直接用于各数据集，关闭专家模块，从解码器提取$\mathbf g_s$，经线性预测器输出各类别得分。本章的零样本指不使用目标数据集的任何标注更新参数。多数测试疾病已出现在训练词表中\needcheck{P4-17}{}，此时零样本评价衡量的是跨数据集迁移；COVID-QU-Ex中的COVID-19不在训练词表内，该数据集同时检验模型对未见疾病概念的识别\needcheck{P4-05}{}。分类使用AUC和马修斯相关系数（Matthews correlation coefficient，MCC）。AUC衡量模型为阳性样本赋予更高得分的排序能力；MCC在固定工作点下计算\needcheck{P4-12}{}，综合反映敏感性与特异性，衡量二值判定的可靠性。AUC高而MCC低的模型排序良好，但二值判定较差。定位使用Pointing Game（PG）和Dice系数：PG检查响应图的最大值是否落入标注区域，Dice衡量响应区域与标注区域的整体重合。
+所有评价均不进行微调或线性探测：预训练模型直接用于各数据集，关闭专家模块，从解码器提取$\mathbf g_s$，经线性预测器输出各类别得分。本章的零样本指不使用目标数据集的任何标注更新参数。多数测试疾病已出现在训练词表中，此时零样本评价衡量的是跨数据集迁移；COVID-QU-Ex中的COVID-19不在训练词表内，该数据集同时检验模型对未见疾病概念的识别。分类使用AUC和马修斯相关系数（Matthews correlation coefficient，MCC）。AUC衡量模型为阳性样本赋予更高得分的排序能力；MCC在固定工作点下计算，综合反映敏感性与特异性，衡量二值判定的可靠性。AUC高而MCC低的模型排序良好，但二值判定较差。定位使用Pointing Game（PG）和Dice系数：PG检查响应图的最大值是否落入标注区域，Dice衡量响应区域与标注区域的整体重合。
 
 \paragraph{实现细节}
 视觉编码器为ViT-B/16\cite{dosovitskiy2020image}，以M3AE\cite{chen2022multi}的权重初始化；文本编码器采用CARZero所用的BioClinicalMPBERT\cite{lai2024carzero}，训练中保持冻结，视觉编码器、解码器与线性预测器全部参与优化。解码器层数$N=4$，专家从第2层开始注入，秩$r=8$，$\lambda_{\mathrm{orth}}=\lambda_{\mathrm{reg}}=1$。优化器为AdamW\cite{loshchilov2017decoupled}，初始学习率$5\times10^{-5}$，权重衰减0.02，共训练100轮，前20轮线性预热，之后按余弦规律衰减，批大小为32。CheXpert官方验证集（234幅）用于预训练过程中的模型选择。实验在两张NVIDIA H200 GPU上进行，训练约需72小时。
 
 \paragraph{对比方法}
-对比12种胸片视觉语言模型，分为三类：（1）图文对比对齐方法，包括ConVIRT\cite{zhang2022contrastive}、GLoRIA\cite{huang2021gloria}、BioViL\cite{boecking2022making}、BioViL-T\cite{bannur2023learning}、BioMedCLIP\cite{zhang2023biomedclip}和CheXzero\cite{tiu2022expert}；（2）知识增强预训练方法，包括KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、MAVL\cite{phan2024decomposing}和DeViDe\cite{luo2024devide}；（3）提示级监督方法，包括CARZero\cite{lai2024carzero}和RadZero\cite{park2025radzero}。所有方法均在相同的零样本协议下评价\needcheck{P4-19}{}。
+对比12种胸片视觉语言模型，分为三类：（1）图文对比对齐方法，包括ConVIRT\cite{zhang2022contrastive}、GLoRIA\cite{huang2021gloria}、BioViL\cite{boecking2022making}、BioViL-T\cite{bannur2023learning}、BioMedCLIP\cite{zhang2023biomedclip}和CheXzero\cite{tiu2022expert}；（2）知识增强预训练方法，包括KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、MAVL\cite{phan2024decomposing}和DeViDe\cite{luo2024devide}；（3）提示级监督方法，包括CARZero\cite{lai2024carzero}和RadZero\cite{park2025radzero}。所有方法均在相同的零样本协议下评价。
 
 \subsection{零样本分类}\label{sec:harmoe-cls}
 表\ref{tab:harmoe-multilabel}和表\ref{tab:harmoe-single}分别给出多标签与单标签零样本分类的AUC和MCC。
@@ -263,7 +263,7 @@ HarMoE在全部11个数据集上取得最高的AUC。在多标签任务中（表
 HarMoE在六个单标签数据集上的MCC均为最高，其中RSNA为0.726，比次优的BioViL-T（0.675）高0.051；COVID-QU-Ex为0.675，比MAVL（0.585）高0.090；Montgomery为0.878，比BioViL（0.823）高0.055。多标签任务中，ChestX-ray14、OpenI和ChestDR的MCC分别为0.305、0.464和0.255，比次优方法高0.035、0.070和0.035，AUC的提高在这些数据集上同样转化为更可靠的二值判定。MCC与AUC的排序并不总是一致：CheXpert上HarMoE的AUC（0.926）略高于CARZero（0.924），MCC（0.603）却低于CARZero（0.609）和MAVL（0.606）；VinDr-CXR上HarMoE的MCC（0.269）低于RadZero（0.284）。排序性能更高不必然带来更好的阈值判别，实际使用时仍需要在目标数据上确定工作点。
 
 \subsection{零样本空间定位}\label{sec:harmoe-ground}
-表\ref{tab:harmoe-ground-pg}比较了六种能够输出类别响应图的方法在四个数据集上的定位性能\needcheck{P4-13}{}。
+表\ref{tab:harmoe-ground-pg}比较了六种能够输出类别响应图的方法在四个数据集上的定位性能。
 
 \begin{table}[htbp]
 \centering
@@ -426,7 +426,7 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 消融实验考察三个方面：DA-MoE的作用、两项约束各自的贡献，以及多源数据扩展的效果。以下数值读自图中的数据标签。
 
 \paragraph{DA-MoE的作用}
-图\ref{fig:harmoe-damoe-full}比较了HarMoE、稀疏混合专家（Sparse MoE）\cite{fedus2022switch}和去掉DA-MoE的朴素联合训练在11个数据集上的AUC\needcheck{P4-09}{}。朴素联合训练在域内的ChestX-ray14上高于HarMoE（0.822对0.810），但在全部域外数据集上均低于HarMoE，例如Montgomery由0.950降至0.917，VinDr-CXR由0.753降至0.667，OpenI由0.836降至0.680。没有共享与来源特异的显式分解时，模型倾向于编码来源特异的捷径，抬高域内得分的同时损害迁移能力。Sparse MoE以可学习的路由按输入激活专家，在RSNA、SIIM-ACR、VinDr-CXR和ChestDR等数据集上部分弥补了朴素联合训练的退化，在Montgomery（0.971）和CheXpert（0.929）上还略高于HarMoE；但在OpenI（0.722）、COVID-QU-Ex（0.765）和Shenzhen（0.804）上明显低于HarMoE（0.836、0.916和0.925）\needcheck{P4-08}{}。按输入内容学习的路由不足以把来源偏差与可迁移特征分开，按数据集身份确定性路由的显式分解是改善跨域泛化的主要因素。
+图\ref{fig:harmoe-damoe-full}比较了HarMoE、稀疏混合专家（Sparse MoE）\cite{fedus2022switch}和去掉DA-MoE的朴素联合训练在11个数据集上的AUC。朴素联合训练在域内的ChestX-ray14上高于HarMoE（0.822对0.810），但在全部域外数据集上均低于HarMoE，例如Montgomery由0.950降至0.917，VinDr-CXR由0.753降至0.667，OpenI由0.836降至0.680。没有共享与来源特异的显式分解时，模型倾向于编码来源特异的捷径，抬高域内得分的同时损害迁移能力。Sparse MoE以可学习的路由按输入激活专家，在RSNA、SIIM-ACR、VinDr-CXR和ChestDR等数据集上部分弥补了朴素联合训练的退化，在Montgomery（0.971）和CheXpert（0.929）上还略高于HarMoE；但在OpenI（0.722）、COVID-QU-Ex（0.765）和Shenzhen（0.804）上明显低于HarMoE（0.836、0.916和0.925）。按输入内容学习的路由不足以把来源偏差与可迁移特征分开，按数据集身份确定性路由的显式分解是改善跨域泛化的主要因素。
 
 \begin{figure}[htbp]
 \centering
@@ -471,9 +471,9 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 
 第一，来源分离的证据是间接的。UMAP只给出定性的观察，且降维结果同样受各来源疾病构成、采样数量和降维参数的影响；正交损失只约束两条路径池化特征之间的方向相关性，不能保证共享特征中不含来源信息。更直接的检验是在$\mathbf g_s$上训练来源分类器，比较启用与关闭专家时来源的可预测性，本章没有开展。
 
-第二，训练与推理的读出方式不同。线性预测器在训练中作用于$\mathbf g_f=\mathbf g_s+\mathbf g_d$，测试时只使用$\mathbf g_s$，去掉专家路径会改变各类别的logit。实验表明共享路径单独使用时性能良好，但$\mathbf g_d$在预测方向上的贡献有多大、阈值是否因此偏移，本章没有分析\needcheck{P4-04}{}。
+第二，训练与推理的读出方式不同。线性预测器在训练中作用于$\mathbf g_f=\mathbf g_s+\mathbf g_d$，测试时只使用$\mathbf g_s$，去掉专家路径会改变各类别的logit。实验表明共享路径单独使用时性能良好，但$\mathbf g_d$在预测方向上的贡献有多大、阈值是否因此偏移，本章没有分析。
 
-第三，训练标签的质量没有单独核验。MIMIC-CXR的标签由大语言模型抽取，提示将不确定的描述归为阴性，抽取结果未经人工抽样审核；词表合并只做了大小写与空白的规范化，同义而写法不同的类别可能同时存在\needcheck{P4-03}{}。
+第三，训练标签的质量没有单独核验。MIMIC-CXR的标签由大语言模型抽取，提示将不确定的描述归为阴性，抽取结果未经人工抽样审核；词表合并只做了大小写与空白的规范化，同义而写法不同的类别可能同时存在。
 
 第四，数据集身份只是来源差异的粗粒度代理。同一数据集内部可能包含多种设备与人群，不同数据集也可能共享相近的采集条件；确定性路由要求训练样本的来源已知，也无法对数据集内部的差异分别建模。
 
@@ -491,15 +491,4 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 
 % ==================== 待确认清单（定稿前删除） ====================
 \needinfo{内容}{以下内容在正文中以橙色和编号标出，请核对：
-P4-02 标签抽取模型：正文写Qwen3，附录写Qwen-3-vl-instruction-30B，请确认具体型号。抽取提示将“不确定”归为0（阴性），与三状态标签中“未知”的含义不同；另请确认CheXpert原有的不确定标签（$-1$）如何映射。
-P4-03 正文写“消解同义词后取并集”，附录写“仅做小写与去空白规范化后按首次出现顺序取并集”，两者不一致；本章按附录写入，请确认是否有人工同义词映射表，以及229类中各来源的贡献（附录写14+14+174类，未计入MIMIC-CXR的43类）。
-P4-04 线性预测器在训练中作用于$\mathbf g_f$，测试时作用于$\mathbf g_s$；请确认是否另有对$\mathbf g_s$的直接监督、专家随机丢弃等机制。
-P4-05 $\mathbf g_s$由平均池化得到单个向量，再经线性预测器输出固定的229维得分，这与“对词表外疾病按模板生成提示即可识别”之间如何衔接（如是否对每个疾病查询分别池化并打分）；COVID-QU-Ex中的COVID-19是否确实不在训练词表中、测试时如何得到其得分。
-P4-08 稀疏混合专家的设置（专家数、top-$k$、插入层）请补充。COVID-QU-Ex上的AUC已按雷达图取0.765（原稿正文0.804实为朴素联合训练）。
-P4-09 朴素联合训练按原稿图注理解为“去掉DA-MoE、保留统一词表与掩码监督”，请确认。
-P4-12 MCC的固定工作点如何确定（如统一取0.5，或在何处选择阈值）。
-P4-13 定位评价使用的响应图取自哪一层、哪个疾病查询的交叉注意力；ChestX-ray14定位所用的带框子集规模；RSNA与SIIM-ACR、COVID-QU-Ex分别使用框标注还是掩码标注。
-P4-15 本章成果的署名与贡献说明是否保留、放在何处，请按学校对合作成果的要求确认措辞。
-P4-16 残差强度$\alpha$的取值、专家的初始化方式及预热检查点的来源；$\mathcal L_{\mathrm{reg}}$按$1/N$对全部$N$层平均，而专家只存在于第2至第$N$层，请确认归一化方式。
-P4-17 训练词表覆盖测试疾病的情况：除COVID-19外，ChestDR、VinDr-CXR中的部分类别（如Tortuous aorta、Clavicle fracture）是否在229类中，请给出对照。
-P4-19 各基线是由本文统一重新评测，还是引用自原文献；基线所用的提示模板是否与HarMoE相同。}
+P4-15 本章成果的署名与贡献说明是否保留、放在何处，请按学校对合作成果的要求确认措辞。}

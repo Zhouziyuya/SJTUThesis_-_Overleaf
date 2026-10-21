@@ -33,7 +33,7 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 \end{figure}
 
 \subsection{评测模型}\label{sec:clinix-models}
-模型的选择依据三条标准：与胸片表征学习直接相关；预训练权重公开且实现可复现；覆盖常用或性能领先的方法，并在架构、训练目标和预训练规模上具有多样性。入选的14个模型见表\ref{tab:clinix-models}。视觉语言预训练（vision--language pretraining，VLP）组包括RadZero\cite{park2025radzero}、CARZero\cite{lai2024carzero}、MAVL\cite{phan2024decomposing}、KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、DeViDe\cite{luo2024devide}和CheXzero\cite{tiu2022expert}，涵盖图文对比对齐、疾病知识监督和多属性学习；监督学习（supervised learning，SL）组包括Ark+\cite{ma2025fully}和Foundation X\cite{islam2025foundation}，采用大规模多任务监督与教师—学生训练；自监督学习（self-supervised learning，SSL）组包括RAD-DINO\cite{perez2025exploring}、EVA-X\cite{yao2025eva}、Lamps\cite{zhou2025lamps}、Adam-v2\cite{expand-adam}和CheXWorld\cite{yue2025chexworld}，分别采用DINOv2自蒸馏\cite{oquab2023dinov2}、掩码图像建模、循环自监督、层级表征学习和JEPA式表征预测\cite{assran2023self}。其中Lamps为本文作者的前期工作\needcheck{P5-02}{}。所有模型均使用公开发布的检查点及其推荐的预处理。另以ImageNet预训练和随机初始化的ViT-B\cite{dosovitskiy2020image}、SwinV1-B\cite{liu2021swin}与ResNet-50\cite{he2016deep}作为与范式无关的判别参考，不计入基础模型的排名。
+模型的选择依据三条标准：与胸片表征学习直接相关；预训练权重公开且实现可复现；覆盖常用或性能领先的方法，并在架构、训练目标和预训练规模上具有多样性。入选的14个模型见表\ref{tab:clinix-models}。视觉语言预训练（vision--language pretraining，VLP）组包括RadZero\cite{park2025radzero}、CARZero\cite{lai2024carzero}、MAVL\cite{phan2024decomposing}、KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、DeViDe\cite{luo2024devide}和CheXzero\cite{tiu2022expert}，涵盖图文对比对齐、疾病知识监督和多属性学习；监督学习（supervised learning，SL）组包括Ark+\cite{ma2025fully}和Foundation X\cite{islam2025foundation}，采用大规模多任务监督与教师—学生训练；自监督学习（self-supervised learning，SSL）组包括RAD-DINO\cite{perez2025exploring}、EVA-X\cite{yao2025eva}、Lamps\cite{zhou2025lamps}、Adam-v2\cite{expand-adam}和CheXWorld\cite{yue2025chexworld}，分别采用DINOv2自蒸馏\cite{oquab2023dinov2}、掩码图像建模、循环自监督、层级表征学习和JEPA式表征预测\cite{assran2023self}。其中Lamps为本文作者的前期工作，其预训练集即第\ref{chap:ace}章的ChestX-ray1M。所有模型均使用公开发布的检查点及其推荐的预处理。另以ImageNet预训练和随机初始化的ViT-B\cite{dosovitskiy2020image}、SwinV1-B\cite{liu2021swin}与ResNet-50\cite{he2016deep}作为与范式无关的判别参考，不计入基础模型的排名。
 
 \begin{table}[htbp]
 \centering
@@ -49,9 +49,9 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 \multirow{7}{*}{VLP}
 & RadZero & 对比学习＋监督 & 224 & 377K & 209.4 & ViT-B \\
 & CARZero & 对比学习＋监督 & 224 & 377K & 220.8 & ViT-B \\
-& MAVL & 对比学习＋多属性监督 & 224 & 377K & 19.7\needcheck{P5-04}{} & ResNet-50 \\
+& MAVL & 对比学习＋多属性监督 & 224 & 377K & 19.7$^{a}$ & ResNet-50 \\
 & KAD & 对比学习＋监督 & 224 & 377K & 222.3 & ViT-B \\
-& MedKLIP & 对比学习＋监督 & 224 & 377K & 14.5\needcheck{P5-04}{} & ResNet-50 \\
+& MedKLIP & 对比学习＋监督 & 224 & 377K & 14.5$^{a}$ & ResNet-50 \\
 & DeViDe & 对比学习＋监督 & 224 & 377K & 222.3 & ViT-B \\
 & CheXzero & 对比学习 & 224 & 227K & 151.3 & ViT-B \\
 \midrule
@@ -61,7 +61,7 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 \midrule
 \multirow{5}{*}{SSL}
 & RAD-DINO & DINOv2自蒸馏 & 518 & 883K & 86.6 & ViT-B \\
-& EVA-X & 对比学习＋掩码图像建模 & 224 & 520K & 86.6 & ViT-B \\
+& EVA-X & 掩码图像建模（特征蒸馏） & 224 & 520K & 86.6 & ViT-B \\
 & Lamps & 多任务循环自监督 & 448 & 1040K & 86.7 & SwinV1-B \\
 & Adam-v2 & 部分—整体层级自监督 & 224 & 926K & 87.6 & ConvNeXt \\
 & CheXWorld & JEPA式表征预测 & 224 & 500K & 86.6 & ViT-B \\
@@ -69,7 +69,7 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{VLP模型的参数量包含视觉编码器、文本编码器及解码器，SL与SSL模型只统计视觉编码器。预训练规模为影像数，不等同于独立患者数。}
+\tablenote{VLP模型的参数量包含推理时使用的视觉编码器、文本编码器及（如有）融合解码器，SL与SSL模型只统计视觉编码器。$^{a}$MedKLIP与MAVL的文本编码器（ClinicalBERT，约1.1亿参数）冻结且仅用于离线预计算疾病描述嵌入，未计入；其数值只包含截至第三阶段的ResNet-50与查询解码器。预训练规模为影像数，不等同于独立患者数。}
 \end{table}
 
 \subsection{评测数据集与标签统一}\label{sec:clinix-data}
@@ -101,7 +101,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 \tablenote{$^{a}$仅VinDr-local用于定位评价。鲁棒性与校准只在统一后的14类疾病上计算，各数据集参与的类别不同。}
 \end{table}
 
-不同数据集中临床含义相同的所见映射到共享的本体，等价关系不明确时保留数据集特有的标签，最终得到36类疾病\needcheck{P5-09}{}。跨数据集的空间定位使用合并后的23类，校准与鲁棒性使用标签与预测得分均可兼容、且合并后测试样本超过1,000例的14类\needcheck{P5-12}{}：浸润、肺炎、胸腔积液、COVID-19、肺不张、气胸、实变、心影增大、结节、肿块、肺部阴影、胸膜增厚、肺气肿和水肿。三个类别集合对应不同的分析，分母不同；某一模型—数据组合缺少相应标注时不以零分填补，只在有效项目上聚合。
+不同数据集中临床含义相同的所见映射到共享的本体，等价关系不明确时保留数据集特有的标签，最终得到36类疾病\needcheck{P5-09}{}。跨数据集的空间定位使用合并后的23类，校准与鲁棒性使用标签与预测得分均可兼容、且合并后测试样本超过1,000例的同一组14类：浸润、肺炎、胸腔积液、COVID-19、肺不张、气胸、实变、心影增大、结节、肿块、肺部阴影、胸膜增厚、肺气肿和水肿。三个类别集合对应不同的分析，分母不同；某一模型—数据组合缺少相应标注时不以零分填补，只在有效项目上聚合。
 
 \subsection{预训练暴露审计}\label{sec:clinix-exposure}
 即使下游测试划分固定，预训练阶段接触过下游数据集也会影响对迁移结果的解释。本章依据各模型的原始论文、模型卡和公开实现进行预训练暴露审计，逐一记录每个已发布检查点是否使用了下游数据集的训练划分、训练与验证划分，或使用了完整的未划分数据而无法排除测试影像暴露（图\ref{fig:clinix-exposure}、表\ref{tab:clinix-exposure}）。该记录反映的是数据集层面的来源信息；除非明确报告使用了完整数据集，否则不视为影像层面重复的证据。
@@ -207,7 +207,12 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
  \operatorname{FPR}_g(t)=P(s\geq t\mid y=0,g),
  \label{eq:clinix-group-rates}
 \end{equation}
-其中$s$为模型得分\needcheck{P5-06}{}。两类指标回答的问题不同：模型可能在各组保持相近的AUC，却因各组得分尺度不同而在统一阈值下产生不同的错误率。总体AUC与差异指标之间的关系用Spearman秩相关描述。CheXpert是唯一同时包含三种人口属性的队列，另用于协议层面的排名分析：对每个模型分别计算三列DEOdds与三列最大—最小AUC差的平均排名，以Spearman相关衡量不同协议之间排名的一致性。
+其中$s$为模型得分。各类疾病统一以固定阈值$t=0.5$将sigmoid输出的概率二值化，不在验证集上另行选择阈值；对第$c$类疾病，DEOdds取所有组对之间真阳性率差与假阳性率差的最大值：
+\begin{equation}
+ \operatorname{DEOdds}_c=\max_{g,g'\in\mathcal G}\max\Bigl(\bigl|\operatorname{TPR}_g(t)-\operatorname{TPR}_{g'}(t)\bigr|,\ \bigl|\operatorname{FPR}_g(t)-\operatorname{FPR}_{g'}(t)\bigr|\Bigr),
+ \label{eq:clinix-deodds}
+\end{equation}
+其中$\mathcal G$为该人口属性下的分组集合。某组在第$c$类上缺少阳性或阴性样本时，其TPR或FPR无定义，该组不参与计算；有效分组少于两个的类别不计入。模型的DEOdds为各类别$\operatorname{DEOdds}_c$的平均（CheXpert只对5个基准类别取平均，与判别评价一致），越小表示各组的错误率越接近。两类指标回答的问题不同：模型可能在各组保持相近的AUC，却因各组得分尺度不同而在统一阈值下产生不同的错误率。总体AUC与差异指标之间的关系用Spearman秩相关描述。CheXpert是唯一同时包含三种人口属性的队列，另用于协议层面的排名分析：对每个模型分别计算三列DEOdds与三列最大—最小AUC差的平均排名，以Spearman相关衡量不同协议之间排名的一致性。
 
 \paragraph{鲁棒性}
 鲁棒性在测试影像上施加五类受控扰动，每类设三个强度：（1）金属伪影，随机渲染起搏器、锁骨固定板或螺钉之一，强度1至3的不透明度由0.91增至0.97；（2）低曝光叠加高斯噪声，强度乘以0.90、0.80或0.70后叠加标准差为3、5或7（8位灰度）的零均值高斯噪声；（3）水平运动模糊，核宽为3、5或7像素；（4）对比度与gamma压缩，对比度因子0.70、0.60、0.50分别配合gamma值1.35、1.50、1.70；（5）曝光变化，亮度乘以0.70、0.60或0.50。扰动在缩放与中心裁剪之后、归一化之前施加，主分析使用强度3。SIIM-ACR按掩码是否含阳性区域转为图像级气胸分类。对每个疾病和扰动，以绝对相对AUC变化衡量敏感性\cite{boone2023rood}：
@@ -218,7 +223,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 其中$A_{\mathrm{clean}}$与$A_{\mathrm{pert}}$分别为干净与扰动影像上的AUC。结果对五类扰动和14类疾病等权平均，越小表示越稳定。先取绝对值再平均，可避免某一扰动下的性能上升抵消另一扰动下的下降。零样本结果为一次确定性推理，协议B与C的结果为多次运行的平均。
 
 \paragraph{空间定位}
-空间定位在带有框或掩码标注的五个数据集上评价：ChestX-ray14、RSNA Pneumonia、SIIM-ACR、COVID-QU-Ex和VinDr-local。对每个阳性影像—疾病对，协议B与C由结构上兼容的较深特征层生成类别相关的Grad-CAM图\cite{selvaraju2017grad}，协议A使用VLP模型原生推理通路给出的对应疾病空间响应。框标注栅格化为二值掩码，SIIM-ACR与COVID-QU-Ex保留原始分割掩码。Pointing Game（PG）检查响应最大值是否落入标注区域；Dice@opt在最优激活阈值下衡量响应区域$S$与标注区域$G$的重合\cite{luo2025xbench}\needcheck{P5-07}{}：
+空间定位在带有框或掩码标注的五个数据集上评价：ChestX-ray14、RSNA Pneumonia、SIIM-ACR、COVID-QU-Ex和VinDr-local。对每个阳性影像—疾病对，协议B与C由结构上兼容的较深特征层（Swin与ViT类骨干取最后一个Transformer块的归一化层，ResNet-50取最后一个残差块，ConvNeXt取最后一个深度卷积层）生成类别相关的Grad-CAM图\cite{selvaraju2017grad}，并逐图做最小—最大归一化，协议A使用VLP模型原生推理通路给出的对应疾病空间响应。框标注栅格化为二值掩码，SIIM-ACR与COVID-QU-Ex保留原始分割掩码。Pointing Game（PG）检查响应最大值是否落入标注区域：若最大值在多个像素上并列，记落入标注区域的比例；响应图为常数或含非有限值时记为未命中。Dice@opt在最优激活阈值下衡量响应区域$S$与标注区域$G$的重合\cite{luo2025xbench}：对每个模型和疾病，在$[0,0.99]$内以0.01为步长遍历阈值，取使该疾病全部阳性测试影像平均Dice最大的阈值。阈值直接在测试集上选择，因此Dice@opt是各模型可达到的上界式诊断指标，不对应部署时可预先确定的工作点。
 \begin{equation}
  \mathrm{Dice}(S,G)=\frac{2|S\cap G|}{|S|+|G|}.
  \label{eq:clinix-dice}
@@ -232,10 +237,10 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
  \left|\frac1{|B_m|}\sum_{i\in B_m}p_i-\frac1{|B_m|}\sum_{i\in B_m}y_i\right|,
  \label{eq:clinix-ece}
 \end{equation}
-各来源内按样本加权，再在来源之间等权平均；Brier分数为$N^{-1}\sum_i(p_i-y_i)^2$。有符号校准误差用于区分过度自信与置信不足。协议B与C先将5次运行的概率逐图平均，再计算校准指标\needcheck{P5-08}{}。各疾病结果等权宏平均，不做事后再标定。
+各来源内按样本加权，再在来源之间等权平均；Brier分数为$N^{-1}\sum_i(p_i-y_i)^2$。有符号校准误差用于区分过度自信与置信不足。协议A的概率直接取各VLP模型原生推理通路的输出：KAD、DeViDe、MedKLIP与MAVL对每个疾病查询输出“存在／不存在”两路logit，取softmax后“存在”一路的概率；CARZero与RadZero对图像与疾病提示（“There is \{疾病\}.”）的匹配得分取sigmoid；CheXzero计算图像与正提示（疾病名）、负提示（“no＋疾病名”）的余弦相似度，对二者做softmax后取正提示一路。各疾病的概率彼此独立给出，不在类别之间归一化；多分类数据集也按一对其余方式，将每个类别作为独立的二分类计算。协议B与C的概率为分类头输出的sigmoid，先将5次运行的概率逐图平均，再计算校准指标。各疾病结果等权宏平均，不做事后再标定。
 
 \paragraph{标注累积适应性}
-标注累积适应性衡量新疾病出现、带标注病例逐步积累时，预训练模型能多快、多稳定地达到准确的性能。实验在COVID-QU-Ex上进行：从训练集中构造含28、120、360、720和1,460幅影像的嵌套子集，较大的子集包含较小子集的全部样本，因而不同预算之间的差异只来自监督量；测试集为完整的干净三分类测试集（$n=6{,}788$）。每个预算分别按协议B与C适配，优化器、学习率调度、数据增强和输入分辨率与相应协议一致，重复3个随机种子，报告测试集宏平均AUC的均值与种子标准差，并以Spearman相关衡量早期与后期排名的一致性\needcheck{P5-11}{}。为便于理解，按每日约4幅合格标注影像的低通量情景，把5个预算换算为约1周、1个月、3个月、6个月和1年；该换算仅用于展示，不参与统计推断。
+标注累积适应性衡量新疾病出现、带标注病例逐步积累时，预训练模型能多快、多稳定地达到准确的性能。实验在COVID-QU-Ex上进行：从训练集中构造含28、120、360、720和1,460幅影像的嵌套子集，较大的子集包含较小子集的全部样本，因而不同预算之间的差异只来自监督量；测试集为完整的干净三分类测试集（$n=6{,}788$）。每个预算分别按协议B与C适配，优化器、学习率调度、数据增强和输入分辨率与相应协议一致，重复3个随机种子，报告测试集宏平均AUC的均值与种子标准差，并以Spearman相关衡量早期与后期排名的一致性。为便于理解，按每日约4幅合格标注影像的低通量情景，把5个预算换算为约1周、1个月、3个月、6个月和1年；该换算仅用于展示，不参与统计推断。
 
 \subsection{统计分析}
 协议B与C通常使用5个对齐的随机种子，标注累积实验使用3个；确定性的零样本预测不存在种子波动，其不确定性通过对测试病例自助重采样估计。各模型共享划分与种子，因此每个设置中排名前两位的模型可在对齐的运行上作双侧配对检验\needcheck{P5-10}{}。秩关联采用Spearman $\rho$，全部假设检验均为双侧。种子标准差主要反映优化的随机性，与测试患者抽样带来的不确定性不同。由于同时比较多个模型、疾病和维度，本章以效应大小和代表性差异为主报告结果。
@@ -275,7 +280,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 \paragraph{线性探测与全量微调}
 匹配适配下的排序与零样本明显不同。Ark+在线性探测和全量微调下均在9个设置中的8个领先（线性探测下RadZero在COVID-QU-Ex上领先，微调后CARZero在RSNA Pneumonia上领先），即在18个数据集—协议组合中的16个排名第一，平均AUC分别为90.8\%和91.2\%；Foundation X在多个数据集上同样具有竞争力。SL组只有两个模型，这一优势不宜直接推广为范式层面的结论。CARZero是适配后最具竞争力的VLP编码器：线性探测下在RSNA Pneumonia、VinDr-global和VinDr-local上分别达到89.19\%、94.48\%和92.21\%，均接近Ark+；微调后在RSNA Pneumonia上以89.67\%略高于Ark+的89.51\%。RAD-DINO微调后在CheXpert和ChestX-ray14上分别达到89.80\%和83.61\%，MAVL在VinDr-local上达到90.73\%。零样本表现既不能预判冻结表征的质量，也不能预判充分适配后的结果。
 
-全量微调对不同模型的作用有三种情形。Ark+和CARZero等冻结表征已较强的模型增益有限；Lamps和Adam-v2等冻结表征较弱的模型明显改善；部分模型反而退化，最明显的是RadZero，它在线性探测下于COVID-QU-Ex上领先，微调后在ChestX-ray14和SIIM-ACR上明显下降或不稳定。微调同时压缩了模型之间的差距：COVID-QU-Ex上线性探测结果分布较宽，微调后14个模型中有11个超过99.4\%\needcheck{P5-05}{}。ImageNet初始化的编码器微调后也缩小了与胸片专用模型的大部分差距，随机初始化的模型则明显较弱。领域预训练的价值在本地监督有限或编码器基本冻结时最为突出。
+全量微调对不同模型的作用有三种情形。Ark+和CARZero等冻结表征已较强的模型增益有限；Lamps和Adam-v2等冻结表征较弱的模型明显改善；部分模型反而退化，最明显的是RadZero，它在线性探测下于COVID-QU-Ex上领先，微调后在ChestX-ray14和SIIM-ACR上明显下降或不稳定。微调同时压缩了模型之间的差距：COVID-QU-Ex上线性探测结果分布较宽，微调后14个模型中有11个超过99.4\%。ImageNet初始化的编码器微调后也缩小了与胸片专用模型的大部分差距，随机初始化的模型则明显较弱。领域预训练的价值在本地监督有限或编码器基本冻结时最为突出。
 
 \subsection{亚组公平性}\label{sec:clinix-fair}
 图\ref{fig:clinix-fairness-all}同时给出各模型的最大—最小AUC差、DEOdds及二者与总体判别的关系。
@@ -639,17 +644,8 @@ RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的�
 % ==================== 待确认清单（定稿前删除） ====================
 \needinfo{内容}{以下内容在正文中以橙色和编号标出，请核对：
 P5-01 本章以Nature格式整合稿（main.tex）为准，实验细节取自模块化稿（sections/*.tex）与补充材料；请确认最终稿版本。
-P5-02 Lamps检查点（SwinV1-B、448输入、1040K）与第三章ACE-v2所用ChestX-ray1M是否为同一预训练集，是否需要在正文说明。
-P5-04 MAVL与MedKLIP的参数量（19.7M、14.5M）小于ResNet-50本身（约25M），而表注称VLP参数量包含视觉与文本编码器，请核对。
-P5-05 COVID-QU-Ex微调后的饱和程度：整合稿写“14个模型中11个超过99.4\%”，模块化稿写“若干模型超过99.5\%”，请确认。
-P5-06 DEOdds的具体定义与跨群体聚合方式（如TPR差与FPR差取最大值或平均），以及分类阈值的来源（固定0.5、验证集选择或其他）。
-P5-07 Dice@opt的最优阈值在哪个划分上选择；若在测试集上选择，则为上界式的诊断分析，需在正文说明。
-P5-08 零样本VLP得分如何转化为概率用于校准（如sigmoid、softmax或相似度归一化），以及多分类数据集一对其余计算的具体方式。
 P5-09 原稿中待补的Supplementary Table X：各模型的预处理与优化设置、数据集统计、36类疾病的标签映射与下游划分。
 P5-10 每个设置中前两名模型的配对检验采用何种方法、结果如何；零样本自助重采样的置信区间是否需要在正文报告。
-P5-11 标注累积实验覆盖全部14个模型的两种协议，正文只给出了全量微调下VLP模型的数值；SL、SSL模型及线性探测下的对应结果是否补充。另请确认28幅影像在三个类别之间的分配方式。
-P5-12 鲁棒性分析的14类疾病由“合并后测试样本超过1,000例”筛选，与校准所用的14类是否完全相同。
 P5-16 本章成果的署名与贡献说明是否保留、放在何处，请按学校对合作成果的要求确认措辞。
 P5-17 前述各章方法（PEAC、ACE、ACE-v2、HarMoE）是否计划纳入本基准，若已有结果可在讨论或第六章补充。
-P5-18 绪论第1.2.4节对各类相关工作的概括（如CLEAR、MedProbCLIP、Nechaev等）请核对。
 P5-19 CliniXBench由XBench扩展而来的表述，以及两者的作者与发表关系请确认。}

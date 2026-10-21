@@ -73,7 +73,7 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 \end{table}
 
 \subsection{评测数据集与标签统一}\label{sec:clinix-data}
-评价使用8个公开胸片数据集（表\ref{tab:clinix-datasets}），覆盖多标签判别、聚焦的二分类或多分类任务、人口亚组分析和空间标注。CheXpert\cite{irvin2019chexpert}含224,316幅影像和14个观察标签，模型在全部标签上训练、在5个经共识标注的基准类别上评价；ChestX-ray14\cite{wang2017chestx}含112,120幅正位影像、14类疾病标签和人口学信息，其中部分测试影像带有病灶框；COVID-QU-Ex\cite{tahir2021covid}含33,920幅影像\needcheck{P5-14}{}，标注COVID-19、非COVID感染和正常三类，其中2,931例COVID-19阳性影像带有感染区域掩码；RSNA Pneumonia\cite{rsna}含约26,700幅正位影像，具有三类标签和肺炎病灶框；SIIM-ACR\cite{siim-acr}含12,000余幅影像，具有气胸标签和分割掩码；ChestDR\cite{wang2023real}含4,848幅影像和19类胸部异常标签；VinDr-CXR\cite{nguyen2022vindr}含18,000幅影像，其6类全局诊断与22类局部征象分别作为VinDr-global与VinDr-local评价；BRAX\cite{PhysioNet-brax-1.1.0}含40,967幅影像、14类所见标签以及性别和年龄信息。官方划分在可用时保留；否则RSNA Pneumonia与SIIM-ACR按80\%/10\%/10\%划分训练、验证和测试集，BRAX按70\%/10\%/20\%划分\needcheck{P5-13}{}。所有模型使用相同的下游划分。
+评价使用8个公开胸片数据集（表\ref{tab:clinix-datasets}），覆盖多标签判别、聚焦的二分类或多分类任务、人口亚组分析和空间标注。CheXpert\cite{irvin2019chexpert}含224,316幅影像和14个观察标签，模型在全部标签上训练、在5个经共识标注的基准类别上评价；ChestX-ray14\cite{wang2017chestx}含112,120幅正位影像、14类疾病标签和人口学信息，其中部分测试影像带有病灶框；COVID-QU-Ex\cite{tahir2021covid}含33,920幅影像，标注COVID-19（11,956幅）、非COVID肺炎（11,263幅）和正常（10,701幅）三类，官方划分的训练、验证和测试集分别为21,715、5,417和6,788幅；其中的感染分割子集共5,826幅，2,913幅COVID-19阳性影像带有感染区域掩码；RSNA Pneumonia\cite{rsna}含26,684幅正位影像，具有三类标签和肺炎病灶框；SIIM-ACR\cite{siim-acr}含12,047幅影像（气胸阳性2,669幅），具有气胸标签和分割掩码；ChestDR\cite{wang2023real}含4,848幅影像和19类胸部异常标签；VinDr-CXR\cite{nguyen2022vindr}含18,000幅影像，其6类全局诊断与22类局部征象分别作为VinDr-global与VinDr-local评价；BRAX\cite{PhysioNet-brax-1.1.0}含40,967幅影像、14类所见标签以及性别和年龄信息。官方划分在可用时保留；否则RSNA Pneumonia按约80\%/10\%/10\%划分为21,295、2,680和2,709幅（与第\ref{chap:harmoe}章相同），BRAX按70\%/10\%/20\%划分；SIIM-ACR的训练、验证和测试集分别为9,607、1,068和1,372幅，与第\ref{chap:ace}章相同。所有模型使用相同的下游划分。
 
 \begin{table}[htbp]
 \centering
@@ -89,8 +89,8 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 CheXpert     & 224,316 & 14类（评价5类） & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 ChestX-ray14 & 112,120 & 14类 & \cmark & \cmark & \cmark & \cmark & \cmark & -- \\
 COVID-QU-Ex  & 33,920 & 3类 & \cmark & -- & \cmark & \cmark & \cmark & \cmark \\
-RSNA Pneumonia & 约26,700 & 3类 & \cmark & -- & \cmark & \cmark & \cmark & -- \\
-SIIM-ACR     & 12,000余 & 气胸 & \cmark & -- & \cmark & \cmark & \cmark & -- \\
+RSNA Pneumonia & 26,684 & 3类 & \cmark & -- & \cmark & \cmark & \cmark & -- \\
+SIIM-ACR     & 12,047 & 气胸 & \cmark & -- & \cmark & \cmark & \cmark & -- \\
 ChestDR      & 4,848 & 19类 & \cmark & -- & \cmark & -- & \cmark & -- \\
 VinDr-CXR    & 18,000 & 6类全局＋22类局部 & \cmark & -- & \cmark & \cmark$^{a}$ & \cmark & -- \\
 BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
@@ -649,8 +649,6 @@ P5-09 原稿中待补的Supplementary Table X：各模型的预处理与优化�
 P5-10 每个设置中前两名模型的配对检验采用何种方法、结果如何；零样本自助重采样的置信区间是否需要在正文报告。
 P5-11 标注累积实验覆盖全部14个模型的两种协议，正文只给出了全量微调下VLP模型的数值；SL、SSL模型及线性探测下的对应结果是否补充。另请确认28幅影像在三个类别之间的分配方式。
 P5-12 鲁棒性分析的14类疾病由“合并后测试样本超过1,000例”筛选，与校准所用的14类是否完全相同。
-P5-13 RSNA Pneumonia（约26,700幅）、SIIM-ACR（12,000余幅）的精确数量与划分；第三章与第四章中SIIM-ACR的统计口径不同（见P3-03、P4-14）。
-P5-14 COVID-QU-Ex在第三、四、五章的规模分别为4,369幅、官方测试集和33,920幅，请确认各章所用子集并在正文说明。
 P5-16 本章成果的署名与贡献说明是否保留、放在何处，请按学校对合作成果的要求确认措辞。
 P5-17 前述各章方法（PEAC、ACE、ACE-v2、HarMoE）是否计划纳入本基准，若已有结果可在讨论或第六章补充。
 P5-18 绪论第1.2.4节对各类相关工作的概括（如CLEAR、MedProbCLIP、Nechaev等）请核对。

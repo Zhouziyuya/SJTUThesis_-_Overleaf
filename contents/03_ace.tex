@@ -176,7 +176,7 @@ ACE-v2包含三个输入构造与损失尺度各不相同的视角。若每次�
 
 \subsection{实验设置}\label{sec:ace-setup}
 \paragraph{预训练数据与模型版本}
-预训练使用两个数据集。ChestX-ray14\cite{wang2017chestx}官方训练集约8.6万张影像，用于ACE与ACE-v2各简化版本的预训练，以便与在同一数据上预训练的自监督方法比较。ChestX-ray1M是本文由16个公开数据集的训练部分汇集而成的预训练集，共约104万张胸片，来源包括MIMIC-CXR\cite{johnson2019mimic}、CheXpert\cite{irvin2019chexpert}、PadChest\cite{bustos2020padchest}、PLCO\cite{nci_plco_images}、ChestX-ray14、RSNA Pneumonia\cite{rsna}、COVID-19 Radiography Database\cite{chowdhury2020ai,rahman2021image}、VinDr-CXR\cite{nguyen2022vindr}、NIH TB\cite{rosenthal2017tb}、Open-I\cite{demner2016preparing}、Mendeley-V2\cite{kermany2018labeled}、COVIDx\cite{wang2020covid}、RICORD\cite{tsai2021rsna}、Shenzhen与Montgomery\cite{jaeger2014two}以及JSRT\cite{shiraishi2000development}，用于预训练ACE-v2主模型\needcheck{P3-12}{}。各模型版本的配置与用途见表\ref{tab:ace-versions}。主模型同时改变了骨干、输入分辨率和预训练数据规模，凡涉及主模型的比较，结果反映的是三者的综合作用；方法本身的作用以同骨干、同数据的简化版本比较和消融实验为依据。
+预训练使用两个数据集。ChestX-ray14\cite{wang2017chestx}官方训练集约8.6万张影像，用于ACE与ACE-v2各简化版本的预训练，以便与在同一数据上预训练的自监督方法比较。ChestX-ray1M是本文由16个公开数据集的训练部分汇集而成的预训练集，共约104万张胸片，来源包括MIMIC-CXR\cite{johnson2019mimic}、CheXpert\cite{irvin2019chexpert}、PadChest\cite{bustos2020padchest}、PLCO\cite{nci_plco_images}、ChestX-ray14、RSNA Pneumonia\cite{rsna}、COVID-19 Radiography Database\cite{chowdhury2020ai,rahman2021image}、VinDr-CXR\cite{nguyen2022vindr}、NIH TB\cite{rosenthal2017tb}、Open-I\cite{demner2016preparing}、Mendeley-V2\cite{kermany2018labeled}、COVIDx\cite{wang2020covid}、RICORD\cite{tsai2021rsna}、Shenzhen与Montgomery\cite{jaeger2014two}以及JSRT\cite{shiraishi2000development}，用于预训练ACE-v2主模型；各下游任务的测试划分均未进入该预训练集。各模型版本的配置与用途见表\ref{tab:ace-versions}。主模型同时改变了骨干、输入分辨率和预训练数据规模，凡涉及主模型的比较，结果反映的是三者的综合作用；方法本身的作用以同骨干、同数据的简化版本比较和消融实验为依据。
 
 \begin{table}[htbp]
 \centering
@@ -217,8 +217,8 @@ ChestX-ray14\cite{wang2017chestx} & 14类疾病多标签分类 & 官方训练集
 Shenzhen\cite{jaeger2014two} & 肺结核分类 & 662张（326张正常、336张结核），按7:1:2划分\cite{ma2022benchmarking} & AUC \\
 RSNA Pneumonia\cite{rsna} & 三类分类 & 约2.67万张，按8:1:1划分 & 准确率 \\
 JSRT\cite{shiraishi2000development} & 心脏、锁骨分割 & 247张，173张训练、25张验证、49张测试 & Dice \\
-COVID-QU-Ex\cite{tahir2021covidquex} & 感染区域分割 & 官方划分\needcheck{P3-03}{} & Dice \\
-SIIM-ACR\cite{siim-acr} & 气胸分割 & 按8:1:1随机划分\needcheck{P3-03}{} & Dice \\
+COVID-QU-Ex\cite{tahir2021covidquex} & 感染区域分割 & 感染分割子集中的正常与COVID-19影像共4,369张（正常1,456张、COVID-19 2,913张），按官方划分：训练2,796张、验证699张、测试874张 & Dice \\
+SIIM-ACR\cite{siim-acr} & 气胸分割 & 12,047张（气胸2,669张），训练9,607张、验证1,068张、测试1,372张 & Dice \\
 ChestX-Det\cite{lian2021structure} & 病灶分割（仅会议版） & 3578张，13类病灶合并为单一前景；官方划分，训练集中取10\%作验证 & Dice \\
 ChestLandmarks & 7个关键点检测 & 1000张，划分方式\needcheck{P3-14}{待确认} & 像素误差 \\
 ChestX-ray14 & 弱监督病灶定位 & 测试集中880张带边界框的影像，8类疾病 & 精确率、召回率、AP、PG \\
@@ -396,7 +396,7 @@ DeViDe & ViT-B & 81.32$\pm$0.08 & \nsig\best{98.03$\pm$0.24} & 73.86$\pm$0.42 & 
 \end{table}
 
 \paragraph{与监督预训练初始化的比较}
-表\ref{tab:acev2-init}在三种骨干下比较ACE-v2的简化版本与随机初始化、ImageNet-1K及ChestX-ray14全监督预训练。三种骨干下，ACE-v2在八项任务上均优于两种全监督预训练，其中少数差异不显著。以ViT-B为例，相对ImageNet-1K全监督预训练，ChestX-ray14 AUC由77.55\%提高到81.67\%，锁骨Dice由88.25\%提高到91.65\%，关键点误差由51.28像素降至47.83像素。改进同时覆盖分类、分割与定位任务，并在三种Transformer骨干上一致。SwinV2-B随机初始化在SIIM上的Dice（84.33\%）高于所有预训练模型，与其他骨干的规律不符\needcheck{P3-05}{}。
+表\ref{tab:acev2-init}在三种骨干下比较ACE-v2的简化版本与随机初始化、ImageNet-1K及ChestX-ray14全监督预训练。三种骨干下，ACE-v2在八项任务上均优于两种全监督预训练，其中少数差异不显著。以ViT-B为例，相对ImageNet-1K全监督预训练，ChestX-ray14 AUC由77.55\%提高到81.67\%，锁骨Dice由88.25\%提高到91.65\%，关键点误差由51.28像素降至47.83像素。改进同时覆盖分类、分割与定位任务，并在三种Transformer骨干上一致。
 
 \begin{table}[htbp]
 \centering
@@ -423,7 +423,7 @@ ChestX-ray14 & -- & 91.35$\pm$0.93 & 70.67$\pm$0.18 & 88.44$\pm$0.17 & 94.43$\pm
 \oursrow ACE-v2$_{\text{SwinV1-B}}$ & \best{83.08$\pm$0.06} & \best{97.64$\pm$0.21} & \best{74.77$\pm$0.32} & \best{92.86$\pm$0.09} & \best{95.18$\pm$0.08} & \best{87.77$\pm$0.09} & \best{80.56$\pm$0.31} & \best{38.83$\pm$0.37} \\
 \midrule
 \multicolumn{9}{l}{\textit{SwinV2-B}} \\
-随机初始化 & 79.85$\pm$1.67 & 75.04$\pm$0.26 & 72.43$\pm$0.32 & 86.22$\pm$0.08 & 93.11$\pm$0.16 & 67.62$\pm$0.54 & 84.33$\pm$1.43 & 86.36$\pm$2.20 \\
+随机初始化 & 79.85$\pm$1.67 & 75.04$\pm$0.26 & 72.43$\pm$0.32 & 86.22$\pm$0.08 & 93.11$\pm$0.16 & 84.33$\pm$1.43 & 67.62$\pm$0.54 & 86.36$\pm$2.20 \\
 ImageNet-1K & \second{82.46$\pm$0.22} & \second{96.04$\pm$0.25} & \second{74.09$\pm$0.19} & \second{92.73$\pm$0.07} & \second{95.01$\pm$0.06} & \nsig\second{87.08$\pm$0.29} & \nsig\second{78.19$\pm$0.61} & \second{43.20$\pm$1.33} \\
 ChestX-ray14 & -- & 95.34$\pm$0.34 & 72.46$\pm$0.21 & 89.61$\pm$0.09 & 94.71$\pm$0.03 & 85.24$\pm$0.57 & 74.86$\pm$0.83 & 49.68$\pm$1.25 \\
 \oursrow ACE-v2$_{\text{SwinV2-B}}$ & \best{83.27$\pm$0.17} & \best{96.82$\pm$0.20} & \best{74.60$\pm$0.18} & \best{92.90$\pm$0.04} & \best{95.24$\pm$0.04} & \nsig\best{87.25$\pm$0.18} & \nsig\best{78.27$\pm$0.18} & \best{38.60$\pm$1.32} \\
@@ -431,7 +431,7 @@ ChestX-ray14 & -- & 95.34$\pm$0.34 & 72.46$\pm$0.21 & 89.61$\pm$0.09 & 94.71$\pm
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{分类为AUC（\%，RSNA为准确率），分割为Dice（\%），关键点为ChestLandmarks上的定位误差（像素，越低越好）。在ChestX-ray14上全监督预训练的模型不再评价ChestX-ray14分类，以“--”表示。加粗、下划线与浅蓝色底纹的含义同表\ref{tab:ace-wacv}，排序不计随机初始化\needcheck{P3-05}{}。}
+\tablenote{分类为AUC（\%，RSNA为准确率），分割为Dice（\%），关键点为ChestLandmarks上的定位误差（像素，越低越好）。在ChestX-ray14上全监督预训练的模型不再评价ChestX-ray14分类，以“--”表示。加粗、下划线与浅蓝色底纹的含义同表\ref{tab:ace-wacv}，排序不计随机初始化。}
 \end{table}
 
 \paragraph{与自监督方法的比较}
@@ -462,25 +462,17 @@ SimMIM & SwinV1-B & 83.01$\pm$0.07 & 96.95$\pm$0.25 & 73.59$\pm$0.36 & 92.58$\pm
 DropPos & ViT-B & 79.59$\pm$0.44 & 93.83$\pm$0.22 & 72.70$\pm$0.39 & 83.64$\pm$2.47 & 94.87$\pm$0.37 & 83.13$\pm$0.27 & 70.52$\pm$2.55 & 66.07$\pm$2.27 \\
 POPAR & SwinV1-B & 81.84$\pm$0.02 & 96.97$\pm$0.37 & 73.78$\pm$0.07 & 91.77$\pm$0.08 & 94.63$\pm$0.06 & 87.16$\pm$0.15 & 78.65$\pm$0.18 & 39.15$\pm$0.90 \\
 PEAC & SwinV1-B & 82.78$\pm$0.21 & 97.39$\pm$0.19 & 74.39$\pm$0.66 & 92.19$\pm$0.04 & 95.21$\pm$0.02 & \nsig 87.84$\pm$0.24 & 78.97$\pm$0.26 & 39.18$\pm$0.33 \\
-ACE\needcheck{P3-08}{} & SwinV1-B & 82.83$\pm$0.08 & \nsig\best{97.87$\pm$0.29} & 74.31$\pm$0.16 & 91.91$\pm$0.07 & \nsig\second{95.35$\pm$0.06} & 87.22$\pm$0.31 & 79.59$\pm$0.67 & 40.31$\pm$0.79 \\
+ACE & SwinV1-B & 82.83$\pm$0.08 & \nsig\best{97.87$\pm$0.29} & 74.31$\pm$0.16 & 91.91$\pm$0.07 & \nsig\second{95.35$\pm$0.06} & 87.22$\pm$0.31 & 79.59$\pm$0.67 & 40.31$\pm$0.79 \\
 \midrule
 \multicolumn{10}{l}{\textit{本章方法}} \\
 \oursrow ACE-v2$_{\text{ViT-B}}$ & ViT-B & 81.67$\pm$0.11 & 97.14$\pm$0.36 & 74.24$\pm$0.44 & 91.65$\pm$0.04 & 94.85$\pm$0.08 & 85.88$\pm$0.23 & 75.32$\pm$0.33 & 47.83$\pm$2.41 \\
-\oursrow ACE-v2$_{\text{SwinV1-B}}$ & SwinV1-B & \second{83.08$\pm$0.06} & 
-sig\second{97.64$\pm$0.21} & 
-sig\second{74.77$\pm$0.32} & \second{92.86$\pm$0.09} & 95.18$\pm$0.08 & 
-sig\second{87.97$\pm$0.09} & \second{80.56$\pm$0.31} & 
-sig\second{38.49$\pm$0.36} \\
-\oursrow ACE-v2 & SwinV2-B & \best{83.52$\pm$0.06} & 97.12$\pm$0.09 & 
-sig\best{74.89$\pm$0.10} & \best{93.33$\pm$0.07} & 
-sig\best{95.35$\pm$0.03} & 
-sig\best{88.09$\pm$0.21} & \best{81.38$\pm$0.20} & 
-sig\best{37.75$\pm$0.73} \\
+\oursrow ACE-v2$_{\text{SwinV1-B}}$ & SwinV1-B & \second{83.08$\pm$0.06} & \nsig\second{97.64$\pm$0.21} & \nsig\second{74.77$\pm$0.32} & \second{92.86$\pm$0.09} & 95.18$\pm$0.08 & \nsig\second{87.77$\pm$0.09} & \second{80.56$\pm$0.31} & \nsig\second{38.83$\pm$0.37} \\
+\oursrow ACE-v2 & SwinV2-B & \best{83.52$\pm$0.06} & 97.12$\pm$0.09 & \nsig\best{74.89$\pm$0.10} & \best{93.33$\pm$0.07} & \nsig\best{95.35$\pm$0.03} & \nsig\best{88.09$\pm$0.21} & \best{81.38$\pm$0.20} & \nsig\best{37.75$\pm$0.73} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{指标与标记同表\ref{tab:acev2-init}。除ACE-v2主模型在ChestX-ray1M上预训练外，其余方法均在ChestX-ray14上预训练。ACE-v2$_{\text{SwinV1-B}}$在COVID-QU-Ex和关键点误差上的数值与表\ref{tab:acev2-init}不一致（87.97对87.77，38.49对38.83）\needcheck{P3-04}{}。}
+\tablenote{指标与标记同表\ref{tab:acev2-init}。除ACE-v2主模型在ChestX-ray1M上预训练外，其余方法均在ChestX-ray14上预训练。}
 \end{table}
 
 \paragraph{与大规模胸片基础模型的比较}
@@ -582,7 +574,7 @@ Adam-v2 & 35.53 & 22.08 & 12.43 & 6.27 & 1.84 \\
 POPAR & 37.46 & 25.24 & 17.37 & 10.32 & 6.43 \\
 DINO & 35.19 & 19.79 & 10.76 & 5.27 & 2.62 \\
 BYOL & 36.36 & 20.77 & 10.50 & 5.02 & 2.11 \\
-RAD-DINO & 41.84\needcheck{P3-06}{} & 29.43 & 19.35 & 12.34 & 6.86 \\
+RAD-DINO & 40.92 & 29.43 & 19.35 & 12.34 & 6.86 \\
 Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 \oursrow ACE-v2$_{\text{SwinV1-B}}$ & \second{47.65} & \second{33.71} & \second{22.67} & \second{13.80} & \second{7.89} \\
 \oursrow ACE-v2 & \best{53.78} & \best{38.39} & \best{27.05} & \best{18.35} & \best{10.26} \\
@@ -603,12 +595,12 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{ll|cccccccc|c}
 \toprule
-指标 & 方法 & 肺不张 & 心影增大 & 积液 & 浸润 & 肿块 & 结节 & 肺炎 & 气胸 & 平均 \\
+指标 & 方法 & Atelectasis & Cardiomegaly & Effusion & Infiltration & Mass & Nodule & Pneumonia & Pneumothorax & 平均 \\
 \midrule
 \multirow{7}{*}{PG}
  & POPAR & 22.78 & 67.12 & 28.76 & 30.89 & 17.65 & 5.06 & 28.33 & 13.27 & 26.73 \\
  & DINO & 15.00 & 36.99 & 18.30 & 31.71 & 28.24 & 7.59 & 28.33 & 8.16 & 21.79 \\
- & BYOL & 16.67 & 42.47 & 20.26 & 36.59 & 15.29 & 2.53 & \second{40.00} & 5.18 & 22.36 \\
+ & BYOL & 16.67 & 42.47 & 20.26 & 36.59 & 15.29 & 2.53 & \second{40.00} & 5.18 & 22.37 \\
  & RAD-DINO & 28.33 & 76.03 & \second{45.10} & 15.45 & \second{60.00} & \second{29.11} & 13.33 & \best{38.78} & 38.27 \\
  & Adam-v2 & 3.33 & 67.81 & 9.15 & 27.64 & 8.24 & 0.00 & 20.83 & 0.00 & 17.13 \\
 \oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{53.33} & \best{92.47} & 34.64 & \second{53.66} & 38.82 & 11.39 & 30.83 & 22.45 & \second{42.20} \\
@@ -646,7 +638,7 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{ll|cccccccc|c}
 \toprule
-指标 & 方法 & 肺不张 & 心影增大 & 积液 & 浸润 & 肿块 & 结节 & 肺炎 & 气胸 & 平均 \\
+指标 & 方法 & Atelectasis & Cardiomegaly & Effusion & Infiltration & Mass & Nodule & Pneumonia & Pneumothorax & 平均 \\
 \midrule
 \multirow{7}{*}{\makecell{精确率\\($T=0.1$)}}
  & POPAR & 32.75 & 84.09 & 45.75 & 54.92 & 23.38 & 4.41 & 55.06 & 28.57 & 41.12 \\
@@ -662,7 +654,7 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
  & DINO & 2.84 & 21.99 & 7.84 & 22.95 & 8.54 & 1.28 & 20.00 & 6.38 & 11.48 \\
  & BYOL & 2.23 & 32.12 & 4.58 & 22.76 & 9.64 & 0.00 & 13.68 & 4.26 & 11.16 \\
  & RAD-DINO & 11.73 & 26.87 & \second{31.37} & 4.88 & \second{50.00} & \second{8.86} & 6.45 & \best{22.68} & 20.36 \\
- & Adam-v2 & 1.11 & \second{55.56} & 5.33 & 17.21 & 17.21 & 0.00 & 16.67 & 1.02 & 12.43 \\
+ & Adam-v2 & 1.11 & \second{55.56} & 5.33 & 17.21 & 2.54 & 0.00 & 16.67 & 1.02 & 12.43 \\
 \oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{32.58} & 44.96 & 20.26 & \best{34.96} & 24.00 & 0.00 & \second{27.40} & \second{17.78} & \second{25.24} \\
 \oursrow & ACE-v2 & \best{44.38} & 4.51 & \best{31.37} & \second{26.83} & \best{52.56} & \best{28.21} & \best{34.95} & 4.30 & \best{28.39} \\
 \midrule
@@ -687,7 +679,7 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{最优结果加粗，次优结果加下划线。部分“平均”一列不等于所列8类的简单均值\needcheck{P3-06}{}。}
+\tablenote{最优结果加粗，次优结果加下划线。}
 \end{table}
 
 \begin{figure}[htbp]
@@ -721,12 +713,12 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 组合分解 & -- & 82.33$\pm$0.11 & 79.68$\pm$0.20 & 0.2500 & \best{90.76} & \best{94.42} & \best{76.41$\pm$35.27} & 116.13 & \second{29.27} \\
 \midrule
 全部 & 直接相加 & \second{82.96$\pm$0.24} & \second{79.81$\pm$0.16} & \second{0.3644} & 82.49 & 90.15 & 86.22$\pm$47.91 & 140.78 & 113.49 \\
-\oursrow 全部 & 循环训练 & \best{83.03$\pm$0.06} & \best{80.56$\pm$0.31} & 0.3512 & \second{87.87} & \second{91.31} & \second{79.89$\pm$39.84} & 140.78 & 51.91 \\
+\oursrow 全部 & 循环训练 & \best{83.08$\pm$0.06} & \best{80.56$\pm$0.31} & 0.3512 & \second{87.87} & \second{91.31} & \second{79.89$\pm$39.84} & 140.78 & 51.91 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{AUC、Dice、$\Delta_{\cos}$与组合性相似度的单位为\%。参数量为可训练参数，耗时为预训练的实际用时。最优结果加粗，次优结果加下划线。循环训练变体与表\ref{tab:acev2-init}中ACE-v2$_{\text{SwinV1-B}}$的关系待确认\needcheck{P3-04}{}。}
+\tablenote{AUC、Dice、$\Delta_{\cos}$与组合性相似度的单位为\%。参数量为可训练参数，耗时为预训练的实际用时。最优结果加粗，次优结果加下划线。}
 \end{table}
 
 在下游迁移上，各视角的收益互补：独特性视角更有利于分类（ChestX-ray14 AUC 82.63\%），组合分解视角更有利于分割（SIIM Dice 79.68\%）。直接相加在两项任务上均列第二，循环训练取得最优，SIIM Dice比直接相加高0.75个百分点。在属性上，单独的一致性视角使匹配矩阵相关系数最高（0.4809），组合分解视角的独特性间隔与组合性相似度最高（90.76\%和94.42\%），对应误差也最低（76.41像素）；组合分解目标同时促进了不同结构的可区分性。循环训练的四项属性指标分别为0.3512、87.87\%、91.31\%和79.89像素，保留了较强的独特性与组合性，但没有在每项属性上达到单视角的最好水平，多视角整合在各属性之间存在折中。计算开销方面，两种整合方式都包含三个视角的全部任务头，可训练参数同为140.78M；循环训练每轮只激活一个视角，预训练耗时为51.91小时，约为直接相加（113.49小时）的45.7\%。
@@ -780,16 +772,10 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 \needinfo{内容}{以下内容在正文中以橙色和编号标出，请核对：
 P3-01 高斯目标矩阵：原稿式中“$|\Delta x|$ and $|\Delta y|>\frac{k-1}{2}$时为0”与有限方形核的含义不符，本章按“任一方向越界即为0”改写，请核对代码；原稿图（图\ref{fig:ace-ladder}）的例子中C1第13块对应C2的\#1、\#2、\#6，且T(12,5)=0.37，但按$3\times3$核计算应覆盖\#1、\#2、\#6、\#7四块，且\#6与\#1竖直相邻、目标值应为0.61，图需核对；$\alpha,\beta,\gamma$作为标量乘在交叉熵前无法平衡正负配对，请确认是否为正负配对的加权系数，以及损失是否为加权二元交叉熵。
 P3-02 ViT-B在$448\times448$输入下（块大小16）输出$28\times28$个块，与$n=14$不一致，请说明ViT-B如何得到$14\times14$的块嵌入（如对$2\times2$相邻块池化）。另请确认SwinV2-B取$n=16$时大视图为$32\times32$个网格块，即整幅影像。
-P3-03 数据计数：SIIM-ACR原稿写12089张，但气胸3576张与非气胸9420张之和为12996；COVID-QU-Ex原稿写4369张，但正常1456张与COVID阳性2931张之和为4387，且该数据集的官方完整版本规模更大，请提供实际使用的子集与划分。
-P3-04 同一ACE-v2$_{\text{SwinV1-B}}$在表\ref{tab:acev2-init}与表\ref{tab:acev2-ssl}中COVID-QU-Ex为87.77／87.97、关键点误差为38.83／38.49；消融表中循环训练变体的ChestX-ray14 AUC为83.03，主表为83.08，SIIM两处均为80.56。请确认是否为同一检查点及最终取值。
-P3-05 SwinV2-B随机初始化的COVID-QU-Ex（67.62）明显低于其他骨干的随机初始化，SIIM（84.33）又高于全部预训练模型，疑似两列错位；当前加粗与下划线未将随机初始化计入排序，请核对。
-P3-06 RAD-DINO在$T=0.1$的召回率：阈值表为41.84，逐疾病表平均为40.92；41.84恰为逐疾病表中RAD-DINO气胸的召回率，疑似抄录错误。逐疾病表的部分“平均”也不等于8类的简单均值，请确认汇总方式。
 P3-07 独特性视角中裁剪比例$r$的周期函数形式与取值范围、4个同心裁剪的尺寸、温度$\tau_s,\tau_t$的取值，以及是否像DINO一样对教师输出做中心化以防止坍塌。
-P3-08 表\ref{tab:acev2-ssl}中ACE的数值与会议版表\ref{tab:ace-wacv}相同，COVID-QU-Ex与关键点两列为新增评价，请确认是否沿用同一预训练权重。
 P3-09 Adam为ResNet-50骨干，与SwinV1-B的ACE跨骨干比较，表中保留但正文已说明；请确认Adam是否同样在ChestX-ray14上预训练。
 P3-10 少样本实验中SIIM为气胸分类（原稿图标题为pneumothorax classification），而其余实验中SIIM为分割任务，请确认任务类型与指标。
 P3-11 无高斯平滑的变体是否将目标改为“精确对应为1、其余为0”的硬目标，正文按此理解写入。
-P3-12 ChestX-ray1M的去重方式，以及是否与各下游测试集存在重叠（如ChestX-ray14、Shenzhen、JSRT、RSNA的训练部分进入了预训练集，需确认测试集未进入）。
 P3-13 ACE-v2的EMA动量设置是否与ACE相同（余弦由0.996增至1）；会议版ACE原稿实现细节写作4张V100显卡，与ACE-v2的硬件不同，正文未单独说明。
 P3-14 ChestLandmarks的标注者与标注流程；关键点检测任务的训练／验证／测试划分。
 P3-15 少样本实验中ACE-v2为主模型（SwinV2-B，ChestX-ray1M），而POPAR与DINO为SwinV1-B、ChestX-ray14预训练，Adam-v2为ConvNeXt，比较条件不同，请确认所用版本并决定是否在正文说明。

@@ -34,7 +34,30 @@ HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（�
 \subsection{多源标签统一}\label{sec:harmoe-label}
 四个预训练数据集的标注方式互不兼容：MIMIC-CXR提供自由文本报告；CheXpert采用含不确定标签的14类体系；ChestX-ray14提供由自然语言处理从报告中抽取的14类二值标签；PadChest基于层级编码体系标注了174种影像所见。四者的规模分别约为37.7万、22.4万、11.2万和16.1万幅，合计约87.3万幅。各数据集的测试划分均不参与预训练：MIMIC-CXR使用官方训练集（368,960幅），CheXpert使用训练集（223,414幅），ChestX-ray14使用官方训练与验证划分（86,524幅），CheXpert与ChestX-ray14的官方测试集（668幅与25,596幅）留作域内评价；PadChest没有官方划分，且不用于下游评价，全部约16.1万幅用于预训练。实际用于预训练的影像约84.0万幅。标签统一分三步进行。
 
-第一步，对提供自由文本报告的MIMIC-CXR，使用大语言模型Qwen3\cite{yang2025qwen3}从报告中抽取各疾病的二值标签。系统提示要求模型仅在报告明确描述某一所见存在时输出1，在该所见被否定、描述为不存在或不确定时输出0，并按固定键名以JSON格式返回。解码采用贪心策略，程序从输出中解析第一个JSON子串，并将各项转换为$\{0,1\}$。
+第一步，对提供自由文本报告的MIMIC-CXR，使用大语言模型Qwen3\cite{yang2025qwen3}从报告中抽取各疾病的二值标签。系统提示要求模型仅在报告明确描述某一所见存在时输出1，在该所见被否定、描述为不存在或不确定时输出0，并按固定键名以JSON格式返回。用户消息依次拼接三部分内容：逐行列出的待标注所见名称、各键取值均为0的JSON模板（作为输出格式示例），以及原始报告文本。图\ref{fig:harmoe-prompt}给出了提示的结构与一个示例：报告“No acute cardiopulmonary process. Small bilateral pleural effusions.”中只有胸腔积液被肯定描述，因此只有该键输出1，其余所见均为0。对话按分词器自带的对话模板序列化，解码采用贪心策略，程序从输出中解析第一个JSON子串，并将各项转换为$\{0,1\}$。
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.92\linewidth}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}
+\toprule
+\textbf{[系统提示]}\\
+\texttt{You are a radiology label extraction assistant. Read the chest X-ray report and assign binary labels for the requested findings. Use 1 only when the finding is positively present in the report. If the report says the finding is absent, negated, or uncertain, use 0. Return only valid JSON with exactly the requested keys.}\\
+\midrule
+\textbf{[用户消息]}\\
+\texttt{Findings to label: atelectasis, cardiomegaly, \dots, hernia}\\
+\texttt{Return JSON exactly in this format: \{"atelectasis": 0, "cardiomegaly": 0, \dots, "hernia": 0\}}\\
+\texttt{Report: No acute cardiopulmonary process. Small bilateral pleural effusions.}\\
+\midrule
+\textbf{[模型输出（示例）]}\\
+\texttt{\{"atelectasis": 0, "cardiomegaly": 0, "pleural effusion": 1, \dots, "hernia": 0\}}\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\bicaption{从MIMIC-CXR报告中抽取疾病标签的提示结构与示例}{Prompt structure and an example for extracting disease labels from MIMIC-CXR reports}
+\label{fig:harmoe-prompt}
+\end{figure}
 
 第二步，构建全局疾病词表。记第$k$个数据集的标注类别集合为$\mathcal C_k$，$k=1,\dots,K$，此处$K=4$。将各集合中的类别名统一为小写并去除首尾空白后按数据集顺序合并，某一类别仅在尚未出现时追加，得到统一疾病词表$\mathcal C=\bigcup_{k=1}^{K}\mathcal C_k$，共$|\mathcal C|=229$类。
 
@@ -116,7 +139,31 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
  \mathcal L=\mathcal L_{\mathrm{bce}}+\lambda_{\mathrm{orth}}\,\mathcal L_{\mathrm{orth}}+\lambda_{\mathrm{reg}}\,\mathcal L_{\mathrm{reg}},
  \label{eq:harmoe-total}
 \end{equation}
-$\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度。训练时，每一步先按各数据集剩余批次数的比例抽取一个数据集，再从中抽取一个小批量，因此同一批次的样本来自同一来源，专家的选择在批次层面确定。共享部分从预热检查点初始化，专家参数初始化为接近零的值。
+$\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度。训练时，每一步先按各数据集剩余批次数的比例抽取一个数据集，再从中抽取一个小批量，因此同一批次的样本来自同一来源，专家的选择在批次层面确定。共享部分从预热检查点初始化，专家参数初始化为接近零的值。算法\ref{alg:harmoe}给出HarMoE的训练流程。
+
+\begin{algorithm}[htbp]
+\caption{HarMoE的训练流程}\label{alg:harmoe}
+\SetKwInput{KwIn}{输入}\SetKwInput{KwOut}{输出}\SetKwFor{ForEach}{对}{执行}{结束}\SetKwFor{While}{当}{时执行}{结束}
+\KwIn{预训练数据集$\{\mathcal D_k\}_{k=1}^{K}$；视觉编码器$f_{\mathrm{img}}$；冻结的文本编码器$f_{\mathrm{txt}}$；共享解码器参数$\Phi$；各数据集的低秩专家$\{\mathbf A_m^{(k)},\mathbf B_m^{(k)}\}$；残差强度$\alpha$；损失权重$\lambda_{\mathrm{orth}}$、$\lambda_{\mathrm{reg}}$}
+\KwOut{训练后的共享参数$\Phi$与各数据集专家}
+按第\ref{sec:harmoe-label}节构建统一疾病词表$\mathcal C=\bigcup_{k=1}^{K}\mathcal C_k$\;
+由预热检查点初始化$\Phi$，将全部专家参数初始化为接近零的值\;
+对每个疾病$c\in\mathcal C$构造提示“There is $c$.”，计算文本嵌入$\mathbf F_t=f_{\mathrm{txt}}(\cdot)$\;
+\ForEach{每一轮训练}{
+  \While{仍有未使用的小批量}{
+    按各数据集剩余批次数的比例抽取数据集$\mathcal D_k$，从中抽取小批量$(\mathbf x,\mathbf y)$\;
+    计算视觉token $\mathbf F_v=f_{\mathrm{img}}(\mathbf x)$\;
+    共享路径按式\eqref{eq:harmoe-shared}逐层计算，得到$\mathbf g_s$\;
+    选中第$k$个专家，专家路径按式\eqref{eq:harmoe-lora}至式\eqref{eq:harmoe-expert-out}逐层计算，得到$\mathbf g_d$\;
+    按式\eqref{eq:harmoe-additive}得到$\mathbf g_f=\mathbf g_s+\mathbf g_d$，由线性预测器得到各疾病的logit\;
+    将$\mathbf y$映射到全局词表，未标注位置置为$-1$，按式\eqref{eq:harmoe-omega}得到已知标签集合\;
+    按式\eqref{eq:harmoe-bce}、式\eqref{eq:harmoe-orth}和式\eqref{eq:harmoe-reg}计算三项损失，按式\eqref{eq:harmoe-total}求和\;
+    反向传播，更新$f_{\mathrm{img}}$、$\Phi$、第$k$个专家与线性预测器的参数\;
+  }
+}
+\tcp{推理}
+关闭专家路径，只将$\mathbf g_s$输入线性预测器，得到各疾病的得分\;
+\end{algorithm}
 
 \FloatBarrier
 \section{实验结果与分析}\label{sec:harmoe-exp}

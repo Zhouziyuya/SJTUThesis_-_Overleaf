@@ -567,6 +567,20 @@ EVA-X & \second{83.21$\pm$0.14} & 91.91$\pm$0.07 & \second{80.01$\pm$0.14} \\
 \label{fig:acev2-landmark-detect}
 \end{figure}
 
+\paragraph{向眼底影像的推广}
+组合分解所依赖的前提是成像协议使解剖结构在不同个体间具有相对稳定的空间布局，这一前提并不限于胸片。眼底照相同样按标准化流程采集，视盘、黄斑与主要血管弓的相对位置在不同个体间大致稳定。为检验ACE能否推广到其他模态，在眼底影像上以相同的方法和SwinV1-B骨干重新预训练ACE。数据来自EyePACS\cite{cuadros2009eyepacs}：该数据集包含53,576张无标注影像和35,126张带糖尿病视网膜病变（diabetic retinopathy，DR）分级标注的影像，分级从0（无DR）到4（增殖期DR）共五级。将带标注影像按8:1:1随机划分为训练、验证和测试集，预训练使用无标注影像与带标注影像的训练、验证部分，不使用其标签，也不使用测试集。
+
+下游评价包括两项任务。第一项是DR五分级分类，对预训练编码器进行全量微调，以各级别的AUC及其平均值评价，对比方法为DINO\cite{caron2021emerging}、大规模医学影像自监督模型LVM-Med\cite{mh2024lvm}以及随机初始化。如图\ref{fig:ace-fundus}(a)所示，ACE的平均AUC最高，在多数级别上优于三种对比方法，在重度DR上与DINO相当；与LVM-Med和随机初始化相比，ACE在轻度与中度DR上的优势最为明显。轻、中度病变表现为微动脉瘤、点状出血等细小病灶，需要模型在保持整体结构的同时保留局部细节，这与组合分解学习跨尺度部分—整体关系的设计相符。
+
+第二项是无监督解剖对应。FIRE\cite{hernandez2017fire}包含来自39名患者的134对眼底影像，每对影像标注了若干对应的关键点。与第\ref{sec:ace-emergent}节胸片上的跨患者对应相同，直接使用预训练编码器的块嵌入，不做任何微调：在查询影像中取关键点所在块的嵌入，在另一幅影像中检索嵌入最相似的块作为预测位置。图\ref{fig:ace-fundus}(b)显示，即使两幅影像之间存在明显的位置偏移与亮度差异，预测点仍落在对应关键点附近，说明ACE学到的块嵌入在眼底影像上同样刻画了可跨影像对应的解剖结构。这一实验只给出了定性结果，在眼底影像上的定量对应误差有待进一步评价；ACE-v2尚未在眼底影像上验证。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.4\textheight,keepaspectratio,pagebox=mediabox,trim={19bp 92bp 52bp 118bp},clip]{thesis/ace_fundus.pdf}
+\bicaption{ACE在眼底影像上的推广。(a)EyePACS糖尿病视网膜病变分级的AUC；(b)FIRE上的无监督关键点对应，圆点为标注的对应关键点，红色叉号为预测位置}{Generalization of ACE to fundus images. (a) AUC of diabetic retinopathy grading on EyePACS; (b) unsupervised landmark correspondence on FIRE, where dots are annotated corresponding landmarks and red crosses are predictions}
+\label{fig:ace-fundus}
+\end{figure}
+
 \FloatBarrier
 \subsection{弱监督病灶定位}\label{sec:ace-weak}
 \paragraph{评价协议}

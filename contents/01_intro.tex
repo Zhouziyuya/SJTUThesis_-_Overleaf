@@ -2,7 +2,7 @@
 % 润色版：合并小节、精简论述；数值与引用未改动。
 \chapter{绪论}\label{chap:intro}
 \section{研究背景和意义}
-医学影像为观察人体内部组织结构与病理变化提供了重要依据。在胸部X射线影像中，肺野、心脏、膈肌与骨性结构共同构成诊断所依赖的解剖背景，病灶则通过局部密度、形态、边界或整体结构的变化表现出来。疾病分类、器官分割、关键点检测与病灶定位虽然输出形式不同，却都依赖能够兼顾整体上下文与局部细节的视觉表征。若为每个任务从头训练模型，编码器需要反复学习边缘、组织外观和空间关系等共同信息；可迁移表征学习则试图把这些共同知识的获取提前到预训练阶段，再由下游监督决定如何读取。
+医学影像为观察人体内部组织结构与病理变化提供了重要依据。在胸部X射线影像中，肺野、心脏、膈肌与骨性结构共同构成诊断所依赖的解剖背景，病灶则通过局部密度、形态、边界或整体结构的变化表现出来。疾病分类、器官分割、关键点检测与病灶定位虽然输出形式不同，却都依赖能够兼顾整体上下文与局部细节的视觉表征。近年来，深度学习已在医学影像的分类、检测、分割与配准等任务中得到广泛应用\cite{shi2020medimg,shi2025medseg}，但其性能在很大程度上依赖大量高质量标注。若为每个任务从头训练模型，编码器需要反复学习边缘、组织外观和空间关系等共同信息；可迁移表征学习则试图把这些共同知识的获取提前到预训练阶段，再由下游监督决定如何读取。
 
 大规模胸片数据集为数据驱动的影像分析提供了基础。ChestX-ray14和CheXpert提供疾病标签，MIMIC-CXR同时包含影像与放射学报告，PadChest则具有更丰富的临床概念覆盖\cite{wang2017chestx,irvin2019chexpert,johnson2019mimic,bustos2020padchest}。然而，标注成本具有明显的层级差异：图像级疾病标签不能直接替代器官轮廓、病灶位置或跨患者解剖对应标注，不同来源的标签定义也未必一致。自监督学习利用输入本身构造监督信号，为缺少精细标注时的表征学习提供了路径。与自然图像相比，标准化胸片具有较稳定的器官布局，使局部位置、邻域和整体关系可以成为自动构造监督的依据；同时，二维投影中的组织叠加、患者体型、投照条件和病理变化又使同一解剖概念不对应固定的像素模板。因此，解剖表征学习既要保留结构的可比性，又要允许个体差异进入表征。
 
@@ -49,7 +49,7 @@
 
 \subsection{胸片视觉语言预训练与多源异质监督}\label{sec:intro-multisource}
 % 本节为第四章（HarMoE）相关工作的完整版本，第四章引言只作简要引用。
-视觉语言预训练以放射学报告为影像提供疾病语义，使模型能够在不使用目标数据标注的情况下完成零样本识别。ConVIRT以对比学习对齐胸片与报告的全局表征\cite{zhang2022contrastive}，GLoRIA进一步建立图像局部区域与报告词语之间的对应\cite{huang2021gloria}；BioViL利用面向生物医学领域的语言模型改进文本侧表征\cite{boecking2022making}，BioViL-T引入同一患者前后两次检查之间的时间结构\cite{bannur2023learning}；CheXzero在MIMIC-CXR上以CLIP方式训练图文模型\cite{tiu2022expert,radford2021learning}，BioMedCLIP则使用约1500万对生物医学文献图文数据\cite{zhang2023biomedclip}，M3AE以多模态掩码自编码联合学习影像与文本\cite{chen2022multi}。在自然图像领域，CLIP与ALIGN表明大规模图文数据能够带来稳健的零样本迁移\cite{radford2021learning,jia2021scaling}，对比图文学习的性能也随数据规模呈幂律增长\cite{cherti2023reproducible}，数据的规模与多样性因而是决定表征质量的重要因素。
+视觉语言预训练利用成对的图像与文本学习跨模态对齐，已成为多模态学习的重要方向\cite{zhang2022vlpsurvey,yin2023vlpsurvey}。在胸片领域，视觉语言预训练以放射学报告为影像提供疾病语义，使模型能够在不使用目标数据标注的情况下完成零样本识别。ConVIRT以对比学习对齐胸片与报告的全局表征\cite{zhang2022contrastive}，GLoRIA进一步建立图像局部区域与报告词语之间的对应\cite{huang2021gloria}；BioViL利用面向生物医学领域的语言模型改进文本侧表征\cite{boecking2022making}，BioViL-T引入同一患者前后两次检查之间的时间结构\cite{bannur2023learning}；CheXzero在MIMIC-CXR上以CLIP方式训练图文模型\cite{tiu2022expert,radford2021learning}，BioMedCLIP则使用约1500万对生物医学文献图文数据\cite{zhang2023biomedclip}，M3AE以多模态掩码自编码联合学习影像与文本\cite{chen2022multi}。在自然图像领域，CLIP与ALIGN表明大规模图文数据能够带来稳健的零样本迁移\cite{radford2021learning,jia2021scaling}，对比图文学习的性能也随数据规模呈幂律增长\cite{cherti2023reproducible}，数据的规模与多样性因而是决定表征质量的重要因素。
 
 另一类工作在报告之外引入结构化的医学知识。KAD利用医学知识图谱和报告中抽取的实体增强文本表征\cite{zhang2023knowledge}，MedKLIP以三元组形式抽取报告中的实体及其状态\cite{wu2023medklip}，MAVL将疾病描述分解为多个视觉属性\cite{phan2024decomposing}，DeViDe融合多方面的医学知识描述\cite{luo2024devide}，KEPIL借助本体知识提高模型对提示措辞变化的鲁棒性\cite{luo2026kepil}。CARZero与RadZero则以“There is \{疾病\}”一类的疾病级提示代替自由文本，通过提示与图像块之间的交叉注意力或相似度计算疾病得分，既获得更干净的监督，又保留了空间定位能力\cite{lai2024carzero,park2025radzero}。围绕空间解释，DWARF与混合解释引导学习利用专家标注或自监督信号修正诊断注意力\cite{luo2024dwarf,shu2025hybrid}，XBench系统评测了胸片视觉语言模型的解释质量\cite{luo2025xbench}。上述方法在文本粒度、知识形式和定位能力上不断改进，但预训练数据几乎都依赖成对的影像与报告，主要来自MIMIC-CXR（约37.7万幅影像，覆盖约43种病症）\cite{johnson2019mimic}。ChestX-ray14（约11.2万幅）、CheXpert（约22.4万幅）和PadChest（约16.1万幅）等大规模数据集则长期以结构化疾病标签的形式被使用\cite{wang2017chestx,irvin2019chexpert,bustos2020padchest}：ChestX-ray14未公开报告文本，PadChest的报告为西班牙语，CheXpert的英文报告直到2024年才随CheXpert Plus发布\cite{chambon2024chexpert}。这些数据因而难以直接纳入以英文图文对为基础的对比学习流程。
 

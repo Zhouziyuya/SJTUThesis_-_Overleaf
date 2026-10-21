@@ -86,7 +86,10 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的�
 \begin{gather}
  \mathcal L_{\mathrm{comp}}=\mathrm{CE}_{\alpha_{\mathrm{c}}}\bigl(M_{\mathrm{comp}},T_{\mathrm{comp}}\bigr),
  \label{eq:ace-lcomp}\\
- \mathrm{CE}_{\alpha}(M,T)=-\frac{1}{|M|}\sum_{i,j}w_{\alpha}^{(i,j)}\Bigl[T^{(i,j)}\log M^{(i,j)}+\bigl(1-T^{(i,j)}\bigr)\log\bigl(1-M^{(i,j)}\bigr)\Bigr],\quad w_{\alpha}^{(i,j)}=\alpha T^{(i,j)}+(1-\alpha)\bigl(1-T^{(i,j)}\bigr),
+ \begin{aligned}
+ \mathrm{CE}_{\alpha}(M,T)&=-\frac{1}{|M|}\sum_{i,j}w_{\alpha}^{(i,j)}\Bigl[T^{(i,j)}\log M^{(i,j)}+\bigl(1-T^{(i,j)}\bigr)\log\bigl(1-M^{(i,j)}\bigr)\Bigr],\\
+ w_{\alpha}^{(i,j)}&=\alpha T^{(i,j)}+(1-\alpha)\bigl(1-T^{(i,j)}\bigr),
+ \end{aligned}
  \label{eq:ace-ce}
 \end{gather}
 其中$|M|$为矩阵元素个数，权重$w_{\alpha}$按目标值在$\alpha$与$1-\alpha$之间插值，用于平衡数量悬殊的正负配对；组合取$\alpha_{\mathrm{c}}=0.9$。与只拉近正样本对的局部一致性相比，匹配矩阵同时包含对应位置与非对应位置：sigmoid按元素输出匹配程度，不要求每行之和为1，因而可以表达精确对应与相邻位置之间不同程度的关联，并推远远处的位置。

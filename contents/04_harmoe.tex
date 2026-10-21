@@ -1,7 +1,6 @@
 % !TEX root = ../main.tex
 % 修订稿：按“问题—方法—实验—讨论”重组；原“相关工作”一节已并入绪论第1.2.3节（\ref{sec:intro-multisource}）。
 % 数值取自HarMoE投稿稿（zzy_papers/HarMoE_arXiv_ACMMM/main.tex与supplementary.tex）；消融数值读自原稿图中的数据标签。
-% 标记：\needcheck{P4-xx}{...}为内容待确认（橙色），清单见本章末尾。
 \chapter{基于共享与来源特异知识分离的多源胸片表征学习}\label{chap:harmoe}
 \section{引言}\label{sec:harmoe-intro}
 第\ref{chap:peac}章和第\ref{chap:ace}章的预训练信号都来自影像自身，所学表征刻画解剖结构的规律，疾病识别仍依赖下游任务的标注。胸片领域已经积累了大量带疾病标注的数据集，它们来自不同医院，标注方式也各不相同。视觉语言预训练借助放射学报告引入疾病语义，ConVIRT、GLoRIA、KAD、MedKLIP、CARZero和RadZero等方法已能在不使用目标数据标注的条件下完成零样本识别\cite{zhang2022contrastive,huang2021gloria,zhang2023knowledge,wu2023medklip,lai2024carzero,park2025radzero}。这些方法依赖成对的影像与报告，预训练数据主要来自MIMIC-CXR一个来源（约37.7万幅影像，覆盖43种病症）\cite{johnson2019mimic}。ChestX-ray14、CheXpert和PadChest主要以结构化的疾病标签形式使用\cite{wang2017chestx,irvin2019chexpert,bustos2020padchest}，难以直接进入以英文图文对为基础的对比学习流程；若能与MIMIC-CXR一起使用，预训练影像可由约36.9万幅增加到约84.0万幅，覆盖的病症由43种扩展到229种。
@@ -487,8 +486,3 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 
 本章的评价局限于零样本协议和判别、定位两类指标。下一章将不同的基础模型置于统一的适配协议下，从判别、公平性、鲁棒性、定位、校准和标注累积适应性等方面系统评估其可靠性。
 
-本章研究为与合作者共同完成的工作，本人为共同第一作者（署名第二），参与了方法设计、代码实现、数据处理、实验实施、结果分析及论文写作\needcheck{P4-15}{}。
-
-% ==================== 待确认清单（定稿前删除） ====================
-\needinfo{内容}{以下内容在正文中以橙色和编号标出，请核对：
-P4-15 本章成果的署名与贡献说明是否保留、放在何处，请按学校对合作成果的要求确认措辞。}

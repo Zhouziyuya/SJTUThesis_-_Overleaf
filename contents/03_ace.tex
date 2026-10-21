@@ -152,8 +152,36 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的�
 ACE以全局一致性约束两个视图重叠区域的整体语义：对学生和教师在重叠区域内的块嵌入分别做平均池化，按上式的形式以温度softmax得到分布$P_s$与$P_t$，全局一致性损失为$\mathcal L_{\mathrm{G}}=\mathrm{CE}(P_t,P_s)=-\sum_i P_t^{(i)}\log P_s^{(i)}$。ACE的总体目标为
 \begin{equation}
  \mathcal L_{\mathrm{ACE}}=\lambda_1\mathcal L_{\mathrm{G}}+\lambda_2\mathcal L_{\mathrm{comp}}+\lambda_3\mathcal L_{\mathrm{decomp}},
+ \label{eq:ace-total}
 \end{equation}
-其中$\lambda_1=0.1$，$\lambda_2=\lambda_3=1$。ACE中组合与分解损失的平衡系数分别为0.9和0.99。
+其中$\lambda_1=0.1$，$\lambda_2=\lambda_3=1$。ACE中组合与分解损失的平衡系数分别为0.9和0.99。算法\ref{alg:ace}给出ACE一次训练迭代的流程。
+
+\begin{algorithm}[htbp]
+\caption{ACE的一次训练迭代}\label{alg:ace}
+\SetKwInput{KwIn}{输入}\SetKwInput{KwOut}{输出}\SetKwFor{ForEach}{对}{执行}{结束}
+\KwIn{无标注胸片批次；学生编码器$f_{\theta_s}$及组合头$C_{\theta_s}$、分解头$D_{\theta_s}$；教师编码器$f_{\theta_t}$；动量系数$\mu$；高斯核尺寸$k$}
+\KwOut{更新后的$\theta_s$与$\theta_t$}
+\ForEach{批次中的每张胸片}{
+  按第\ref{sec:ace-grid}节的步骤裁取小视图$C_1$与大视图$C_2$，缩放到相同输入尺寸\;
+  记录两视图重叠区域在各自块网格上的掩码$O_1$、$O_2$\;
+  对$C_1$、$C_2$分别施加随机数据增强\;
+}
+\tcp{全局一致性}
+学生处理$C_1$、教师处理$C_2$，对$O_1$、$O_2$内的块嵌入分别做平均池化，计算$\mathcal L_{\mathrm G}$\;
+\tcp{组合：由部分预测整体}
+学生处理$C_1$、教师处理$C_2$，得到$Y_s$、$Y_t$\;
+将$O_1$按$2\times2$做最大池化，使其与组合后的块网格对齐\;
+按式\eqref{eq:ace-comp}得到$C_{\theta_s}(Y_s)$，按式\eqref{eq:ace-mcomp}计算$M_{\mathrm{comp}}$\;
+在重叠块对上按式\eqref{eq:ace-target}构造$T_{\mathrm{comp}}$，按式\eqref{eq:ace-ce}计算$\mathcal L_{\mathrm{comp}}$\;
+\tcp{分解：由整体预测部分}
+学生处理$C_2$、教师处理$C_1$，得到$Y_s$、$Y_t$\;
+将$O_2$上采样，使其与分解后的块网格对齐\;
+按式\eqref{eq:ace-decomp}得到$D_{\theta_s}(Y_s)$，计算$M_{\mathrm{decomp}}$\;
+按式\eqref{eq:ace-target}构造$T_{\mathrm{decomp}}$，按式\eqref{eq:ace-ce}计算$\mathcal L_{\mathrm{decomp}}$\;
+\tcp{参数更新}
+按式\eqref{eq:ace-total}求和，对$\theta_s$做一步梯度下降\;
+按式\eqref{eq:ema}更新$\theta_t$\;
+\end{algorithm}
 
 \paragraph{ACE-v2的循环预训练}
 ACE-v2包含三个输入构造与损失尺度各不相同的视角。若每次迭代同时优化全部目标，需要同时完成三个分支的前向与反向计算，不同目标的梯度方向也可能不一致。ACE-v2借鉴Ark在有监督多数据集学习中的循环训练\cite{ma2023foundation,ma2025fully}，每轮只激活一个视角。将一轮定义为完整遍历一次训练集，连续三轮构成一个循环，循环内第$e\in\{0,1,2\}$轮的损失为

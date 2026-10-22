@@ -1,0 +1,535 @@
+% !TEX root = ../main.tex
+% 修订稿：按“问题—方法—实验—讨论”重组；原“相关工作”一节已并入绪论第1.2.3节（\ref{sec:intro-multisource}）。
+% 数值取自HarMoE投稿稿（zzy_papers/HarMoE_arXiv_ACMMM/main.tex与supplementary.tex）；消融数值读自原稿图中的数据标签。
+\chapter{基于共享与来源特异知识分离的多源胸片表征学习}\label{chap:harmoe}
+\section{引言}\label{sec:harmoe-intro}
+第\ref{chap:peac}章和第\ref{chap:ace}章的预训练信号都来自影像自身，所学表征刻画解剖结构的规律，疾病识别仍依赖下游任务的标注。胸片领域已经积累了大量带疾病标注的数据集，它们来自不同医院，标注方式也各不相同。视觉语言预训练借助放射学报告引入疾病语义，ConVIRT、GLoRIA、KAD、MedKLIP、CARZero和RadZero等方法已能在不使用目标数据标注的条件下完成零样本识别\cite{zhang2022contrastive,huang2021gloria,zhang2023knowledge,wu2023medklip,lai2024carzero,park2025radzero}。这些方法依赖成对的影像与报告，预训练数据主要来自MIMIC-CXR一个来源（约37.7万幅影像，覆盖43种病症）\cite{johnson2019mimic}。ChestX-ray14、CheXpert和PadChest主要以结构化的疾病标签形式使用\cite{wang2017chestx,irvin2019chexpert,bustos2020padchest}，难以直接进入以英文图文对为基础的对比学习流程；若能与MIMIC-CXR一起使用，预训练影像可由约36.9万幅增加到约84.0万幅，覆盖的病症由43种扩展到229种。
+
+合并多源数据面临两方面的困难。其一是部分标签。每个数据集只标注全局疾病集合中的一部分，例如ChestX-ray14只有14类；将其扩展到229类的统一词表后，若把其余215类填为阴性，就会引入大量假阴性\cite{bekker2020learning}。其二是来源偏差。各数据集的采集设备、患者群体和标注规程不同\cite{oakden2020hidden,zech2018variable}，直接合并训练时，模型可能把数据集身份与疾病标签之间的伪相关当作诊断依据\cite{degrave2021ai,geirhos2020shortcut}，在训练来源上得分提高，在新来源上反而下降。领域对抗训练\cite{ganin2016domain}能够去除与来源相关的信息，但也可能一并去除与来源相关、却具有临床意义的差异，例如不同人群的疾病患病率。
+
+本章将多源预训练视为带部分标签与异质域偏移的监督预训练问题，并假设：跨来源共享的病理信息与各来源特异的采集和标注差异应在网络结构上分开建模，而不是期待二者在训练中自然分离。据此，本章提出HarMoE\cite{thesis-harmoe}。HarMoE以统一疾病词表和三状态标签整合四个数据集，以“There is \{疾病\}.”形式的疾病提示作为报告型与标签型数据共同的文本接口；解码器包含共享路径与按数据集身份确定性路由的低秩专家路径，前者学习跨来源的病理语义，后者吸收来源特异的变化，推理时关闭专家、只使用共享路径。多中心影像的分布差异主要来自机构层面的设备与规程，具有系统性，因此路由依据数据集身份，而不依据单幅影像的内容。以疾病级提示代替自由报告会损失报告中的空间关系、前后比较等信息，但与零样本多标签识别的目标更直接对应，并使另外约49.6万幅影像和186类病症能够进入预训练。
+
+本章的主要工作如下：
+
+（1）将MIMIC-CXR、CheXpert、ChestX-ray14和PadChest四个数据集统一到229类疾病词表，以阳性、阴性与未知三状态标签和掩码监督组织多源训练，避免将未标注类别当作阴性；
+
+（2）提出HarMoE，在解码器中以共享路径与按数据集身份路由的低秩专家分离共享病理表征与来源特异变化，以正交损失和专家正则约束两条路径的分工，推理时仅保留共享路径；
+
+（3）在2个域内、9个域外共11个数据集上评估零样本分类与零样本空间定位，并通过消融实验检验专家分离、两项约束与多源数据扩展的作用。
+
+本章其余部分安排如下：第\ref{sec:harmoe-method}节介绍方法；第\ref{sec:harmoe-exp}节给出实验设置与结果；第\ref{sec:harmoe-discussion}节讨论方法的局限；第\ref{sec:harmoe-summary}节总结本章。
+
+\FloatBarrier
+\section{方法}\label{sec:harmoe-method}
+\subsection{总体框架}
+HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（第\ref{sec:harmoe-label}节）将四个数据集的标注映射到统一疾病词表；基于疾病提示的跨模态编码（第\ref{sec:harmoe-prompt}节）为每个疾病生成固定的文本嵌入，与视觉特征一起输入解码器；数据集偏差分离模块（dataset bias disentanglement block，DA-MoE）（第\ref{sec:harmoe-decoder}节）在解码器的每一层并行设置共享路径与数据集路由的专家路径。训练目标见第\ref{sec:harmoe-objective}节。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.95\linewidth,height=0.67\textheight,keepaspectratio,trim={18.74bp 0.00bp 5.84bp 1.71bp},clip]{thesis/harmoe_arch.pdf}
+\bicaption{HarMoE的标签统一、共享路径与来源特异专家}{Label harmonization, shared pathway and dataset-specific experts in HarMoE}
+\label{fig:harmoe-arch}
+\end{figure}
+
+\subsection{多源标签统一}\label{sec:harmoe-label}
+四个预训练数据集的标注方式互不兼容：MIMIC-CXR提供自由文本报告；CheXpert采用含不确定标签的14类体系；ChestX-ray14提供由自然语言处理从报告中抽取的14类二值标签；PadChest基于层级编码体系标注了174种影像所见。四者的规模分别约为37.7万、22.4万、11.2万和16.1万幅，合计约87.3万幅。各数据集的测试划分均不参与预训练：MIMIC-CXR使用官方训练集（368,960幅），CheXpert使用训练集（223,414幅），ChestX-ray14使用官方训练与验证划分（86,524幅），CheXpert与ChestX-ray14的官方测试集（668幅与25,596幅）留作域内评价；PadChest没有官方划分，且不用于下游评价，全部约16.1万幅用于预训练。实际用于预训练的影像约84.0万幅。标签统一分三步进行。
+
+第一步，对提供自由文本报告的MIMIC-CXR，使用大语言模型Qwen3\cite{yang2025qwen3}从报告中抽取各疾病的二值标签。系统提示要求模型仅在报告明确描述某一所见存在时输出1，在该所见被否定、描述为不存在或不确定时输出0，并按固定键名以JSON格式返回。用户消息依次拼接三部分内容：逐行列出的待标注所见名称、各键取值均为0的JSON模板（作为输出格式示例），以及原始报告文本。图\ref{fig:harmoe-prompt}给出了提示的结构与一个示例：报告“No acute cardiopulmonary process. Small bilateral pleural effusions.”中只有胸腔积液被肯定描述，因此只有该键输出1，其余所见均为0。对话按分词器自带的对话模板序列化，解码采用贪心策略，程序从输出中解析第一个JSON子串，并将各项转换为$\{0,1\}$。
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.92\linewidth}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}
+\toprule
+\textbf{[系统提示]}\\
+\texttt{You are a radiology label extraction assistant. Read the chest X-ray report and assign binary labels for the requested findings. Use 1 only when the finding is positively present in the report. If the report says the finding is absent, negated, or uncertain, use 0. Return only valid JSON with exactly the requested keys.}\\
+\midrule
+\textbf{[用户消息]}\\
+\texttt{Findings to label: atelectasis, cardiomegaly, \dots, hernia}\\
+\texttt{Return JSON exactly in this format: \{"atelectasis": 0, "cardiomegaly": 0, \dots, "hernia": 0\}}\\
+\texttt{Report: No acute cardiopulmonary process. Small bilateral pleural effusions.}\\
+\midrule
+\textbf{[模型输出（示例）]}\\
+\texttt{\{"atelectasis": 0, "cardiomegaly": 0, "pleural effusion": 1, \dots, "hernia": 0\}}\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\bicaption{从MIMIC-CXR报告中抽取疾病标签的提示结构与示例}{Prompt structure and an example for extracting disease labels from MIMIC-CXR reports}
+\label{fig:harmoe-prompt}
+\end{figure}
+
+第二步，构建全局疾病词表。记第$k$个数据集的标注类别集合为$\mathcal C_k$，$k=1,\dots,K$，此处$K=4$。将各集合中的类别名统一为小写并去除首尾空白后按数据集顺序合并，某一类别仅在尚未出现时追加，得到统一疾病词表$\mathcal C=\bigcup_{k=1}^{K}\mathcal C_k$，共$|\mathcal C|=229$类。
+
+第三步，为每个样本构造三状态标签$\mathbf y_i\in\{-1,0,1\}^{|\mathcal C|}$，1、0和$-1$分别表示阳性、阴性和未知。训练时，按数据集特定的索引映射将样本的原始标签投影到全局词表，当前数据集未标注的位置一律置为$-1$。记样本$i$的已知标签集合为
+\begin{equation}
+ \Omega_i=\bigl\{c\in\mathcal C : y_{i,c}\in\{0,1\}\bigr\},
+ \label{eq:harmoe-omega}
+\end{equation}
+分类损失只在$\Omega_i$上计算（式\eqref{eq:harmoe-bce}），即掩码监督。因此，一个只标注14类的数据集只为这14类提供监督，词表中其余215类不受影响，词表扩展不会带来假阴性。
+
+\subsection{基于疾病提示的跨模态编码}\label{sec:harmoe-prompt}
+在统一词表的基础上，本章以固定的文本嵌入表示每个疾病概念，不再使用自由报告。对每个疾病$c\in\mathcal C$构造疾病提示“There is $c$.”，由冻结的临床文本编码器编码，得到文本嵌入$\mathbf F_t\in\mathbb R^{|\mathcal C|\times D}$；视觉编码器从输入胸片中提取视觉token $\mathbf F_v\in\mathbb R^{P\times D}$，其中$P$为图像块数，$D$为嵌入维度。无论数据集是否提供报告，模型的文本输入都相同，标签型数据集因此可以与报告型数据集一起训练。对词表以外的疾病，测试时可按同一模板生成提示，无需修改网络结构。这种提示式编码与CARZero和RadZero相同\cite{lai2024carzero,park2025radzero}，本章的区别在于其后的解码器结构与多源训练方式。
+
+\subsection{共享路径与数据集路由专家}\label{sec:harmoe-decoder}
+DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享路径学习与数据集无关的跨模态语义，来源特异专家路径（下文简称专家路径）以低秩专家（按数据集分配的LoRA低秩残差模块，下文简称专家）吸收与来源相关的分布差异。
+
+\paragraph{共享路径}
+共享路径在疾病查询与视觉token之间进行交叉注意力。第1层的查询来自文本嵌入$\mathbf F_t$，之后各层的查询由上一层的共享输出更新，键和值始终为视觉token：
+\begin{equation}
+ \mathbf F_s^{(l)}=\operatorname{Attn}\bigl(\mathbf F_s^{(l-1)}\mathbf W_q,\ \mathbf F_v\mathbf W_k,\ \mathbf F_v\mathbf W_v\bigr)\mathbf W_o,
+ \quad \mathbf F_s^{(0)}=\mathbf F_t,
+ \label{eq:harmoe-shared}
+\end{equation}
+其中$\mathbf W_q$、$\mathbf W_k$、$\mathbf W_v$和$\mathbf W_o$为所有数据集共享的投影矩阵。共享路径在全部来源的数据上训练。
+
+\paragraph{专家路径}
+专家路径与共享路径并行，在注意力投影上叠加低秩残差。数据集身份路由器根据样本的来源标识$k$，从$K$个专家中确定性地选择第$k$个专家；路由不依赖输入内容，也不含可学习参数。对输入$\mathbf z$和投影$m\in\{q,k,v,o\}$，叠加专家后的投影为
+\begin{equation}
+ \widetilde{\mathbf z}_m=\mathbf z\mathbf W_m+\alpha\,\mathbf z\mathbf A_m^{(k)}\mathbf B_m^{(k)},
+ \quad \mathbf A_m^{(k)}\in\mathbb R^{D\times r},\ \mathbf B_m^{(k)}\in\mathbb R^{r\times D},
+ \label{eq:harmoe-lora}
+\end{equation}
+其中$\mathbf W_m$与共享路径相同，$r\ll D$为专家的秩，$\alpha$控制残差强度。每个专家在每个解码层增加$2\times4\times D\times r$个参数。专家路径的查询取自其自身上一层的状态$\mathbf F_d^{(l-1)}$（$\mathbf F_d^{(0)}=\mathbf F_t$），键和值取自$\mathbf F_v$：
+\begin{gather}
+ \hat{\mathbf F}_d^{(l)}=\operatorname{Attn}\bigl(\widetilde{\mathbf z}_q^{(l)},\ \widetilde{\mathbf z}_k^{(l)},\ \widetilde{\mathbf z}_v^{(l)}\bigr),
+ \label{eq:harmoe-expert-attn}\\
+ \mathbf F_d^{(l)}=\hat{\mathbf F}_d^{(l)}\mathbf W_o+\alpha\,\hat{\mathbf F}_d^{(l)}\mathbf A_o^{(k)}\mathbf B_o^{(k)}.
+ \label{eq:harmoe-expert-out}
+\end{gather}
+为使共享路径先建立稳定的跨模态对齐，专家从第2个解码层开始注入。专家通过调整查询、键、值和输出投影，改变模型关注的位置及信息的汇聚方式，共享投影本身保持不变。
+
+\paragraph{加性特征组合与推理}
+经过$N$层后，对两条路径的输出做平均池化，得到$\mathbf g_s=\operatorname{MeanPool}(\mathbf F_s^{(N)})$和$\mathbf g_d=\operatorname{MeanPool}(\mathbf F_d^{(N)})$；训练时使用二者之和
+\begin{equation}
+ \mathbf g_f=\mathbf g_s+\mathbf g_d,
+ \label{eq:harmoe-additive}
+\end{equation}
+其中$\mathbf g_s$为共享成分，$\mathbf g_d$为来源特异的修正。测试时关闭专家路径，只将$\mathbf g_s$输入线性预测器，得到各疾病的得分。这一推理方式不需要知道测试影像来自哪个数据集。
+
+\subsection{训练目标}\label{sec:harmoe-objective}
+训练目标包括掩码二元交叉熵、正交损失和专家正则三项。
+
+\paragraph{掩码二元交叉熵}
+线性预测器将$\mathbf g_f$映射为各疾病的logit $\hat y_{i,c}$，只对已知标签计算损失：
+\begin{equation}
+ \mathcal L_{\mathrm{bce}}=\frac1B\sum_{i=1}^{B}\sum_{c\in\Omega_i}\operatorname{BCE}\bigl(\hat y_{i,c},\,y_{i,c}\bigr),
+ \label{eq:harmoe-bce}
+\end{equation}
+其中$B$为批大小，$\Omega_i$由式\eqref{eq:harmoe-omega}给出。
+
+\paragraph{正交损失}
+若不加约束，专家路径可能复制共享路径的表征，两条路径的分工便失去意义。为此，最小化$\mathbf g_s$与$\mathbf g_d$的平方余弦相似度：
+\begin{equation}
+ \mathcal L_{\mathrm{orth}}=\frac1B\sum_{i=1}^{B}\left(\frac{\mathbf g_{s,i}^{\top}\mathbf g_{d,i}}{\|\mathbf g_{s,i}\|_2\,\|\mathbf g_{d,i}\|_2+\epsilon}\right)^2,
+ \label{eq:harmoe-orth}
+\end{equation}
+其中$\epsilon$为防止除零的小常数。该项促使两条路径的特征处于相互正交的方向，使推理时去掉$\mathbf g_d$主要去除来源特异的变化。
+
+\paragraph{专家正则}
+不受约束的低秩专家可能幅度过大，进而过拟合来源特异的伪影。因此对专家参数施加Frobenius范数惩罚：
+\begin{equation}
+ \mathcal L_{\mathrm{reg}}=\frac1N\sum_{l=1}^{N}\sum_{m\in\{q,k,v,o\}}\Bigl(\|\mathbf A_m^{(l)}\|_F^2+\|\mathbf B_m^{(l)}\|_F^2\Bigr),
+ \label{eq:harmoe-reg}
+\end{equation}
+其中$\mathbf A_m^{(l)}$和$\mathbf B_m^{(l)}$为第$l$层当前被选中的专家参数。该项使专家始终是相对共享投影较小的修正。
+
+总目标为
+\begin{equation}
+ \mathcal L=\mathcal L_{\mathrm{bce}}+\lambda_{\mathrm{orth}}\,\mathcal L_{\mathrm{orth}}+\lambda_{\mathrm{reg}}\,\mathcal L_{\mathrm{reg}},
+ \label{eq:harmoe-total}
+\end{equation}
+$\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度。训练时，每一步先按各数据集剩余批次数的比例抽取一个数据集，再从中抽取一个小批量，因此同一批次的样本来自同一来源，专家的选择在批次层面确定。共享部分从预热检查点初始化，专家参数初始化为接近零的值。算法\ref{alg:harmoe}给出HarMoE的训练流程。
+
+\begin{algorithm}[htbp]
+\caption{HarMoE的训练流程}\label{alg:harmoe}
+\SetKwInput{KwIn}{输入}\SetKwInput{KwOut}{输出}\SetKwFor{ForEach}{对}{执行}{结束}\SetKwFor{While}{当}{时执行}{结束}
+\KwIn{预训练数据集$\{\mathcal D_k\}_{k=1}^{K}$；视觉编码器$f_{\mathrm{img}}$；冻结的文本编码器$f_{\mathrm{txt}}$；共享解码器参数$\Phi$；各数据集的低秩专家$\{\mathbf A_m^{(k)},\mathbf B_m^{(k)}\}$；残差强度$\alpha$；损失权重$\lambda_{\mathrm{orth}}$、$\lambda_{\mathrm{reg}}$}
+\KwOut{训练后的共享参数$\Phi$与各数据集专家}
+按第\ref{sec:harmoe-label}节构建统一疾病词表$\mathcal C=\bigcup_{k=1}^{K}\mathcal C_k$\;
+由预热检查点初始化$\Phi$，将全部专家参数初始化为接近零的值\;
+对每个疾病$c\in\mathcal C$构造提示“There is $c$.”，计算文本嵌入$\mathbf F_t=f_{\mathrm{txt}}(\cdot)$\;
+\ForEach{每一轮训练}{
+  \While{仍有未使用的小批量}{
+    按各数据集剩余批次数的比例抽取数据集$\mathcal D_k$，从中抽取小批量$(\mathbf x,\mathbf y)$\;
+    计算视觉token $\mathbf F_v=f_{\mathrm{img}}(\mathbf x)$\;
+    共享路径按式\eqref{eq:harmoe-shared}逐层计算，得到$\mathbf g_s$\;
+    选中第$k$个专家，专家路径按式\eqref{eq:harmoe-lora}至式\eqref{eq:harmoe-expert-out}逐层计算，得到$\mathbf g_d$\;
+    按式\eqref{eq:harmoe-additive}得到$\mathbf g_f=\mathbf g_s+\mathbf g_d$，由线性预测器得到各疾病的logit\;
+    将$\mathbf y$映射到全局词表，未标注位置置为$-1$，按式\eqref{eq:harmoe-omega}得到已知标签集合\;
+    按式\eqref{eq:harmoe-bce}、式\eqref{eq:harmoe-orth}和式\eqref{eq:harmoe-reg}计算三项损失，按式\eqref{eq:harmoe-total}求和\;
+    反向传播，更新$f_{\mathrm{img}}$、$\Phi$、第$k$个专家与线性预测器的参数\;
+  }
+}
+\tcp{推理}
+关闭专家路径，只将$\mathbf g_s$输入线性预测器，得到各疾病的得分\;
+\end{algorithm}
+
+\FloatBarrier
+\section{实验结果与分析}\label{sec:harmoe-exp}
+本节围绕以下问题展开：
+
+（1）HarMoE能否在域内与域外数据集上同时提高零样本分类的排序性能与固定阈值下的判别性能（第\ref{sec:harmoe-cls}节）？
+
+（2）仅以分类级目标训练的交叉注意力能否给出准确的零样本空间定位（第\ref{sec:harmoe-ground}节）？
+
+（3）在逐疾病层面，HarMoE在哪些类别上仍然不足（第\ref{sec:harmoe-perdisease}节）？
+
+（4）专家分离、两项约束和多源数据扩展各自起什么作用（第\ref{sec:harmoe-ablation}节）？
+
+\subsection{实验设置}\label{sec:harmoe-setup}
+\paragraph{评价数据集}
+评价共使用11个数据集（表\ref{tab:harmoe-datasets}）。CheXpert和ChestX-ray14与预训练来源重叠，作为域内（in-domain，ID）评价，只在其留出的测试划分上评估；OpenI\cite{demner2016preparing}、ChestDR\cite{wang2023real}、VinDr-CXR\cite{nguyen2022vindr}、RSNA\cite{rsna}、SIIM-ACR\cite{siim-acr}、COVID-QU-Ex\cite{tahir2021covid}、JSRT\cite{shiraishi2000development}、Montgomery和Shenzhen\cite{jaeger2014two}九个数据集未参与预训练，作为域外（out-of-distribution，OOD）评价，覆盖不同的采集条件、患者群体和疾病类别。其中五个为多标签分类，六个为单标签分类；ChestX-ray14、RSNA、SIIM-ACR和COVID-QU-Ex另用于零样本空间定位评价。
+
+\begin{table}[htbp]
+\centering
+\bicaption{零样本评价数据集}{Datasets for zero-shot evaluation}
+\label{tab:harmoe-datasets}
+\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{llllcl}
+\toprule
+数据集 & 类型 & 任务 & 评价类别 & 定位 & 评价数据 \\
+\midrule
+CheXpert     & 域内 & 多标签 & 5类  & --     & 官方测试集（668幅） \\
+ChestX-ray14 & 域内 & 多标签 & 14类 & \cmark & 官方测试集（25,596幅） \\
+OpenI        & 域外 & 多标签 & 14类 & --     & 全部3,955幅 \\
+ChestDR      & 域外（长尾） & 多标签 & 19类 & -- & 官方测试集（1,161幅） \\
+VinDr-CXR    & 域外 & 多标签 & 21类 & --     & 官方测试集（3,000幅） \\
+RSNA         & 域外 & 单标签 & 肺炎 & \cmark & 测试集（2,709幅） \\
+SIIM-ACR     & 域外 & 单标签 & 气胸 & \cmark & 测试集（1,372幅） \\
+COVID-QU-Ex  & 域外 & 单标签 & COVID-19 & \cmark & 官方测试集（6,788幅） \\
+JSRT         & 域外 & 单标签 & 肺结节 & --   & 全部247幅 \\
+Montgomery   & 域外 & 单标签 & 肺结核 & --   & 全部138幅 \\
+Shenzhen     & 域外 & 单标签 & 肺结核 & --   & 全部662幅 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\tablenote{评价类别数按逐疾病结果（表\ref{tab:harmoe-disease-0}、表\ref{tab:harmoe-disease-1}）统计；VinDr-CXR共标注28种所见，本章评价其中21类。\cmark 表示该数据集同时用于零样本空间定位评价。}
+\end{table}
+
+\paragraph{评价协议与指标}
+所有评价均不进行微调或线性探测：预训练模型直接用于各数据集，关闭专家模块，从解码器提取$\mathbf g_s$，经线性预测器输出各类别得分。本章的零样本指不使用目标数据集的任何标注更新参数。多数测试疾病已出现在训练词表中，此时零样本评价衡量的是跨数据集迁移；COVID-QU-Ex中的COVID-19不在训练词表内，该数据集同时检验模型对未见疾病概念的识别。分类使用AUC和马修斯相关系数（Matthews correlation coefficient，MCC）。AUC衡量模型为阳性样本赋予更高得分的排序能力；MCC在固定工作点下计算，综合反映敏感性与特异性，衡量二值判定的可靠性。AUC高而MCC低的模型排序良好，但二值判定较差。定位使用Pointing Game（PG）和Dice系数：PG检查响应图的最大值是否落入标注区域，Dice衡量响应区域与标注区域的整体重合。
+
+\paragraph{实现细节}
+视觉编码器为ViT-B/16\cite{dosovitskiy2020image}，以M3AE\cite{chen2022multi}的权重初始化；文本编码器采用CARZero所用的BioClinicalMPBERT\cite{lai2024carzero}，训练中保持冻结，视觉编码器、解码器与线性预测器全部参与优化。解码器层数$N=4$，专家从第2层开始注入，秩$r=8$，$\lambda_{\mathrm{orth}}=\lambda_{\mathrm{reg}}=1$。优化器为AdamW\cite{loshchilov2017decoupled}，初始学习率$5\times10^{-5}$，权重衰减0.02，共训练100轮，前20轮线性预热，之后按余弦规律衰减，批大小为32。CheXpert官方验证集（234幅）用于预训练过程中的模型选择。实验在两张NVIDIA H200 GPU上进行，训练约需72小时。
+
+\paragraph{对比方法}
+对比12种胸片视觉语言模型，分为三类：（1）图文对比对齐方法，包括ConVIRT\cite{zhang2022contrastive}、GLoRIA\cite{huang2021gloria}、BioViL\cite{boecking2022making}、BioViL-T\cite{bannur2023learning}、BioMedCLIP\cite{zhang2023biomedclip}和CheXzero\cite{tiu2022expert}；（2）知识增强预训练方法，包括KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、MAVL\cite{phan2024decomposing}和DeViDe\cite{luo2024devide}；（3）提示级监督方法，包括CARZero\cite{lai2024carzero}和RadZero\cite{park2025radzero}。所有方法均在相同的零样本协议下评价。
+
+\subsection{零样本分类}\label{sec:harmoe-cls}
+表\ref{tab:harmoe-multilabel}和表\ref{tab:harmoe-single}分别给出多标签与单标签零样本分类的AUC和MCC。
+
+\begin{table}[htbp]
+\centering
+\bicaption{零样本多标签分类结果}{Zero-shot multi-label classification results}
+\label{tab:harmoe-multilabel}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/main.tex ['tab:multi-label']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll*{10}{c}}
+\toprule
+\multirow{2}{*}{类别} & \multirow{2}{*}{方法}
+& \multicolumn{2}{c}{CheXpert (ID)}
+& \multicolumn{2}{c}{ChestX-ray14 (ID)}
+& \multicolumn{2}{c}{OpenI (OOD)}
+& \multicolumn{2}{c}{ChestDR (OOD, LT)}
+& \multicolumn{2}{c}{VinDr-CXR (OOD)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+& & AUC & MCC & AUC & MCC & AUC & MCC & AUC & MCC & AUC & MCC \\
+\midrule
+\multirow{6}{*}{图文对比} & ConVIRT & 0.807 & 0.396 & 0.651 & 0.132 & 0.637 & 0.188 & 0.664 & 0.165 & 0.669 & 0.170 \\
+ & GLoRIA & 0.664 & 0.220 & 0.568 & 0.087 & 0.630 & 0.191 & 0.566 & 0.094 & 0.537 & 0.101 \\
+ & BioViL & 0.780 & 0.398 & 0.635 & 0.138 & 0.655 & 0.191 & 0.672 & 0.187 & 0.650 & 0.169 \\
+ & BioViL-T & 0.827 & 0.451 & 0.631 & 0.136 & 0.662 & 0.175 & 0.714 & 0.211 & 0.664 & 0.180 \\
+ & BioMedCLIP & 0.634 & 0.201 & 0.596 & 0.079 & 0.570 & 0.096 & 0.656 & 0.159 & 0.594 & 0.151 \\
+ & CheXzero & 0.890 & 0.554 & 0.685 & 0.159 & 0.703 & 0.255 & \second{0.716} & \second{0.220} & 0.673 & 0.191 \\
+\midrule
+\multirow{4}{*}{知识增强} & KAD & 0.871 & 0.510 & 0.770 & 0.263 & 0.692 & 0.284 & 0.623 & 0.140 & 0.695 & 0.214 \\
+ & MedKLIP & 0.911 & 0.581 & 0.727 & 0.201 & 0.588 & 0.138 & 0.630 & 0.146 & 0.604 & 0.160 \\
+ & MAVL & 0.901 & \second{0.606} & 0.736 & 0.203 & 0.665 & 0.163 & 0.617 & 0.125 & 0.591 & 0.120 \\
+ & DeViDe & 0.900 & 0.566 & 0.776 & \second{0.270} & 0.683 & 0.279 & 0.661 & 0.145 & 0.724 & \second{0.274} \\
+\midrule
+\multirow{2}{*}{提示监督} & CARZero & \second{0.924} & \best{0.609} & \second{0.796} & 0.269 & 0.722 & 0.353 & 0.698 & 0.207 & 0.671 & 0.201 \\
+ & RadZero & 0.902 & 0.551 & 0.759 & 0.241 & \second{0.818} & \second{0.394} & 0.704 & 0.213 & \second{0.749} & \best{0.284} \\
+\midrule
+\oursrow \multicolumn{2}{l}{HarMoE（本章）} & \best{0.926} & 0.603 & \best{0.810} & \best{0.305} & \best{0.836} & \best{0.464} & \best{0.756} & \best{0.255} & \best{0.753} & 0.269 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{指标越大越好，AUC取值范围为$[0,1]$，MCC取值范围为$[-1,1]$。ID表示与预训练来源相同数据集的留出测试集，OOD表示未参与预训练的数据集，LT表示长尾类别分布。加粗与下划线分别表示各列的最优与次优结果。}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\bicaption{零样本单标签分类结果（均为域外数据集）}{Zero-shot single-label classification results on out-of-distribution datasets}
+\label{tab:harmoe-single}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/main.tex ['tab:single-label']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll*{12}{c}}
+\toprule
+\multirow{2}{*}{类别} & \multirow{2}{*}{方法}
+& \multicolumn{2}{c}{RSNA}
+& \multicolumn{2}{c}{SIIM-ACR}
+& \multicolumn{2}{c}{COVID-QU-Ex}
+& \multicolumn{2}{c}{JSRT}
+& \multicolumn{2}{c}{Montgomery}
+& \multicolumn{2}{c}{Shenzhen} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}\cmidrule(lr){13-14}
+& & AUC & MCC & AUC & MCC & AUC & MCC & AUC & MCC & AUC & MCC & AUC & MCC \\
+\midrule
+\multirow{6}{*}{图文对比} & ConVIRT & 0.576 & 0.167 & 0.630 & 0.221 & 0.681 & 0.393 & 0.649 & 0.272 & 0.842 & 0.738 & 0.816 & 0.529 \\
+ & GLoRIA & 0.740 & 0.362 & 0.591 & 0.139 & 0.775 & 0.430 & 0.522 & 0.126 & 0.733 & 0.490 & 0.558 & 0.140 \\
+ & BioViL & 0.811 & 0.600 & 0.571 & 0.320 & 0.722 & 0.423 & 0.688 & 0.308 & \second{0.921} & \second{0.823} & 0.889 & 0.658 \\
+ & BioViL-T & 0.860 & \second{0.675} & 0.731 & 0.403 & 0.689 & 0.373 & 0.672 & 0.292 & 0.901 & 0.803 & 0.891 & 0.671 \\
+ & BioMedCLIP & 0.778 & 0.414 & 0.629 & 0.201 & 0.337 & 0.000 & 0.481 & 0.126 & 0.725 & 0.571 & 0.802 & 0.474 \\
+ & CheXzero & 0.900 & 0.636 & 0.784 & 0.393 & 0.517 & 0.057 & 0.653 & 0.315 & 0.784 & 0.504 & 0.675 & 0.311 \\
+\midrule
+\multirow{4}{*}{知识增强} & KAD & 0.853 & 0.624 & 0.874 & 0.561 & 0.728 & 0.446 & 0.607 & 0.205 & 0.897 & 0.783 & 0.804 & 0.558 \\
+ & MedKLIP & 0.889 & 0.611 & 0.781 & 0.394 & 0.769 & 0.484 & 0.552 & 0.155 & 0.854 & 0.619 & 0.585 & 0.228 \\
+ & MAVL & \second{0.907} & 0.647 & 0.709 & 0.289 & \second{0.870} & \second{0.585} & 0.624 & 0.267 & 0.845 & 0.692 & 0.650 & 0.317 \\
+ & DeViDe & 0.887 & 0.625 & 0.895 & 0.609 & 0.730 & 0.470 & 0.658 & 0.271 & 0.879 & 0.742 & 0.871 & 0.586 \\
+\midrule
+\multirow{2}{*}{提示监督} & CARZero & 0.803 & 0.472 & 0.910 & 0.660 & 0.838 & 0.512 & 0.641 & 0.244 & 0.909 & 0.807 & 0.773 & 0.532 \\
+ & RadZero & 0.856 & 0.540 & \second{0.931} & \second{0.692} & 0.832 & 0.562 & \second{0.738} & \second{0.367} & 0.908 & 0.770 & \second{0.916} & \second{0.707} \\
+\midrule
+\oursrow \multicolumn{2}{l}{HarMoE（本章）} & \best{0.936} & \best{0.726} & \best{0.943} & \best{0.719} & \best{0.916} & \best{0.675} & \best{0.740} & \best{0.423} & \best{0.950} & \best{0.878} & \best{0.925} & \best{0.738} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{指标含义与标注方式同表\ref{tab:harmoe-multilabel}。}
+\end{table}
+
+\paragraph{排序性能}
+HarMoE在全部11个数据集上取得最高的AUC。在多标签任务中（表\ref{tab:harmoe-multilabel}），HarMoE相对各列次优方法的AUC增量为：CheXpert 0.002、ChestX-ray14 0.014、OpenI 0.018、ChestDR 0.040、VinDr-CXR 0.004。增量最大的ChestDR是长尾分布的域外数据集，HarMoE为0.756，次优的CheXzero为0.716；域内的CheXpert上，CARZero、MedKLIP、MAVL等方法的AUC已在0.90以上，HarMoE的优势很小。单标签任务全部为域外数据（表\ref{tab:harmoe-single}），HarMoE相对次优方法的AUC增量为：COVID-QU-Ex 0.046（MAVL，0.870）、RSNA 0.029（MAVL，0.907）、Montgomery 0.029（BioViL，0.921）、SIIM-ACR 0.012（RadZero，0.931）、Shenzhen 0.009（RadZero，0.916）和JSRT 0.002（RadZero，0.738）。增量最大的COVID-QU-Ex所含的COVID-19不在训练词表中，这表明模型能够借助文本编码器中的语义关联识别未见过的疾病概念。JSRT与Shenzhen上的差距较小，在未给出置信区间的情况下不宜视为稳定的优势。
+
+\paragraph{固定阈值下的判别性能}
+HarMoE在六个单标签数据集上的MCC均为最高，其中RSNA为0.726，比次优的BioViL-T（0.675）高0.051；COVID-QU-Ex为0.675，比MAVL（0.585）高0.090；Montgomery为0.878，比BioViL（0.823）高0.055。多标签任务中，ChestX-ray14、OpenI和ChestDR的MCC分别为0.305、0.464和0.255，比次优方法高0.035、0.070和0.035，AUC的提高在这些数据集上同样转化为更可靠的二值判定。MCC与AUC的排序并不总是一致：CheXpert上HarMoE的AUC（0.926）略高于CARZero（0.924），MCC（0.603）却低于CARZero（0.609）和MAVL（0.606）；VinDr-CXR上HarMoE的MCC（0.269）低于RadZero（0.284）。排序性能更高不必然带来更好的阈值判别，实际使用时仍需要在目标数据上确定工作点。
+
+\subsection{零样本空间定位}\label{sec:harmoe-ground}
+表\ref{tab:harmoe-ground-pg}比较了六种能够输出类别响应图的方法在四个数据集上的定位性能。
+
+\begin{table}[htbp]
+\centering
+\bicaption{零样本空间定位结果}{Zero-shot grounding results}
+\label{tab:harmoe-ground-pg}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/main.tex ['tab:dice_pointing_grid']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l*{8}{c}}
+\toprule
+\multirow{2}{*}{方法}
+& \multicolumn{2}{c}{ChestX-ray14}
+& \multicolumn{2}{c}{RSNA}
+& \multicolumn{2}{c}{SIIM-ACR}
+& \multicolumn{2}{c}{COVID-QU-Ex} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+& PG & Dice & PG & Dice & PG & Dice & PG & Dice \\
+\midrule
+KAD & 0.350 & 0.236 & 0.701 & 0.421 & 0.010 & 0.043 & 0.120 & 0.315 \\
+MedKLIP & 0.318 & 0.233 & 0.428 & 0.331 & 0.010 & 0.037 & 0.408 & 0.299 \\
+MAVL & 0.262 & 0.192 & 0.293 & 0.201 & 0.051 & 0.056 & 0.273 & 0.230 \\
+DeViDe & 0.372 & 0.247 & 0.708 & 0.402 & 0.065 & 0.069 & 0.074 & 0.325 \\
+CARZero & 0.437 & 0.276 & \second{0.837} & \second{0.505} & 0.135 & 0.112 & 0.628 & 0.366 \\
+RadZero & \second{0.572} & \second{0.392} & 0.765 & 0.446 & \second{0.210} & \best{0.163} & \best{0.688} & \best{0.458} \\
+\midrule
+\oursrow HarMoE（本章） & \best{0.620} & \best{0.394} & \best{0.847} & \best{0.521} & \best{0.221} & \second{0.156} & \second{0.647} & \second{0.422} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{指标越大越好，取值范围为$[0,1]$。PG为Pointing Game准确率。所有方法均不使用目标数据集的像素级或框级标注进行训练。}
+\end{table}
+
+HarMoE在8项定位指标中的5项取得最优。训练中没有使用任何定位监督，定位能力完全来自分类级目标下学到的交叉注意力。ChestX-ray14上，HarMoE的PG由RadZero的0.572提高到0.620，Dice为0.394，与RadZero（0.392）接近；RSNA上，HarMoE的PG和Dice分别为0.847和0.521，高于次优CARZero的0.837和0.505。SIIM-ACR上，HarMoE的PG为0.221，略高于RadZero（0.210），Dice为0.156，略低于RadZero（0.163）；COVID-QU-Ex上，HarMoE的PG和Dice分别为0.647和0.422，均低于RadZero的0.688和0.458。气胸与COVID-19感染区域的定位上，RadZero仍有优势。
+
+图\ref{fig:harmoe-attention-full}给出四种病变的响应图。已有方法的响应往往较为弥散或落在背景区域，HarMoE的激活更集中，与病变的解剖范围更为吻合，这在肺不张、胸腔积液等弥漫性病变以及结节、气胸等较小病灶上较为明显。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.58\textheight,keepaspectratio ,pagebox=mediabox,trim={13.00bp 13.73bp 7.33bp 7.01bp},clip]{thesis/exp_harmoe-attention-full.pdf}
+\bicaption{不同模型的零样本疾病响应图}{Zero-shot disease attention maps across models}
+\label{fig:harmoe-attention-full}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/images/attentionmap_acmmm2026.pdf
+\end{figure}
+
+\subsection{逐疾病分析}\label{sec:harmoe-perdisease}
+表\ref{tab:harmoe-disease-0}和表\ref{tab:harmoe-disease-1}给出HarMoE在五个多标签数据集上的逐疾病分类结果，表\ref{tab:harmoe-disease-5}给出ChestX-ray14上的逐疾病定位结果。各表的“均值”为所列类别的简单平均，与表\ref{tab:harmoe-multilabel}和表\ref{tab:harmoe-ground-pg}中的总体结果一致。不同数据集的类别集合不同，各列之间不作逐行比较。
+
+\begin{table}[htbp]
+\centering
+\bicaption{HarMoE在CheXpert、ChestX-ray14与OpenI上的逐疾病分类结果}{Disease-wise classification results of HarMoE on CheXpert, ChestX-ray14 and OpenI}
+\label{tab:harmoe-disease-0}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/supplementary.tex ['tab:perclass_chexpert','tab:perclass_openi'(实为ChestX-ray14),'tab:perclass']
+\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l*{6}{c}}
+\toprule
+\multirow{2}{*}{疾病}
+& \multicolumn{2}{c}{CheXpert (ID)}
+& \multicolumn{2}{c}{ChestX-ray14 (ID)}
+& \multicolumn{2}{c}{OpenI (OOD)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+& AUC & MCC & AUC & MCC & AUC & MCC \\
+\midrule
+Atelectasis        & 0.886 & 0.580 & 0.782 & 0.310 & 0.855 & 0.449 \\
+Cardiomegaly       & 0.931 & 0.651 & 0.901 & 0.405 & 0.932 & 0.601 \\
+Pleural effusion   & 0.966 & 0.772 & 0.842 & 0.451 & 0.946 & 0.738 \\
+Infiltration       & --    & --    & 0.718 & 0.307 & 0.835 & 0.451 \\
+Lung mass          & --    & --    & 0.822 & 0.341 & 0.976 & 0.665 \\
+Lung nodule        & --    & --    & 0.736 & 0.221 & 0.589 & 0.226 \\
+Pneumonia          & --    & --    & 0.739 & 0.124 & 0.964 & 0.370 \\
+Pneumothorax       & --    & --    & 0.900 & 0.498 & 0.673 & 0.576 \\
+Consolidation      & 0.910 & 0.405 & 0.752 & 0.208 & 0.868 & 0.379 \\
+Edema              & 0.936 & 0.608 & 0.834 & 0.229 & 0.880 & 0.478 \\
+Emphysema          & --    & --    & 0.905 & 0.439 & 0.769 & 0.252 \\
+Fibrosis           & --    & --    & 0.753 & 0.121 & 0.714 & 0.232 \\
+Pleural thickening & --    & --    & 0.746 & 0.172 & 0.822 & 0.241 \\
+Hernia             & --    & --    & 0.913 & 0.443 & 0.875 & 0.844 \\
+\midrule
+均值               & 0.926 & 0.603 & 0.810 & 0.305 & 0.836 & 0.464 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{“--”表示该数据集不评价此类别。}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\bicaption{HarMoE在VinDr-CXR与ChestDR上的逐疾病分类结果}{Disease-wise classification results of HarMoE on VinDr-CXR and ChestDR}
+\label{tab:harmoe-disease-1}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/supplementary.tex ['tab:perclass_vindr','tab:perclass_chestdr']
+\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.05}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc|lcc}
+\toprule
+\multicolumn{3}{c|}{VinDr-CXR (OOD)} & \multicolumn{3}{c}{ChestDR (OOD, LT)} \\
+\midrule
+疾病 & AUC & MCC & 疾病 & AUC & MCC \\
+\midrule
+Aortic enlargement   & 0.588 & 0.153 & Pleural effusion        & 0.912 & 0.631 \\
+Atelectasis          & 0.763 & 0.262 & Nodule                  & 0.637 & 0.150 \\
+Calcification        & 0.575 & 0.119 & Pneumonia               & 0.767 & 0.339 \\
+Cardiomegaly         & 0.933 & 0.695 & Cardiomegaly            & 0.892 & 0.577 \\
+Clavicle fracture    & 0.913 & 0.125 & Hilar enlargement       & 0.700 & 0.221 \\
+Consolidation        & 0.884 & 0.454 & Fracture                & 0.751 & 0.323 \\
+Emphysema            & 0.761 & 0.092 & Fibrosis                & 0.670 & 0.164 \\
+Enlarged PA          & 0.733 & 0.261 & Aortic calcification    & 0.697 & 0.216 \\
+ILD                  & 0.513 & 0.130 & Tortuous aorta          & 0.671 & 0.212 \\
+Infiltration         & 0.699 & 0.216 & Thickened pleura        & 0.742 & 0.235 \\
+Lung opacity         & 0.635 & 0.150 & Tuberculosis            & 0.649 & 0.124 \\
+Lung cavity          & 0.820 & 0.188 & Pneumothorax            & 0.933 & 0.578 \\
+Lung cyst            & 0.828 & 0.085 & Emphysema               & 0.701 & 0.134 \\
+Mediastinal shift    & 0.771 & 0.163 & Atelectasis             & 0.698 & 0.135 \\
+Nodule/Mass          & 0.755 & 0.364 & Calcification           & 0.577 & 0.049 \\
+Other lesion         & 0.545 & 0.078 & Pulmonary oedema        & 0.935 & 0.428 \\
+Pleural effusion     & 0.956 & 0.706 & Increased lung markings & 0.688 & 0.086 \\
+Pleural thickening   & 0.657 & 0.191 & Elevated diaphragm      & 0.860 & 0.104 \\
+Pneumothorax         & 0.956 & 0.745 & Consolidation           & 0.881 & 0.132 \\
+Pulmonary fibrosis   & 0.718 & 0.296 &                         &       &       \\
+Rib fracture         & 0.807 & 0.172 &                         &       &       \\
+\midrule
+均值                 & 0.753 & 0.269 & 均值                    & 0.756 & 0.255 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{左右两部分为不同的数据集，类别集合不同，各行之间不对应。}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\bicaption{HarMoE在ChestX-ray14上的逐疾病零样本空间定位结果}{Disease-wise zero-shot grounding results of HarMoE on ChestX-ray14}
+\label{tab:harmoe-disease-5}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/supplementary.tex ['tab:grounding_chestxray14']
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l*{8}{c}|c}
+\toprule
+指标 & Atelectasis & Cardiomegaly & Effusion & Infiltrate & Mass & Nodule & Pneumonia & Pneumothorax & 均值 \\
+\midrule
+PG   & 0.539 & 1.000 & 0.529 & 0.764 & 0.624 & 0.266 & 0.775 & 0.459 & 0.620 \\
+Dice & 0.333 & 0.592 & 0.344 & 0.487 & 0.401 & 0.207 & 0.487 & 0.298 & 0.394 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\end{table}
+
+\paragraph{域内数据集}
+即使在与训练来源相同的数据集上，不同疾病的判别难度也相差较大。CheXpert的五类中，胸腔积液的AUC和MCC最高（0.966和0.772），实变的MCC最低（0.405）。ChestX-ray14中，心影增大（0.901）、气胸（0.900）、肺气肿（0.905）和疝（0.913）的AUC较高，浸润（0.718）、肺结节（0.736）和肺炎（0.739）较低，肺炎的MCC仅为0.124。
+
+\paragraph{域外数据集}
+OpenI中胸腔积液的AUC为0.946、MCC为0.738，肺结节仅为0.589和0.226；肺炎的AUC达到0.964，MCC却只有0.370，排序性能与固定阈值下的判别可以明显分离。VinDr-CXR包含多种少见所见：气胸和胸腔积液的AUC均为0.956，间质性肺病（ILD）和其他病变仅为0.513和0.545；锁骨骨折的AUC为0.913，MCC只有0.125。ChestDR呈长尾分布，肺水肿的AUC为0.935、MCC为0.428，膈肌抬高的AUC为0.860、MCC仅为0.104。总体上，大范围、征象明确的病变（胸腔积液、气胸、心影增大）在各数据集上都较好，小病灶（结节）、定义宽泛的类别（其他病变、ILD）以及少见类别的MCC明显偏低，宏平均的提高仍可能伴随部分类别的阈值失配。
+
+\paragraph{逐疾病定位}
+ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；肺结节的PG和Dice分别只有0.266和0.207。心影这类大结构容易包含响应最大值，但边界不一定被准确恢复；结节等小病灶则要求更精细的空间分辨能力。
+
+\subsection{消融实验}\label{sec:harmoe-ablation}
+消融实验考察三个方面：DA-MoE的作用、两项约束各自的贡献，以及多源数据扩展的效果。以下数值读自图中的数据标签。
+
+\paragraph{DA-MoE的作用}
+图\ref{fig:harmoe-damoe-full}比较了HarMoE、稀疏混合专家（Sparse MoE）\cite{fedus2022switch}和去掉DA-MoE的朴素联合训练在11个数据集上的AUC。朴素联合训练在域内的ChestX-ray14上高于HarMoE（0.822对0.810），但在全部域外数据集上均低于HarMoE，例如Montgomery由0.950降至0.917，VinDr-CXR由0.753降至0.667，OpenI由0.836降至0.680。没有共享与来源特异的显式分解时，模型倾向于编码来源特异的捷径，抬高域内得分的同时损害迁移能力。Sparse MoE以可学习的路由按输入激活专家，在RSNA、SIIM-ACR、VinDr-CXR和ChestDR等数据集上部分弥补了朴素联合训练的退化，在Montgomery（0.971）和CheXpert（0.929）上还略高于HarMoE；但在OpenI（0.722）、COVID-QU-Ex（0.765）和Shenzhen（0.804）上明显低于HarMoE（0.836、0.916和0.925）。按输入内容学习的路由不足以把来源偏差与可迁移特征分开，按数据集身份确定性路由的显式分解是改善跨域泛化的主要因素。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.48\textheight,keepaspectratio]{thesis/exp_harmoe-damoe-full.png}
+\bicaption{HarMoE、稀疏混合专家与朴素联合训练在全部数据集上的AUC}{AUC of HarMoE, sparse MoE and naive joint training on all benchmarks}
+\label{fig:harmoe-damoe-full}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/images/ablation_DS_FFE.png
+\end{figure}
+
+\paragraph{两项约束的作用}
+图\ref{fig:harmoe-reg-full}在保留专家路径的条件下，比较只使用$\mathcal L_{\mathrm{bce}}$、加入专家正则、加入正交损失和同时加入两项的四种设置。SIIM-ACR上，单独加入任一项只使AUC由0.939提高到0.940，同时加入两项达到0.943；ChestDR上差异更明显，三种设置分别为0.732、0.734和0.736，同时加入两项达到0.756，比单独使用任一项至少高0.020。两项约束的作用互补：正交损失防止专家路径重复共享路径已有的信息，专家正则限制专家的幅度以保持泛化，二者同时使用时分离才有效。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.40\textheight,keepaspectratio]{thesis/exp_harmoe-reg-full.png}
+\bicaption{正交损失与专家正则的消融}{Ablation of the orthogonality loss and expert regularization}
+\label{fig:harmoe-reg-full}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/images/ablation_HarMoE_orth.png
+\end{figure}
+
+\paragraph{监督形式与多源数据扩展}
+图\ref{fig:harmoe-scale-full}在四个域外数据集上比较三种预训练配置：MIMIC-CXR上的图文对比学习、仅在MIMIC-CXR上训练的HarMoE（保留专家模块），以及在四个数据集上训练的HarMoE。在同样使用MIMIC-CXR的条件下，以疾病级提示监督代替图文对比，四个数据集的AUC均有提高：SIIM-ACR由0.784提高到0.936，OpenI由0.703提高到0.825，VinDr-CXR由0.673提高到0.741，ChestDR由0.716提高到0.718。在此基础上加入其余三个数据集，四项结果进一步提高：ChestDR由0.718提高到0.756，VinDr-CXR由0.741提高到0.753，OpenI由0.825提高到0.836，SIIM-ACR由0.936提高到0.943。新增数据集同时改变了影像数量、疾病类别和分布覆盖，上述增益是这几方面共同作用的结果；图文对比学习则无法直接利用只有分类标签的数据集。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.45\textheight,keepaspectratio]{thesis/exp_harmoe-scale-full.png}
+\bicaption{不同监督形式与预训练数据规模下的域外AUC}{Out-of-distribution AUC under different supervision forms and pretraining data scales}
+\label{fig:harmoe-scale-full}
+% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/images/pretraining_scale_auc.png
+\end{figure}
+
+\FloatBarrier
+\section{讨论}\label{sec:harmoe-discussion}
+图\ref{fig:harmoe-umap}给出启用与关闭专家时学到的表征分布。启用专家时，特征主要按数据来源聚类；关闭专家后，不同来源的共享特征分布更为对齐，来源相关的差异主要由专家路径承担。这一观察与消融实验中朴素联合训练的域外退化相互印证。结合实验结果，本章方法还有以下几方面的局限。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.95\linewidth,height=0.67\textheight,keepaspectratio,trim={4.22bp 0.00bp 0.00bp 4.21bp},clip]{thesis/harmoe_umap.pdf}
+\bicaption{启用与关闭数据集专家时的表征分布（UMAP）}{UMAP of learned representations with dataset experts activated and deactivated}
+\label{fig:harmoe-umap}
+\end{figure}
+
+第一，来源分离的证据是间接的。UMAP只给出定性的观察，且降维结果同样受各来源疾病构成、采样数量和降维参数的影响；正交损失只约束两条路径池化特征之间的方向相关性，不能保证共享特征中不含来源信息。更直接的检验是在$\mathbf g_s$上训练来源分类器，比较启用与关闭专家时来源的可预测性，本章没有开展。
+
+第二，训练与推理的读出方式不同。线性预测器在训练中作用于$\mathbf g_f=\mathbf g_s+\mathbf g_d$，测试时只使用$\mathbf g_s$，去掉专家路径会改变各类别的logit。实验表明共享路径单独使用时性能良好，但$\mathbf g_d$在预测方向上的贡献有多大、阈值是否因此偏移，本章没有分析。
+
+第三，训练标签的质量没有单独核验。MIMIC-CXR的标签由大语言模型抽取，提示将不确定的描述归为阴性，抽取结果未经人工抽样审核；词表合并只做了大小写与空白的规范化，同义而写法不同的类别可能同时存在。
+
+第四，数据集身份只是来源差异的粗粒度代理。同一数据集内部可能包含多种设备与人群，不同数据集也可能共享相近的采集条件；确定性路由要求训练样本的来源已知，也无法对数据集内部的差异分别建模。
+
+第五，评价范围有限。本章只在零样本协议下报告AUC、MCC和定位指标，未给出置信区间，基线之间差距较小时排序可能不稳定；数据集层面的泛化也不等同于人群亚组上的公平性。不同基础模型在零样本、线性探测和全量微调等协议下的表现，以及公平性、鲁棒性和校准等方面的可靠性，需要在统一框架下系统比较，这是第\ref{chap:clinixbench}章研究的问题。
+
+\FloatBarrier
+\section{本章小结}\label{sec:harmoe-summary}
+针对多源胸片预训练中的部分标签与来源偏差问题，本章提出了HarMoE。HarMoE将MIMIC-CXR、CheXpert、ChestX-ray14和PadChest统一到229类疾病词表，以三状态标签和掩码监督避免将未标注类别当作阴性，并以疾病提示作为报告型与标签型数据共同的文本接口，使预训练数据由约36.9万幅扩展到约84.0万幅；在解码器中，以共享路径学习跨来源的病理语义，以按数据集身份确定性路由的低秩专家吸收来源特异的变化，以正交损失和专家正则约束两条路径的分工，推理时只保留共享路径。
+
+在2个域内、9个域外共11个数据集的零样本评价中，HarMoE在全部数据集上取得最高的AUC，在六个单标签数据集上的MCC均为最高，在8项定位指标中的5项取得最优；CheXpert与VinDr-CXR上的MCC以及COVID-QU-Ex上的定位仍不及最好的对比方法。消融实验表明，朴素联合训练以域外性能为代价换取域内得分，按输入路由的稀疏混合专家不能完全消除这一退化；正交损失与专家正则需要同时使用；疾病级提示监督与多源数据扩展都带来了一致的域外提升。
+
+本章的评价局限于零样本协议和判别、定位两类指标。下一章将不同的基础模型置于统一的适配协议下，从判别、公平性、鲁棒性、定位、校准和标注累积适应性等方面系统评估其可靠性。
+

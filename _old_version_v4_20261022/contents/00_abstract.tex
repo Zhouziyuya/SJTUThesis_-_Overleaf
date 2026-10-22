@@ -1,0 +1,28 @@
+% !TEX root = ../main.tex
+% 摘要数值取自各章本章小结（2026-10-21更新）。
+\begin{abstract}[lang=zh]
+医学影像智能分析依赖兼顾全局上下文、局部解剖结构与疾病语义的可迁移表征。然而，精细标注获取成本高，多来源数据在采集条件与标注规范上存在差异，基础模型的评价又多局限于单一指标和特定适配方式。本文以胸部X射线影像为对象，围绕解剖结构知识学习、多源信息整合和临床相关多维评估开展研究。
+
+第一，针对局部对应依赖特征相似度而不可靠的问题，提出PEAC，通过网格对齐裁剪由裁剪几何建立同一影像两个视图之间的精确块对应，并在教师—学生框架中联合学习全局与局部嵌入一致性。在四个分类任务上，PEAC相对ImageNet-21K全监督初始化提高0.87至3.16个百分点，局部一致性明显提高了块嵌入的解剖区分度。
+
+第二，针对一致性约束不足以表达解剖层级的问题，提出ACE及其扩展ACE-v2。ACE以跨尺度块匹配学习部分与整体之间的组合与分解；ACE-v2进一步引入块级一致性与结构独特性，以循环预训练整合三个学习视角，并在约104万张胸片上预训练。ACE-v2在八项下游任务中的七项取得最优，弱监督病灶定位的平均Pointing Game准确率达57.95\%，其冻结表征还表现出跨患者对应等未直接监督的性质。
+
+第三，针对多源胸片的部分标签与来源偏差问题，提出HarMoE，将四个数据集统一到229类疾病词表，以三状态标签和掩码监督避免将未标注类别视为阴性，并以共享路径学习跨来源的病理语义、以按数据集路由的低秩专家吸收来源特异的变化。在11个数据集的零样本评价中，HarMoE的AUC均为最高。
+
+第四，构建多维评估基准CliniXBench，在原生零样本推理、线性探测和全量微调三种协议下，从判别、亚组公平性、鲁棒性、空间定位、校准和标注累积适应性六个维度评测14个胸片基础模型。结果表明，不同协议下的模型排序并不一致，全量微调普遍增大扰动敏感性，零样本得分校准偏差明显，低标注阶段的排名难以由高标注阶段推断。
+
+研究表明，解剖结构先验与多源监督能够支持可迁移的医学影像表征，但模型在不同任务和可靠性维度上的表现并不必然同向变化。方法设计需要与协议明确、维度完整的评价相结合，才能准确界定其适用范围。
+\end{abstract}
+\begin{abstract}[lang=en]
+Transferable representations for medical image analysis must capture global context, local anatomy, and disease semantics. Fine-grained annotations such as organ contours and lesion locations are costly, data from different hospitals vary in acquisition and labeling conventions, and foundation models are often evaluated with a single metric under a single adaptation setting. This dissertation addresses these challenges in chest radiography through anatomical representation learning, multi-source integration, and multidimensional reliability evaluation.
+
+First, PEAC establishes exact patch correspondence between two views of the same image through grid-aligned cropping and jointly learns global and local embedding consistency in a student--teacher framework. On four classification tasks, PEAC improves on ImageNet-21K supervised initialization by 0.87 to 3.16 percentage points, and local consistency markedly sharpens the anatomical discriminability of patch embeddings.
+
+Second, ACE learns part--whole relationships through composition and decomposition with cross-scale patch matching and Gaussian-smoothed targets. ACE-v2 further adds patch-level consistency and structural uniqueness from concentric multi-scale crops, integrates the three perspectives through cyclic pretraining on about 1.04 million radiographs, achieves the best results on seven of eight downstream tasks, reaches a mean pointing-game accuracy of 57.95\% in weakly supervised localization, and its frozen embeddings exhibit cross-patient correspondence and bilateral symmetry without direct supervision.
+
+Third, HarMoE unifies four datasets into a 229-class disease vocabulary with tri-state labels and masked supervision, expanding pretraining data from about 0.37 to 0.84 million images. Its decoder separates a shared pathway for cross-source pathology semantics from dataset-routed low-rank experts for source-specific variation, and it achieves the highest zero-shot AUC on all 11 evaluation datasets.
+
+Fourth, CliniXBench evaluates 14 chest X-ray foundation models under native zero-shot inference, linear probing, and full fine-tuning across discrimination, subgroup fairness, robustness, visual grounding, calibration, and data-accrual resilience. Model rankings differ across protocols, full fine-tuning generally increases perturbation sensitivity, zero-shot scores are poorly calibrated, and rankings under scarce labels do not predict those under abundant labels.
+
+Anatomical priors and multi-source supervision support transferable representations, yet gains across tasks and reliability dimensions are not necessarily aligned. Because pretraining, adaptation, and available supervision jointly determine model behavior, protocol-aware, multidimensional evaluation is essential to establish the scope of these methods.
+\end{abstract}

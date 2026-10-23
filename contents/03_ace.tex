@@ -30,9 +30,9 @@
 \FloatBarrier
 \section{方法}\label{sec:ace-method}
 \subsection{总体框架}
-ACE与ACE-v2均采用教师—学生框架。学生编码器$f_{\theta_s}$通过反向传播更新；教师编码器$f_{\theta_t}$与学生结构相同，不接收梯度，按式\eqref{eq:ema}以学生参数的指数移动平均（exponential moving average，EMA）更新，ACE与ACE-v2的动量系数均按余弦规律由0.996增至1。两者都利用Transformer按空间位置排列的patch输出构造patch级匹配矩阵，下游迁移时使用教师编码器的权重。
+ACE与ACE-v2是前后衔接的两项工作。ACE是本文最先提出的方法，已发表于WACV 2025\cite{zhou2025ace}，它在全局一致性的基础上引入组合与分解，学习解剖结构的部分—整体关系。ACE-v2在ACE的基础上扩展而来：保留组合分解视角，另外新增patch级一致性与结构独特性两个学习视角，不再单独使用ACE的全局一致性项，并以循环预训练代替ACE的损失加权求和来整合三个视角。两项工作的组成比较见表\ref{tab:ace-evolution}。
 
-两项工作的组成见表\ref{tab:ace-evolution}。ACE由全局一致性与组合分解两部分构成，各项损失加权求和后联合优化。ACE-v2保留组合分解，新增patch级一致性与结构独特性，不再单独使用ACE的全局一致性项；三个学习视角共享同一编码器，各自配有任务头，并按训练轮次交替优化（图\ref{fig:acev2-arch}）。下文依次介绍跨尺度网格裁剪（第\ref{sec:ace-grid}节）、组合与分解（第\ref{sec:ace-comp}节）、一致性（第\ref{sec:ace-cons}节）、独特性（第\ref{sec:ace-uniq}节）以及多视角的整合方式（第\ref{sec:ace-train}节）。
+ACE与ACE-v2均采用教师—学生框架。学生编码器$f_{\theta_s}$通过反向传播更新；教师编码器$f_{\theta_t}$与学生结构相同，不接收梯度，按式\eqref{eq:ema}以学生参数的指数移动平均（exponential moving average，EMA）更新，ACE与ACE-v2的动量系数均按余弦规律由0.996增至1。两者都利用Transformer按空间位置排列的patch输出构造patch级匹配矩阵，下游迁移时使用教师编码器的权重。ACE-v2的三个学习视角共享同一编码器，各自配有任务头，并按训练轮次交替优化（图\ref{fig:acev2-arch}）。下文依次介绍跨尺度网格裁剪（第\ref{sec:ace-grid}节）、组合与分解（第\ref{sec:ace-comp}节）、一致性（第\ref{sec:ace-cons}节）、独特性（第\ref{sec:ace-uniq}节）以及多视角的整合方式（第\ref{sec:ace-train}节）。
 
 \begin{table}[htbp]
 \centering
@@ -130,7 +130,7 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
 \end{figure}
 
 \subsection{一致性视角}\label{sec:ace-cons}
-一致性视角在同一尺度上约束重叠patch的嵌入。从网格中随机取两个均由$n\times n$个网格单元组成的视图$C_1$和$C_2$，分别输入学生和教师，得到$Y_s,Y_t\in\mathbb R^{d\times N}$，构造匹配矩阵
+一致性视角在同一尺度上约束重叠patch的嵌入（图\ref{fig:acev2-consistency}）。从网格中随机取两个均由$n\times n$个网格单元组成的视图$C_1$和$C_2$，分别输入学生和教师，得到$Y_s,Y_t\in\mathbb R^{d\times N}$，构造匹配矩阵
 \begin{equation}
  M_{\mathrm{cons}}=\operatorname{sigmoid}\bigl(Y_s^{\top}Y_t\bigr)\in\mathbb R^{N\times N}.
 \end{equation}
@@ -141,22 +141,36 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
 \end{equation}
 其中$\alpha_{\mathrm{s}}=0.9$。一致性视角与组合分解视角使用相同形式的目标与损失，区别在于两个视图的尺度相同，patch之间是一一对应而非四对一的关系。与第\ref{chap:peac}章的局部嵌入一致性相比，该目标不仅拉近对应patch，也按距离推远不对应的patch。
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{thesis/acev2_consistency.pdf}
+\bicaption{ACE-v2通过同尺度patch匹配学习一致性}{Learning consistency through same-scale patch matching in ACE-v2}
+\label{fig:acev2-consistency}
+\end{figure}
+
 \subsection{独特性视角}\label{sec:ace-uniq}
-独特性视角希望同一解剖结构在不同尺度和不同患者之间获得相近的嵌入，不同结构的嵌入则彼此分离。从原图$I$中随机取出边长为影像短边$r$倍的锚定区域（anchor region）$P$。裁剪比例$r$取自预设的粗细交替序列（$1,0.75,0.5,0.25,0.125,0.375,\dots$），每30轮切换一次，使锚定区域在粗细两种尺度之间交替。在$P$内以中心对齐的方式生成2个全局裁剪（global crops，面积为$P$的80\%--100\%）和4个局部裁剪（local crops，面积为$P$的40\%--100\%），均缩放至网络输入尺寸，组成同心多尺度裁剪集合$\mathcal C$（$|\mathcal C|=6$），其中全局裁剪构成子集$\mathcal G$。各裁剪经随机增强$\tau(\cdot)$后，学生接收$\mathcal C$中的全部裁剪，教师只接收$\mathcal G$中的两个全局裁剪。映射头$g$将patch embedding聚合为全局嵌入（Swin backbone将最后一级的全部patch embedding展平后经线性层与ReLU映射，ViT backbone直接取[CLS] token），三层MLP构成的投影头（projection head）$h$再将其投影为输出$z$：
+独特性视角希望同一解剖结构在不同尺度和不同患者之间获得相近的嵌入，不同结构的嵌入则彼此分离（图\ref{fig:acev2-uniqueness-arch}）。从原图$I$中随机取出边长为影像短边$r$倍的锚定区域（anchor region）$P$。裁剪比例$r$取自预设的粗细交替序列（$1,0.75,0.5,0.25,0.125,0.375,\dots$），每30轮切换一次，使锚定区域在粗细两种尺度之间交替。在$P$内以中心对齐的方式生成2个全局裁剪（global crops，面积为$P$的80\%--100\%）和4个局部裁剪（local crops，面积为$P$的40\%--100\%），均缩放至网络输入尺寸，组成同心多尺度裁剪集合$\mathcal C$（$|\mathcal C|=6$）。$\mathcal C$中的各裁剪经随机增强$\tau(\cdot)$后输入学生，锚定区域$P$本身输入教师。映射头$g$将patch embedding聚合为全局嵌入（Swin backbone将最后一级的全部patch embedding展平后经线性层与ReLU映射，ViT backbone直接取[CLS] token），三层MLP构成的投影头（projection head）$h$再将其投影为输出$z$：
 \begin{equation}
  z_s(c)=h_{\theta_s}\bigl(g_{\theta_s}(f_{\theta_s}(\tau(c)))\bigr),\quad c\in\mathcal C;\qquad
- z_t(c')=h_{\theta_t}\bigl(g_{\theta_t}(f_{\theta_t}(\tau(c')))\bigr),\quad c'\in\mathcal G.
+ z_t=h_{\theta_t}\bigl(g_{\theta_t}(f_{\theta_t}(P))\bigr).
 \end{equation}
 以温度$\tau_t$、$\tau_s$对输出做softmax归一化，得到教师分布$p_t$与学生分布$p_s$，其第$i$维为
 \begin{equation}
- p_t^{(i)}(c')=\frac{\exp\bigl((z_t^{(i)}(c')-m^{(i)})/\tau_t\bigr)}{\sum_{k=1}^{K}\exp\bigl((z_t^{(k)}(c')-m^{(k)})/\tau_t\bigr)},\qquad
+ p_t^{(i)}=\frac{\exp\bigl((z_t^{(i)}-m^{(i)})/\tau_t\bigr)}{\sum_{k=1}^{K}\exp\bigl((z_t^{(k)}-m^{(k)})/\tau_t\bigr)},\qquad
  p_s^{(i)}(c)=\frac{\exp\bigl(z_s^{(i)}(c)/\tau_s\bigr)}{\sum_{k=1}^{K}\exp\bigl(z_s^{(k)}(c)/\tau_s\bigr)},
 \end{equation}
-其中$K=65536$为输出维数，$\tau_s=0.1$，$\tau_t=0.04$。与DINO相同，教师输出在softmax前减去中心向量$m$，$m$为教师输出批均值的EMA（动量0.9），用于防止表征坍塌（representation collapse）。独特性损失为各全局裁剪的教师分布与其余裁剪的学生分布之间的交叉熵：
+其中$K=65536$为输出维数，$\tau_s=0.1$，$\tau_t=0.04$。与DINO相同，教师输出在softmax前减去中心向量$m$，$m$为教师输出批均值的EMA（动量0.9），用于防止表征坍塌（representation collapse）。独特性损失为锚定区域的教师分布与各同心裁剪的学生分布之间的交叉熵：
 \begin{equation}
- \mathcal L_{\mathrm{uniq}}=-\frac{1}{|\mathcal G|(|\mathcal C|-1)}\sum_{c'\in\mathcal G}\sum_{c\in\mathcal C,\,c\neq c'}\sum_{i=1}^{K}p_t^{(i)}(c')\log p_s^{(i)}(c).
+ \mathcal L_{\mathrm{uniq}}=-\frac{1}{|\mathcal C|}\sum_{c\in\mathcal C}\sum_{i=1}^{K}p_t^{(i)}\log p_s^{(i)}(c).
 \end{equation}
 同心裁剪使不同尺度的观察共享同一中心结构，周围上下文则随尺度变化；不同锚定区域的中心落在不同结构上。训练中不使用任何器官或标志点（landmark）标签，输出维度也不对应解剖类别。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{thesis/acev2_uniqueness_arch.pdf}
+\bicaption{ACE-v2通过同心多尺度裁剪学习独特性}{Learning uniqueness through concentric multi-scale crops in ACE-v2}
+\label{fig:acev2-uniqueness-arch}
+\end{figure}
 
 \subsection{多视角的整合}\label{sec:ace-train}
 \paragraph{ACE的加权求和}

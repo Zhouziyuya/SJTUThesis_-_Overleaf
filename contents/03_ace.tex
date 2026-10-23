@@ -120,7 +120,7 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
  M_{\mathrm{decomp}}=\operatorname{sigmoid}\bigl(Y_t^{\top}D_{\theta_s}(Y_s)\bigr)\in\mathbb R^{N\times4N},\qquad
  \mathcal L_{\mathrm{decomp}}=\mathrm{CE}_{\alpha_{\mathrm{d}}}\bigl(M_{\mathrm{decomp}},T_{\mathrm{decomp}}\bigr),
 \end{equation}
-目标矩阵$T_{\mathrm{decomp}}$按式\eqref{eq:ace-target}构造，$\alpha_{\mathrm{d}}=0.99$。组合分解视角的损失为$\mathcal L_{\mathrm{cd}}=\mathcal L_{\mathrm{comp}}+\mathcal L_{\mathrm{decomp}}$。组合与分解分别由学生的预测头与教师的目标构成，两个映射不要求互为逆运算。ACE中组合头与分解头均为两层MLP，ACE-v2中为三层MLP。整个过程如图\ref{fig:ace-arch}所示。
+目标矩阵$T_{\mathrm{decomp}}$按式\eqref{eq:ace-target}构造，$\alpha_{\mathrm{d}}=0.99$。组合分解视角的损失为$\mathcal L_{\mathrm{cd}}=\mathcal L_{\mathrm{comp}}+\mathcal L_{\mathrm{decomp}}$。组合与分解分别由学生的预测头与教师的目标构成，两个映射不要求互为逆运算。ACE中组合头与分解头均为两层MLP。整个过程如图\ref{fig:ace-arch}所示。
 
 \begin{figure}[htbp]
 \centering

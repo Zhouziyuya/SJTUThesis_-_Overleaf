@@ -3,7 +3,7 @@
 % 数值取自ACE会议论文（zzy_papers/ACE_arxiv_WACV/main.tex）与ACE-v2投稿稿（zzy_papers/ACE-v2_Submitting_MedIA/sections/*.tex）。
 \chapter{基于组合分解与结构独特性的层级解剖表征学习}\label{chap:ace}
 \section{引言}\label{sec:ace-intro}
-胸片中的解剖结构至少表现出三方面的规律。其一是跨患者的一致性（图\ref{fig:acev2-motivation}(a)）：心脏、肺野和脊柱等主要结构的相对位置在不同个体之间大体稳定。其二是结构之间的差异（图\ref{fig:acev2-motivation}(b)）：肺、心脏和膈肌等结构各有特定的形态、边界与位置，在同一影像中彼此可分。其三是层级组织（图\ref{fig:acev2-motivation}(c)）：较大的解剖实体由较小的功能单元逐级构成，例如左肺由上叶和下叶组成。以影像自身构造监督学习解剖表征时，预训练目标需要分别对应这三方面的规律。
+胸片中的解剖结构至少表现出三方面的规律。其一是跨患者的一致性（图\ref{fig:acev2-motivation}(a)）：心脏、肺野和脊柱等主要结构的相对位置在不同个体之间大体稳定。其二是结构之间的差异（图\ref{fig:acev2-motivation}(b)）：肺、心脏和膈肌等结构各有特定的形态、边界与位置，在同一影像中彼此可分。其三是层级组织（图\ref{fig:acev2-motivation}(c)）：较大的解剖实体由较小的功能单元逐级构成，例如左肺由上叶和下叶组成。这三方面的规律为自监督预训练目标的设计提供了参考，本章据此分别设计一致性、独特性与组合分解三个学习目标。
 
 \begin{figure}[htbp]
 \centering

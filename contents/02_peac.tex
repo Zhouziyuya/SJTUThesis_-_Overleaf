@@ -258,7 +258,7 @@ Backbone & 预训练数据 & 预训练方法 & ChestX-ray14 & CheXpert & Shenzhe
 \end{table}
 
 \paragraph{与胸片自监督预训练的比较}
-表\ref{tab:peac-medical}在相同预训练数据（ChestX-ray14）和相同微调分辨率（$224\times224$）下比较各自监督方法。ResNet-50上的方法与Transformer backbone不同，仅作参考。在ViT-B backbone上，PEAC$^{-3}$在四个任务上均高于SimMIM，CheXpert AUC由83.48提高到88.10。与本章关系最直接的是SwinV1-B backbone上PEAC$^{-1}$与POPAR$^{-1}$的比较：二者共享patch顺序预测与外观恢复，区别仅在于PEAC增加了教师分支以及全局、局部嵌入一致性。PEAC$^{-1}$在四个任务上分别提高1.39、0.48、0.36和0.12个百分点，增益在ChestX-ray14上最大，在RSNA Pneumonia上最小且不显著。
+表\ref{tab:peac-medical}在相同预训练数据（ChestX-ray14）和相同微调分辨率（$224\times224$）下比较各自监督方法。在ViT-B backbone上，PEAC$^{-3}$在四个任务上均高于SimMIM，CheXpert AUC由83.48提高到88.10。与本章关系最直接的是SwinV1-B backbone上PEAC$^{-1}$与POPAR$^{-1}$的比较：二者共享patch顺序预测与外观恢复，区别仅在于PEAC增加了教师分支以及全局、局部嵌入一致性。PEAC$^{-1}$在四个任务上分别提高1.39、0.48、0.36和0.12个百分点，增益在ChestX-ray14上最大，在RSNA Pneumonia上最小且不显著。
 
 \begin{table}[htbp]
 \centering
@@ -426,7 +426,7 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 \end{figure}
 
 \paragraph{解剖标志点嵌入分布}
-从ChestLandmarks（1000张胸片，每张标注54个解剖标志点，见第\ref{sec:ace-exp}节）中选取7个标志点，提取各标志点所在patch的嵌入并用t-SNE降维，结果如图\ref{fig:peac-tsne-full}所示。PEAC的7类标志点各自形成边界清晰的簇；SimMIM与POPAR中不同标志点大面积重叠，DINO的簇之间也存在明显交叠。去掉局部嵌入一致性的PEAC$_{(o,a,g)}$虽然仍能形成若干簇，但簇边界模糊，部分标志点相互渗入。结合消融结果可以看到，局部嵌入一致性对分类指标的提升虽小，却明显提高了patch embedding对不同解剖结构的区分度。t-SNE的簇形态受降维参数影响，这一结论还需以聚类纯度等定量指标进一步确认。
+从ChestLandmarks（1000张胸片，每张标注54个解剖标志点，见第\ref{sec:ace-exp}节）中选取7个标志点，提取各标志点所在patch的嵌入并用t-SNE降维，结果如图\ref{fig:peac-tsne-full}所示。PEAC的7类标志点各自形成边界清晰的簇；SimMIM与POPAR中不同标志点大面积重叠，DINO的簇之间也存在明显交叠。去掉局部嵌入一致性的PEAC$_{(o,a,g)}$虽然仍能形成若干簇，但簇边界模糊，部分标志点相互渗入。结合消融结果可以看到，局部嵌入一致性对分类指标的提升虽小，却明显提高了patch embedding对不同解剖结构的区分度。
 
 \begin{figure}[htbp]
 \centering
@@ -437,7 +437,7 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 \end{figure}
 
 \paragraph{零样本共同分割}
-采用Amir等提出的基于Transformer稠密特征的共同分割方法\cite{amir2021deep}，在不使用任何标注、不经微调的条件下，对一组胸片中共有的结构进行联合分割，结果如图\ref{fig:peac-coseg-full}所示。颈肩区域、上肺野、下肺野、纵隔和腹部被分离为不同的成分，且同一成分在不同胸片中对应相同的解剖区域，说明PEAC的patch特征能够区分这些区域。该结果同样为定性展示，不能替代有监督分割的Dice评估。
+采用Amir等提出的基于Transformer稠密特征的共同分割方法\cite{amir2021deep}，在不使用任何标注、不经微调的条件下，对一组胸片中共有的结构进行联合分割，结果如图\ref{fig:peac-coseg-full}所示。颈肩区域、上肺野、下肺野、纵隔和腹部被分离为不同的成分，且同一成分在不同胸片中对应相同的解剖区域，说明PEAC的patch特征能够区分这些区域。
 
 \begin{figure}[htbp]
 \centering

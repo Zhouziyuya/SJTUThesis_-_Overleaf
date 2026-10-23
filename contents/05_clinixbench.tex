@@ -227,7 +227,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
  \mathrm{Dice}(S,G)=\frac{2|S\cap G|}{|S|+|G|}.
  \label{eq:clinix-dice}
 \end{equation}
-结果先在运行与数据集—疾病观测上平均，再将语义等价的标签合并为23类，各疾病等权汇总。两项指标衡量的都是“模型—解释方法”整体与专家标注的空间对应，不代表决策的因果依据\cite{saporta2022benchmarking}。
+结果先在运行与数据集—疾病观测上平均，再将语义等价的标签合并为23类，各疾病等权汇总。两项指标衡量的都是“模型—解释方法”整体与专家标注的空间对应\cite{saporta2022benchmarking}。
 
 \paragraph{校准}
 校准在14类统一疾病上评价，采用期望校准误差（expected calibration error，ECE）、有符号校准误差（signed calibration error）和Brier分数（Brier score）\cite{hwang2020recalibration,rajaraman2022calibration,sambyal2023calibration}。对每个模型、来源数据集和疾病按one-vs-rest方式计算，并在各来源测试集内部分别计算，以免混合不同患病率机构的概率。将$N$个预测$p_i$按置信度分入$M=15$个等宽区间$B_1,\dots,B_M$，ECE为
@@ -277,7 +277,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 零样本排序高度依赖数据集。RadZero在9个设置中的5个（COVID-QU-Ex、SIIM-ACR、ChestDR、VinDr-local和BRAX）取得最高的AUC，CARZero在3个设置（CheXpert、ChestX-ray14和VinDr-global）领先，CheXzero在RSNA Pneumonia上领先；平均AUC以RadZero最高（82.9\%），CARZero次之（81.6\%）。在ChestX-ray14、ChestDR、VinDr-local和BRAX等含有大量细粒度、相互共现所见的数据集上，零样本性能普遍较低。这些数据集在病理构成、患病率、标注流程和采集来源上也各不相同，因此这一现象反映的是零样本迁移对数据集的依赖，不能只归因于类别数量。
 
 \paragraph{线性探测与全量微调}
-匹配适配下的排序与零样本明显不同。Ark+在线性探测和全量微调下均在9个设置中的8个领先（线性探测下RadZero在COVID-QU-Ex上领先，微调后CARZero在RSNA Pneumonia上领先），即在18个数据集—协议组合中的16个排名第一，平均AUC分别为90.8\%和91.2\%；Foundation X在多个数据集上同样具有竞争力。SL组只有两个模型，这一优势不宜直接推广为范式层面的结论。CARZero是适配后最具竞争力的VLP编码器：线性探测下在RSNA Pneumonia、VinDr-global和VinDr-local上分别达到89.19\%、94.48\%和92.21\%，均接近Ark+；微调后在RSNA Pneumonia上以89.67\%略高于Ark+的89.51\%。RAD-DINO微调后在CheXpert和ChestX-ray14上分别达到89.80\%和83.61\%，MAVL在VinDr-local上达到90.73\%。零样本表现既不能预判冻结表征的质量，也不能预判充分适配后的结果。
+匹配适配下的排序与零样本明显不同。Ark+在线性探测和全量微调下均在9个设置中的8个领先（线性探测下RadZero在COVID-QU-Ex上领先，微调后CARZero在RSNA Pneumonia上领先），即在18个数据集—协议组合中的16个排名第一，平均AUC分别为90.8\%和91.2\%；Foundation X在多个数据集上同样具有竞争力。CARZero是适配后最具竞争力的VLP编码器：线性探测下在RSNA Pneumonia、VinDr-global和VinDr-local上分别达到89.19\%、94.48\%和92.21\%，均接近Ark+；微调后在RSNA Pneumonia上以89.67\%略高于Ark+的89.51\%。RAD-DINO微调后在CheXpert和ChestX-ray14上分别达到89.80\%和83.61\%，MAVL在VinDr-local上达到90.73\%。零样本表现既不能预判冻结表征的质量，也不能预判充分适配后的结果。
 
 全量微调对不同模型的作用有三种情形。Ark+和CARZero等冻结表征已较强的模型增益有限；Lamps和Adam-v2等冻结表征较弱的模型明显改善；部分模型反而退化，最明显的是RadZero，它在线性探测下于COVID-QU-Ex上领先，微调后在ChestX-ray14和SIIM-ACR上明显下降或不稳定。微调同时压缩了模型之间的差距：COVID-QU-Ex上线性探测结果分布较宽，微调后14个模型中有11个超过99.4\%。ImageNet初始化的编码器微调后也缩小了与胸片专用模型的大部分差距，随机初始化的模型则明显较弱。领域预训练的价值在本地监督有限或编码器基本冻结时最为突出。
 

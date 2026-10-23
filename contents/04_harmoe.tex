@@ -303,10 +303,10 @@ Shenzhen     & 域外 & 单标签 & 肺结核 & --   & 全部662幅 \\
 \end{table}
 
 \paragraph{排序性能}
-HarMoE在全部11个数据集上取得最高的AUC。在多标签任务中（表\ref{tab:harmoe-multilabel}），HarMoE相对各列次优方法的AUC增量为：CheXpert 0.002、ChestX-ray14 0.014、OpenI 0.018、ChestDR 0.040、VinDr-CXR 0.004。增量最大的ChestDR是长尾分布的域外数据集，HarMoE为0.756，次优的CheXzero为0.716；域内的CheXpert上，CARZero、MedKLIP、MAVL等方法的AUC已在0.90以上，HarMoE的优势很小。单标签任务全部为域外数据（表\ref{tab:harmoe-single}），HarMoE相对次优方法的AUC增量为：COVID-QU-Ex 0.046（MAVL，0.870）、RSNA 0.029（MAVL，0.907）、Montgomery 0.029（BioViL，0.921）、SIIM-ACR 0.012（RadZero，0.931）、Shenzhen 0.009（RadZero，0.916）和JSRT 0.002（RadZero，0.738）。增量最大的COVID-QU-Ex所含的COVID-19不在训练词表中，这表明模型能够借助文本编码器中的语义关联识别未见过的疾病概念。JSRT与Shenzhen上的差距较小，在未给出置信区间的情况下不宜视为稳定的优势。
+HarMoE在全部11个数据集上取得最高的AUC。在多标签任务中（表\ref{tab:harmoe-multilabel}），HarMoE相对各列次优方法的AUC增量为：CheXpert 0.002、ChestX-ray14 0.014、OpenI 0.018、ChestDR 0.040、VinDr-CXR 0.004。增量最大的ChestDR是长尾分布的域外数据集，HarMoE为0.756，次优的CheXzero为0.716；域内的CheXpert上，CARZero、MedKLIP、MAVL等方法的AUC已在0.90以上，HarMoE的优势很小。单标签任务全部为域外数据（表\ref{tab:harmoe-single}），HarMoE相对次优方法的AUC增量为：COVID-QU-Ex 0.046（MAVL，0.870）、RSNA 0.029（MAVL，0.907）、Montgomery 0.029（BioViL，0.921）、SIIM-ACR 0.012（RadZero，0.931）、Shenzhen 0.009（RadZero，0.916）和JSRT 0.002（RadZero，0.738）。增量最大的COVID-QU-Ex所含的COVID-19不在训练词表中，这表明模型能够借助文本编码器中的语义关联识别未见过的疾病概念。
 
 \paragraph{固定阈值下的判别性能}
-HarMoE在六个单标签数据集上的MCC均为最高，其中RSNA为0.726，比次优的BioViL-T（0.675）高0.051；COVID-QU-Ex为0.675，比MAVL（0.585）高0.090；Montgomery为0.878，比BioViL（0.823）高0.055。多标签任务中，ChestX-ray14、OpenI和ChestDR的MCC分别为0.305、0.464和0.255，比次优方法高0.035、0.070和0.035，AUC的提高在这些数据集上同样转化为更可靠的二值判定。MCC与AUC的排序并不总是一致：CheXpert上HarMoE的AUC（0.926）略高于CARZero（0.924），MCC（0.603）却低于CARZero（0.609）和MAVL（0.606）；VinDr-CXR上HarMoE的MCC（0.269）低于RadZero（0.284）。排序性能更高不必然带来更好的阈值判别，实际使用时仍需要在目标数据上确定工作点。
+HarMoE在六个单标签数据集上的MCC均为最高，其中RSNA为0.726，比次优的BioViL-T（0.675）高0.051；COVID-QU-Ex为0.675，比MAVL（0.585）高0.090；Montgomery为0.878，比BioViL（0.823）高0.055。多标签任务中，ChestX-ray14、OpenI和ChestDR的MCC分别为0.305、0.464和0.255，比次优方法高0.035、0.070和0.035，AUC的提高在这些数据集上同样转化为更可靠的二值判定。MCC与AUC的排序并不总是一致：CheXpert上HarMoE的AUC（0.926）略高于CARZero（0.924），MCC（0.603）却低于CARZero（0.609）和MAVL（0.606）；VinDr-CXR上HarMoE的MCC（0.269）低于RadZero（0.284）。排序性能更高不必然带来更好的阈值判别。
 
 \subsection{零样本空间定位}\label{sec:harmoe-ground}
 表\ref{tab:harmoe-ground-pg}比较了六种能够输出类别注意力图的方法在四个数据集上的定位性能。
@@ -463,7 +463,7 @@ Dice & 0.333 & 0.592 & 0.344 & 0.487 & 0.401 & 0.207 & 0.487 & 0.298 & 0.394 \\
 即使在与训练来源相同的数据集上，不同疾病的分类难度也相差较大。CheXpert的五类中，胸腔积液的AUC和MCC最高（0.966和0.772），实变的MCC最低（0.405）。ChestX-ray14中，心影增大（0.901）、气胸（0.900）、肺气肿（0.905）和疝（0.913）的AUC较高，浸润（0.718）、肺结节（0.736）和肺炎（0.739）较低，肺炎的MCC仅为0.124。
 
 \paragraph{域外数据集}
-OpenI中胸腔积液的AUC为0.946、MCC为0.738，肺结节仅为0.589和0.226；肺炎的AUC达到0.964，MCC却只有0.370，排序性能与固定阈值下的判别可以明显分离。VinDr-CXR包含多种少见所见：气胸和胸腔积液的AUC均为0.956，间质性肺病（ILD）和其他病变仅为0.513和0.545；锁骨骨折的AUC为0.913，MCC只有0.125。ChestDR呈长尾分布，肺水肿的AUC为0.935、MCC为0.428，膈肌抬高的AUC为0.860、MCC仅为0.104。总体上，大范围、征象明确的病变（胸腔积液、气胸、心影增大）在各数据集上都较好，小病灶（结节）、定义宽泛的类别（其他病变、ILD）以及少见类别的MCC明显偏低，宏平均（macro-average）的提高仍可能伴随部分类别的阈值失配。
+OpenI中胸腔积液的AUC为0.946、MCC为0.738，肺结节仅为0.589和0.226；肺炎的AUC达到0.964，MCC却只有0.370，排序性能与固定阈值下的判别可以明显分离。VinDr-CXR包含多种少见所见：气胸和胸腔积液的AUC均为0.956，间质性肺病（ILD）和其他病变仅为0.513和0.545；锁骨骨折的AUC为0.913，MCC只有0.125。ChestDR呈长尾分布，肺水肿的AUC为0.935、MCC为0.428，膈肌抬高的AUC为0.860、MCC仅为0.104。总体上，大范围、征象明确的病变（胸腔积液、气胸、心影增大）在各数据集上都较好，小病灶（结节）、定义宽泛的类别（其他病变、ILD）以及少见类别的MCC明显偏低。
 
 \paragraph{逐疾病定位}
 ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；肺结节的PG和Dice分别只有0.266和0.207。心影这类大结构容易包含响应最大值，但边界不一定被准确恢复；结节等小病灶则要求更精细的空间分辨能力。
@@ -494,7 +494,7 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 \end{figure}
 
 \paragraph{监督形式与多源数据扩展}
-图\ref{fig:harmoe-scale-full}在四个域外数据集上比较三种预训练配置：MIMIC-CXR上的图文对比学习、仅在MIMIC-CXR上训练的HarMoE（保留专家模块），以及在四个数据集上训练的HarMoE。在同样使用MIMIC-CXR的条件下，以疾病级提示监督代替图文对比，四个数据集的AUC均有提高：SIIM-ACR由0.784提高到0.936，OpenI由0.703提高到0.825，VinDr-CXR由0.673提高到0.741，ChestDR由0.716提高到0.718。在此基础上加入其余三个数据集，四项结果进一步提高：ChestDR由0.718提高到0.756，VinDr-CXR由0.741提高到0.753，OpenI由0.825提高到0.836，SIIM-ACR由0.936提高到0.943。新增数据集同时改变了影像数量、疾病类别和分布覆盖，上述增益是这几方面共同作用的结果；图文对比学习则无法直接利用只有分类标签的数据集。
+图\ref{fig:harmoe-scale-full}在四个域外数据集上比较三种预训练配置：MIMIC-CXR上的图文对比学习、仅在MIMIC-CXR上训练的HarMoE（保留专家模块），以及在四个数据集上训练的HarMoE。在同样使用MIMIC-CXR的条件下，以疾病级提示监督代替图文对比，四个数据集的AUC均有提高：SIIM-ACR由0.784提高到0.936，OpenI由0.703提高到0.825，VinDr-CXR由0.673提高到0.741，ChestDR由0.716提高到0.718。在此基础上加入其余三个数据集，四项结果进一步提高：ChestDR由0.718提高到0.756，VinDr-CXR由0.741提高到0.753，OpenI由0.825提高到0.836，SIIM-ACR由0.936提高到0.943。
 
 \begin{figure}[htbp]
 \centering

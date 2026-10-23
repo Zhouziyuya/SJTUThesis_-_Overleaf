@@ -73,7 +73,7 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 在默认设置下，两个起点在每个方向上最多相差$(N-1)-k=4$个patch，两个视图的重叠率因此介于$(10/14)^2\approx51\%$与100\%之间。重叠率越低，可用的patch对越少；重叠率越高，两个视图的内容越接近。这一范围由$N$与$k$共同决定，本章未单独考察其影响。
 
 \subsection{全局嵌入一致性}
-学生参数$\theta_s$由梯度下降更新；教师不回传梯度，其参数$\theta_t$按EMA\cite{tarvainen2017mean}跟随学生：
+学生参数$\theta_s$由梯度下降更新；教师分支不参与反向传播，其参数$\theta_t$按EMA方式由学生参数更新\cite{tarvainen2017mean}：
 \begin{equation}
  \theta_t\leftarrow\mu\theta_t+(1-\mu)\theta_s,
  \label{eq:ema}
@@ -157,7 +157,7 @@ JSRT & 肺、心脏、锁骨分割 & 247张，$2048\times2048$，12位灰度 & �
 \end{table}
 
 \paragraph{模型配置}
-PEAC默认采用SwinV1-B\cite{liu2021swin}骨干网络（backbone）。SwinV1-B的层级结构使$224\times224$输入的最后一级特征图只有$7\times7$个patch；将预训练输入提高到$448\times448$、同时保持视图覆盖的组织范围不变，可得到$14\times14=196$个可打乱patch，与ViT-B\cite{dosovitskiy2020image}在$224\times224$输入下的patch数相同。为控制计算开销，实验还使用了三个简化版本（缩减输入分辨率或更换backbone），各版本的配置见表\ref{tab:peac-versions}。
+PEAC默认采用SwinV1-B\cite{liu2021swin}骨干网络（backbone）。预训练输入为$448\times448$，可得到$14\times14=196$个可打乱patch，与ViT-B\cite{dosovitskiy2020image}在$224\times224$输入下的patch数相同。为控制计算开销，实验还使用了三个简化版本（缩减输入分辨率或更换backbone），各版本的配置见表\ref{tab:peac-versions}。
 
 \begin{table}[htbp]
 \centering
@@ -288,12 +288,12 @@ Backbone & 预训练方法 & ChestX-ray14 & CheXpert & Shenzhen & RSNA Pneumonia
 \tablenote{全部模型均在ChestX-ray14上预训练，并以$224\times224$分辨率微调；指标同表\ref{tab:peac-classification}。青色底表示与最优结果无显著差异（$p=0.05$）。}
 \end{table}
 
-\paragraph{微调分辨率的影响}
-PEAC与PEAC$^{-1}$使用同一预训练模型，仅微调分辨率不同。将微调输入由$224\times224$提高到$448\times448$后，四个任务分别提高0.88、0.17、0.22和0.69个百分点（表\ref{tab:peac-classification}）。这一差异来自下游可见的影像细节与任务头所处理的空间网格，不属于预训练目标的消融。
+\paragraph{下游微调分辨率的影响}
+PEAC与PEAC$^{-1}$使用同一预训练模型，仅下游微调分辨率不同。将微调输入由$224\times224$提高到$448\times448$后，四个任务分别提高0.88、0.17、0.22和0.69个百分点（表\ref{tab:peac-classification}）。
 
 \subsection{有限标注与器官分割}\label{sec:peac-limited}
 \paragraph{有限标注条件下的分类}
-固定预训练模型，在ChestX-ray14训练集中随机抽取25\%、50\%和100\%的标注进行微调，结果见表\ref{tab:peac-labelbudget}。对比方法的结果取自DiRA\cite{expand-dira}的报告，均使用ResNet-50 backbone，PEAC则使用SwinV1-B backbone，因此该比较同时包含backbone的差异，不能单独归因于预训练方法。PEAC在三个标注比例下的AUC分别为77.78、79.29和82.78，均高于对比方法，相对DiRA$_{\text{MoCo-v2}}$分别提高0.23、0.55和1.66个百分点。标注比例由100\%降到25\%时，PEAC下降5.00个百分点，DiRA$_{\text{MoCo-v2}}$下降3.57个百分点；PEAC的优势随标注减少而缩小，说明下游标签仍提供了预训练未能直接获得的类别信息。
+固定预训练模型，在ChestX-ray14训练集中随机抽取25\%、50\%和100\%的标注进行微调，结果见表\ref{tab:peac-labelbudget}。PEAC在三个标注比例下的AUC分别为77.78、79.29和82.78，均高于对比方法，相对DiRA$_{\text{MoCo-v2}}$分别提高0.23、0.55和1.66个百分点。标注比例由100\%降到25\%时，PEAC下降5.00个百分点，DiRA$_{\text{MoCo-v2}}$下降3.57个百分点；PEAC的优势随标注减少而缩小，说明下游标签仍提供了预训练未能直接获得的类别信息。
 
 \begin{table}[htbp]
 \centering
@@ -363,7 +363,7 @@ POPAR & ChestX-ray14 & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
 表\ref{tab:peac-increment}的前三组比较在不同基础方法上加入教师分支与全局嵌入一致性的效果。三种基础方法在三个下游任务上的结果均有提高，幅度为1.60至4.08个百分点：SimMIM分别提高2.33、4.08和1.96个百分点；仅含patch顺序预测的POPAR$_{od}^{-2}$在ChestX-ray14上由78.58提高到81.13；完整的POPAR$^{-2}$分别提高1.81、1.81和1.60个百分点。由于全局嵌入一致性需要教师分支才能计算，表中未将二者的作用分开。
 
 \paragraph{局部嵌入一致性}
-局部嵌入一致性同样带来正向变化，但幅度明显小于全局嵌入一致性（表\ref{tab:peac-increment}后三组）。在VICRegL上采用网格匹配的局部一致性，三个任务分别提高0.26、0.92和0.59个百分点（与图\ref{fig:peac-grid-stability}为同一组实验）；在SimMIM$_{(g)}$基础上加入局部嵌入一致性，分别提高0.25、0.75和0.30个百分点；从完整PEAC中去掉局部嵌入一致性，分别下降0.11、0.24和0.21个百分点。最后一组的差值均小于对应的标准差，在5次重复下难以认定为显著差异。此外，SimMIM$_{(g,l)}$在Shenzhen上的AUC（97.86）高于完整PEAC（97.39），二者的预训练与微调分辨率均为$448\times448$；Shenzhen测试集仅约130张影像，这一差异需结合重复实验判断。综合来看，局部嵌入一致性对图像级分类的直接贡献有限，其作用在第\ref{sec:peac-vis}节的表征分析中体现得更为明显。
+局部嵌入一致性同样带来正向变化，但幅度明显小于全局嵌入一致性（表\ref{tab:peac-increment}后三组）。在VICRegL上采用网格匹配的局部一致性，三个任务分别提高0.26、0.92和0.59个百分点（与图\ref{fig:peac-grid-stability}为同一组实验）；在SimMIM$_{(g)}$基础上加入局部嵌入一致性，分别提高0.25、0.75和0.30个百分点；从完整PEAC中去掉局部嵌入一致性，分别下降0.11、0.24和0.21个百分点。最后一组的差值均小于对应的标准差，在5次重复下难以认定为显著差异。此外，SimMIM$_{(g,l)}$在Shenzhen上的AUC（97.86）高于完整PEAC（97.39），二者的预训练与微调分辨率均为$448\times448$。综合来看，局部嵌入一致性对图像级分类的直接贡献有限，其作用在第\ref{sec:peac-vis}节的表征分析中体现得更为明显。
 
 \begin{table}[htbp]
 \centering
@@ -408,7 +408,7 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 本节的分析均直接使用冻结的预训练编码器，不经过下游微调。
 
 \paragraph{跨患者与跨视图解剖对应}
-在参照胸片上选取若干位置，以对应patch的特征为查询，在另一患者的胸片或同一胸片的另一视图中检索最相似的patch特征。图\ref{fig:peac-correspondence}显示，PEAC能在不同性别、体型的患者之间，以及同一胸片的不同视图之间找到对应的解剖位置。图\ref{fig:peac-correspond-more}以5张参照胸片（第(a)列）为查询，分别在同一胸片的另一视图、不同体重的患者、不同性别的患者以及患有肺不张、浸润、肺气肿、胸膜增厚和结节的患者胸片中检索对应位置；在体型和病变带来的形态差异下，多数查询点仍落在相应的解剖结构上。这些结果为定性示例，本章未统计匹配误差。
+在参照胸片上选取若干位置，提取这些位置所在patch的特征，再在另一患者的胸片或同一胸片的另一视图中，找出与之最相似的patch。图\ref{fig:peac-correspondence}显示，PEAC能在不同性别、体型的患者之间，以及同一胸片的不同视图之间找到对应的解剖位置。图\ref{fig:peac-correspond-more}在5张参照胸片（第(a)列）上选取查询点，分别在同一胸片的另一视图、不同体重的患者、不同性别的患者，以及患有肺不张、浸润、肺气肿、胸膜增厚和结节的患者胸片中，检索与之对应的位置。在体型和病变带来的形态差异下，多数查询点仍落在相应的解剖结构上。
 
 \begin{figure}[htbp]
 \centering

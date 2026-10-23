@@ -293,7 +293,7 @@ PEAC与PEAC$^{-1}$使用同一预训练模型，仅微调分辨率不同。将�
 
 \subsection{有限标注与器官分割}\label{sec:peac-limited}
 \paragraph{有限标注条件下的分类}
-固定预训练模型，在ChestX-ray14训练集中随机抽取25\%、50\%和100\%的标注进行微调，结果见表\ref{tab:peac-labelbudget}。对比方法的结果取自DiRA\cite{expand-dira}的报告，均使用ResNet-50 backbone，PEAC则使用SwinV1-B backbone，因此该比较同时包含backbone的差异，不能单独归因于预训练方法。PEAC在三个标注比例下的AUC分别为77.78、79.29和82.78，均高于对比方法，相对DiRA$_{\text{MoCo-v2}}$分别提高0.23、0.55和1.66个百分点。标注比例由100\%降到25\%时，PEAC下降5.00个百分点，DiRA$_{\text{MoCo-v2}}$下降3.57个百分点；PEAC的优势随标注减少而缩小，说明下游标签仍提供了预训练未能直接获得的判别信息。
+固定预训练模型，在ChestX-ray14训练集中随机抽取25\%、50\%和100\%的标注进行微调，结果见表\ref{tab:peac-labelbudget}。对比方法的结果取自DiRA\cite{expand-dira}的报告，均使用ResNet-50 backbone，PEAC则使用SwinV1-B backbone，因此该比较同时包含backbone的差异，不能单独归因于预训练方法。PEAC在三个标注比例下的AUC分别为77.78、79.29和82.78，均高于对比方法，相对DiRA$_{\text{MoCo-v2}}$分别提高0.23、0.55和1.66个百分点。标注比例由100\%降到25\%时，PEAC下降5.00个百分点，DiRA$_{\text{MoCo-v2}}$下降3.57个百分点；PEAC的优势随标注减少而缩小，说明下游标签仍提供了预训练未能直接获得的类别信息。
 
 \begin{table}[htbp]
 \centering
@@ -317,7 +317,7 @@ DiRA$_{\text{MoCo-v2}}$ & ResNet-50 & \second{77.55} & \second{78.74} & \second{
 \end{table}
 
 \paragraph{器官分割}
-分类任务主要检验图像级的判别信息，JSRT器官分割则要求模型给出精确的器官边界。表\ref{tab:peac-jsrt}中，PEAC在心脏和锁骨分割上取得最高Dice（95.21和92.19），在三个器官上均高于同样以ChestX-ray14预训练的POPAR，其中心脏分割提高1.54个百分点。与ImageNet-1K全监督预训练相比，PEAC在三个器官上均无显著差异。肺分割对初始化不敏感，随机初始化已达到97.48；心脏和锁骨分割则对初始化更敏感，PEAC相对随机初始化分别提高2.34和4.67个百分点。
+分类任务主要检验图像级的类别信息，JSRT器官分割则要求模型给出精确的器官边界。表\ref{tab:peac-jsrt}中，PEAC在心脏和锁骨分割上取得最高Dice（95.21和92.19），在三个器官上均高于同样以ChestX-ray14预训练的POPAR，其中心脏分割提高1.54个百分点。与ImageNet-1K全监督预训练相比，PEAC在三个器官上均无显著差异。肺分割对初始化不敏感，随机初始化已达到97.48；心脏和锁骨分割则对初始化更敏感，PEAC相对随机初始化分别提高2.34和4.67个百分点。
 
 \begin{table}[htbp]
 \centering

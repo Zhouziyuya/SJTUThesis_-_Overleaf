@@ -12,7 +12,7 @@
 
 （2）\textbf{异质数据的利用。}多来源数据集的训练会受到设备、患者群体和标注规范差异的影响。某个数据集没有标注某种疾病，不意味着该疾病一定不存在，将缺失标签视为阴性会引入错误监督；简单合并数据还可能使模型借助来源相关信息预测标签，而没有充分学习可迁移的疾病语义。
 
-（3）\textbf{模型评价的全面性。}疾病判别性能高，并不能说明模型在不同亚组上表现一致、对图像扰动稳定、激活区域与病灶重合，以及输出概率可信，而且这些属性会随适配协议（adaptation protocol）发生变化。适配协议指将预训练模型用于下游任务的方式，常见的有零样本（zero-shot）推理、线性探测（linear probing，LP）和全量微调（full fine-tuning，FT），三者分别对应不更新参数、只训练分类头和更新全部参数。因此，模型评价应同时说明表征、适配协议和可用监督，而非只给出一个平均性能排名。
+（3）\textbf{模型评价的全面性。}疾病判别性能（discrimination，即区分阳性与阴性样本的能力，常以AUC衡量）高，并不能说明模型在不同亚组上表现一致、对图像扰动稳定、激活区域与病灶重合，以及输出概率可信，而且这些属性会随适配协议（adaptation protocol）发生变化。适配协议指将预训练模型用于下游任务的方式，常见的有零样本（zero-shot）推理、线性探测（linear probing，LP）和全量微调（full fine-tuning，FT），三者分别对应不更新参数、只训练分类头和更新全部参数。因此，模型评价应同时说明表征、适配协议和可用监督，而非只给出一个平均性能排名。
 
 为统一描述三个层次，设预训练分布为$\mathcal D_{\mathrm{pre}}$，编码器为$f_\theta$，第$t$个下游任务的预测头为$h_{\phi_t}$。一般预训练可表示为
 \begin{equation}
@@ -71,9 +71,9 @@ VLP利用成对的图像与文本学习跨模态对齐，已成为多模态学�
 
 空间定位关注模型的判断是否基于病灶区域。高分类性能并不保证模型依据了临床相关的区域，模型可能利用文字标记、医疗器械、图像边缘或采集伪影作出“结果正确、依据错误”的预测\cite{degrave2021ai}。已有工作通过比较模型生成的热图与专家标注来评价显著图和定位方法\cite{saporta2022benchmarking,luo2025xbench}。定位结果同时取决于模型结构、适配方式、解释方法和标注形式（框或掩码），应视为“模型—解释方法”整体的性质。
 
-校准（calibration）关注输出分数能否作为概率使用。判别与校准刻画的是不同的性质：模型可以正确地为阳性样本排出更高的得分，其置信度却与实际事件频率不符，这会影响阈值选择、分诊和转诊等决策\cite{park2023clinical,faghani2023uncertainty,lambert2024trustworthy,vegalar2026uncertainty}。Hwang等人发现一个高性能的商用胸片异常检测系统明显高估了异常概率，事后再标定可在基本保持判别的同时改善概率可靠性\cite{hwang2020recalibration}；后续研究考察了类别不平衡和标签噪声下的校准\cite{rajaraman2022calibration,penso2024confidence}，以及基于贝叶斯和集成方法的不确定性估计\cite{whata2024uncertainty}。校准还受表征学习方式的影响：监督与自监督（旋转预测）预训练得到的模型在校准上存在系统差异，后者通常校准更好\cite{sambyal2023calibration}；CheXzero虽具有较高的判别性能，在CheXpert与PadChest上的外部评价中ECE却达0.12--0.41，校准明显不足\cite{xu2024calibration}；CLEAR等新近的放射学基础模型开始同时报告ECE与Brier分数\cite{han2026clear}，MedProbCLIP则以概率（高斯）嵌入把不确定性直接引入图文表征学习\cite{elallaf2026medprobclip}。从零样本推理到线性探测和全量微调，概率尺度如何变化，尚未在统一评价中研究。
+校准（calibration）关注输出分数能否作为概率使用。判别与校准刻画的是不同的性质：模型可以正确地为阳性样本排出更高的得分，其置信度却与实际事件频率不符，这会影响阈值选择、分诊和转诊等决策\cite{park2023clinical,faghani2023uncertainty,lambert2024trustworthy,vegalar2026uncertainty}。Hwang等人发现一个高性能的商用胸片异常检测系统明显高估了异常概率，事后再标定可在基本保持判别的同时改善概率可靠性\cite{hwang2020recalibration}；后续研究考察了类别不平衡和标签噪声下的校准\cite{rajaraman2022calibration,penso2024confidence}，以及基于贝叶斯和集成方法的不确定性估计\cite{whata2024uncertainty}。校准还受表征学习方式的影响：监督与自监督（旋转预测）预训练得到的模型在校准上存在系统差异，后者通常校准更好\cite{sambyal2023calibration}；CheXzero虽具有较高的分类性能，在CheXpert与PadChest上的外部评价中ECE却达0.12--0.41，校准明显不足\cite{xu2024calibration}；CLEAR等新近的放射学基础模型开始同时报告ECE与Brier分数\cite{han2026clear}，MedProbCLIP则以概率（高斯）嵌入把不确定性直接引入图文表征学习\cite{elallaf2026medprobclip}。从零样本推理到线性探测和全量微调，概率尺度如何变化，尚未在统一评价中研究。
 
-此外，常规基准通常只在固定且较大的标注预算下评价模型。面对新出现或此前未遇到的疾病，早期可用的标注很少，模型在零样本条件下识别未见病理的能力和小样本适配的效率都很重要\cite{tiu2022expert,zhou2022generalized,wang2023real,liu2025multimodal}。已有研究开始估计基础模型达到目标判别水平所需的标注数量\cite{nechaev2025samples}，但仍主要报告固定预算下的结果，较少刻画标注逐步累积时性能与稳定性的完整变化过程。
+此外，常规基准通常只在固定且较大的标注预算下评价模型。面对新出现或此前未遇到的疾病，早期可用的标注很少，模型在零样本条件下识别未见病理的能力和小样本适配的效率都很重要\cite{tiu2022expert,zhou2022generalized,wang2023real,liu2025multimodal}。已有研究开始估计基础模型达到目标分类性能所需的标注数量\cite{nechaev2025samples}，但仍主要报告固定预算下的结果，较少刻画标注逐步累积时性能与稳定性的完整变化过程。
 
 第五章的CliniXBench针对上述不足展开。CliniXBench沿用本团队前期工作XBench\cite{luo2025xbench}的评测思路，将评测对象由VLM扩展到视觉语言、监督和自监督三类共14个胸片基础模型，区分原生零样本推理、线性探测与全量微调三种协议，并从判别、亚组公平性、鲁棒性、空间定位、校准和标注累积适应性六个维度进行统一评估。
 

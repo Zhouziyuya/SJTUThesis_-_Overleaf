@@ -24,7 +24,7 @@
 
 （3）在四个胸部疾病分类任务和JSRT器官分割任务上评估迁移性能，通过消融实验检验网格匹配与两类一致性的作用，并通过跨患者解剖对应、解剖标志点（landmark）嵌入分布和零样本（zero-shot）共同分割分析所学表征。
 
-本章其余部分安排如下：第\ref{sec:peac-method}节介绍PEAC方法；第\ref{sec:peac-exp}节给出实验设置与结果；第\ref{sec:peac-discussion}节讨论方法的适用范围与局限；第\ref{sec:peac-summary}节总结本章。
+本章其余部分安排如下：第\ref{sec:peac-method}节介绍PEAC方法；第\ref{sec:peac-exp}节给出实验设置与结果；第\ref{sec:peac-summary}节总结本章。
 
 \FloatBarrier
 \section{方法}\label{sec:peac-method}
@@ -446,18 +446,6 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 \label{fig:peac-coseg-full}
 % 实验来源：PEAC_arXiv_BMVC/images/Seg.pdf
 \end{figure}
-
-\FloatBarrier
-\section{讨论}\label{sec:peac-discussion}
-上述实验表明，网格匹配为局部嵌入一致性提供了可靠的配对，教师—学生框架下的全局与局部嵌入一致性能够在POPAR的基础上进一步改善迁移性能。结合实验结果，PEAC还有以下几方面的局限。
-
-第一，网格匹配给出的是同一影像两个视图之间的几何对应，不是不同患者之间的形变对齐。跨患者的解剖对应是预训练后表现出的性质，本章只给出了定性示例，尚缺少基于标注点的匹配误差等定量评估。
-
-第二，patch特征经过self-attention的上下文交互，局部嵌入一致性约束的是同一位置在两种上下文中的描述，并不保证每个patch只编码patch内的内容。也正因为如此，学生视图施加OD时无法计算局部损失，约一半样本不参与局部监督。
-
-第三，局部嵌入一致性对图像级分类的增益有限，在完整模型上的差异未达到统计显著；它的作用主要体现在patch embedding的结构区分度上。对于需要综合局部与整体信息的任务，例如病灶分割，仅约束同一位置的一致性可能不够。
-
-第四，PEAC的一致性目标只涉及同一位置在不同视图下的嵌入，没有刻画部分与整体之间的关系：多个相邻patch如何共同构成较大的解剖结构，较大区域的嵌入又是否保留了各组成部分的信息，均未得到约束。这正是第\ref{chap:ace}章研究的问题。
 
 \FloatBarrier
 \section{本章小结}\label{sec:peac-summary}

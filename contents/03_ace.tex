@@ -17,7 +17,7 @@
 
 （3）在ChestX-ray14和约104万张胸片构成的ChestX-ray1M上以三种Transformer骨干网络（backbone）预训练，从显式学习的属性（learned properties）、涌现属性（emergent properties）、八项下游任务、少样本（few-shot）迁移与弱监督病灶定位等方面评估所学表征，并通过消融实验检验各学习视角、整合方式与高斯平滑的作用。
 
-本章其余部分安排如下：第\ref{sec:ace-method}节介绍方法；第\ref{sec:ace-exp}节给出实验设置与结果；第\ref{sec:ace-discussion}节讨论方法的局限；第\ref{sec:ace-summary}节总结本章。
+本章其余部分安排如下：第\ref{sec:ace-method}节介绍方法；第\ref{sec:ace-exp}节给出实验设置与结果；第\ref{sec:ace-summary}节总结本章。
 
 \FloatBarrier
 \section{方法}\label{sec:ace-method}
@@ -465,7 +465,7 @@ ChestX-ray14 & -- & 95.34$\pm$0.34 & 72.46$\pm$0.21 & 89.61$\pm$0.09 & 94.71$\pm
 \end{table}
 
 \paragraph{与自监督方法的比较}
-表\ref{tab:acev2-ssl}在ChestX-ray14预训练的条件下比较ACE-v2与各自监督方法。ViT-B backbone下，ACE-v2$_{\text{ViT-B}}$在七项任务上优于DINO、SelfPatch和DropPos，仅JSRT心脏分割与DropPos接近（94.85\%对94.87\%）。SwinV1-B backbone下，ACE-v2$_{\text{SwinV1-B}}$在ChestX-ray14、RSNA、锁骨分割、COVID-QU-Ex、SIIM和关键点检测六项上优于同backbone的BYOL、DINO、SimMIM、POPAR、PEAC和ACE，在Shenzhen（97.64\%对97.87\%）与心脏分割（95.18\%对95.35\%）上略低于ACE，其中Shenzhen的差异不显著。在ChestX-ray1M上预训练的主模型在八项任务中的七项取得最优；相对ACE，其ChestX-ray14 AUC、锁骨Dice、COVID-QU-Ex Dice和SIIM Dice分别提高0.69、1.42、0.87和1.79个百分点，关键点误差由40.31像素降至37.75像素，Shenzhen AUC则由97.87\%降至97.12\%。
+表\ref{tab:acev2-ssl}在ChestX-ray14预训练的条件下比较ACE-v2与各自监督方法。ViT-B backbone下，ACE-v2$_{\text{ViT-B}}$在七项任务上优于DINO、SelfPatch和DropPos，仅JSRT心脏分割与DropPos接近（94.85\%对94.87\%）。SwinV1-B backbone下，ACE-v2$_{\text{SwinV1-B}}$在ChestX-ray14、RSNA、锁骨分割、SIIM和关键点检测五项上优于同backbone的BYOL、DINO、SimMIM、POPAR、PEAC和ACE，在Shenzhen（97.64\%对97.87\%）与心脏分割（95.18\%对95.35\%）上略低于ACE，在COVID-QU-Ex上略低于PEAC（87.77\%对87.84\%），其中Shenzhen与COVID-QU-Ex的差异不显著。在ChestX-ray1M上预训练的主模型在八项任务中的七项取得最优；相对ACE，其ChestX-ray14 AUC、锁骨Dice、COVID-QU-Ex Dice和SIIM Dice分别提高0.69、1.42、0.87和1.79个百分点，关键点误差由40.31像素降至37.75像素，Shenzhen AUC则由97.87\%降至97.12\%。
 
 \begin{table}[htbp]
 \centering
@@ -491,12 +491,12 @@ SimMIM & SwinV1-B & 83.01$\pm$0.07 & 96.95$\pm$0.25 & 73.59$\pm$0.36 & 92.58$\pm
 \multicolumn{10}{l}{\textit{固有结构与解剖}} \\
 DropPos & ViT-B & 79.59$\pm$0.44 & 93.83$\pm$0.22 & 72.70$\pm$0.39 & 83.64$\pm$2.47 & 94.87$\pm$0.37 & 83.13$\pm$0.27 & 70.52$\pm$2.55 & 66.07$\pm$2.27 \\
 POPAR & SwinV1-B & 81.84$\pm$0.02 & 96.97$\pm$0.37 & 73.78$\pm$0.07 & 91.77$\pm$0.08 & 94.63$\pm$0.06 & 87.16$\pm$0.15 & 78.65$\pm$0.18 & 39.15$\pm$0.90 \\
-PEAC & SwinV1-B & 82.78$\pm$0.21 & 97.39$\pm$0.19 & 74.39$\pm$0.66 & 92.19$\pm$0.04 & 95.21$\pm$0.02 & \nsig 87.84$\pm$0.24 & 78.97$\pm$0.26 & 39.18$\pm$0.33 \\
+PEAC & SwinV1-B & 82.78$\pm$0.21 & 97.39$\pm$0.19 & 74.39$\pm$0.66 & 92.19$\pm$0.04 & 95.21$\pm$0.02 & \nsig\second{87.84$\pm$0.24} & 78.97$\pm$0.26 & 39.18$\pm$0.33 \\
 ACE & SwinV1-B & 82.83$\pm$0.08 & \nsig\best{97.87$\pm$0.29} & 74.31$\pm$0.16 & 91.91$\pm$0.07 & \nsig\second{95.35$\pm$0.06} & 87.22$\pm$0.31 & 79.59$\pm$0.67 & 40.31$\pm$0.79 \\
 \midrule
 \multicolumn{10}{l}{\textit{本章方法}} \\
 \oursrow ACE-v2$_{\text{ViT-B}}$ & ViT-B & 81.67$\pm$0.11 & 97.14$\pm$0.36 & 74.24$\pm$0.44 & 91.65$\pm$0.04 & 94.85$\pm$0.08 & 85.88$\pm$0.23 & 75.32$\pm$0.33 & 47.83$\pm$2.41 \\
-\oursrow ACE-v2$_{\text{SwinV1-B}}$ & SwinV1-B & \second{83.08$\pm$0.06} & \nsig\second{97.64$\pm$0.21} & \nsig\second{74.77$\pm$0.32} & \second{92.86$\pm$0.09} & 95.18$\pm$0.08 & \nsig\second{87.77$\pm$0.09} & \second{80.56$\pm$0.31} & \nsig\second{38.83$\pm$0.37} \\
+\oursrow ACE-v2$_{\text{SwinV1-B}}$ & SwinV1-B & \second{83.08$\pm$0.06} & \nsig\second{97.64$\pm$0.21} & \nsig\second{74.77$\pm$0.32} & \second{92.86$\pm$0.09} & 95.18$\pm$0.08 & \nsig 87.77$\pm$0.09 & \second{80.56$\pm$0.31} & \nsig\second{38.83$\pm$0.37} \\
 \oursrow ACE-v2 & SwinV2-B & \best{83.52$\pm$0.06} & 97.12$\pm$0.09 & \nsig\best{74.89$\pm$0.10} & \best{93.33$\pm$0.07} & \nsig\best{95.35$\pm$0.03} & \nsig\best{88.09$\pm$0.21} & \best{81.38$\pm$0.20} & \nsig\best{37.75$\pm$0.73} \\
 \bottomrule
 \end{tabular}
@@ -594,7 +594,7 @@ EVA-X & \second{83.21$\pm$0.14} & 91.91$\pm$0.07 & \second{80.01$\pm$0.14} \\
 \end{figure}
 
 \paragraph{总体定位性能}
-如图\ref{fig:acev2-gradcam-full}所示，ACE-v2与ACE-v2$_{\text{SwinV1-B}}$的激活图更紧凑、噪声更少，与标注病灶的重合更好。表\ref{tab:acev2-iou}中，ACE-v2在各IoU阈值下的精确率和召回率均为最高，ACE-v2$_{\text{SwinV1-B}}$次之。$T=0.1$时，ACE-v2的精确率为56.69\%，比对比方法中最高的RAD-DINO（43.19\%）高13.50个百分点；召回率为53.78\%，高11.94个百分点。$T$增大到0.5时，各方法的指标均大幅下降，ACE-v2的精确率降至10.83\%，说明仅凭图像级监督得到的激活区域与精确的病灶边界之间仍有较大差距。
+如图\ref{fig:acev2-gradcam-full}所示，ACE-v2与ACE-v2$_{\text{SwinV1-B}}$的激活图更紧凑、噪声更少，与标注病灶的重合更好。表\ref{tab:acev2-iou}中，ACE-v2在各IoU阈值下的精确率和召回率均为最高，ACE-v2$_{\text{SwinV1-B}}$次之。$T=0.1$时，ACE-v2的精确率为56.69\%，比对比方法中最高的RAD-DINO（43.19\%）高13.50个百分点；召回率为53.78\%，高12.86个百分点。$T$增大到0.5时，各方法的指标均大幅下降，ACE-v2的精确率降至10.83\%，说明仅凭图像级监督得到的激活区域与精确的病灶边界之间仍有较大差距。
 
 \begin{table}[htbp]
 \centering
@@ -789,20 +789,6 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 \endgroup
 \tablenote{加粗按每个视角内部比较。}
 \end{table}
-
-\FloatBarrier
-\section{讨论}\label{sec:ace-discussion}
-上述实验表明，组合分解、一致性与独特性三个学习视角使表征获得了相应的解剖属性，并在跨患者对应、对称性等涌现属性上有所体现；循环预训练在相同参数量下以不到一半的耗时取得了优于直接相加的迁移效果。结合实验结果，本章方法还有以下几方面的局限。
-
-第一，收益具有任务依赖性。会议版ACE相对PEAC的提升集中在ChestX-Det与SIIM等病灶分割任务上，ACE-v2的改进也并非在每项指标上都优于前一版本：会议版ACE的Shenzhen AUC（97.87\%）高于ACE-v2$_{\text{SwinV1-B}}$（97.64\%）与主模型（97.12\%）。
-
-第二，主模型的结果混合了多种因素。ACE-v2主模型同时更换了backbone、提高了输入分辨率并扩大了预训练数据，与基础模型的比较还涉及不同的预训练方式与数据规模。
-
-第三，多视角整合存在折中。循环预训练改善了综合迁移效果，但一致性、独特性与组合性三项属性均未达到各自单视角训练的最好水平；视角的顺序、每个视角持续的轮数以及能否根据训练状态调整激活频率，本章没有进一步研究。
-
-第四，弱监督定位的改善具有病种依赖性。ACE-v2在结节、肿块等局灶性病变上明显领先，在气胸和心影增大上则不占优势，基于IoU的指标在$T$较大时普遍偏低，图像级监督下的激活图仍难以给出精确的病灶边界。
-
-第五，本章的监督信号全部来自影像自身，所学表征刻画的是解剖结构的规律，不包含疾病语义；下游疾病识别仍依赖目标任务上的标注。不同医院的数据集各自标注了不同的疾病，标签定义与缺失情况也不一致，如何利用这些异质的疾病标注学习可共享的疾病表征，是第\ref{chap:harmoe}章研究的问题。
 
 \FloatBarrier
 \section{本章小结}\label{sec:ace-summary}

@@ -17,7 +17,7 @@
 
 （3）在2个域内（in-domain，ID）、9个域外（out-of-distribution，OOD）共11个数据集上评估零样本分类与零样本空间定位（visual grounding），并通过消融实验检验专家分离、两项约束与多源数据扩展的作用。
 
-本章其余部分安排如下：第\ref{sec:harmoe-method}节介绍方法；第\ref{sec:harmoe-exp}节给出实验设置与结果；第\ref{sec:harmoe-discussion}节讨论方法的局限；第\ref{sec:harmoe-summary}节总结本章。
+本章其余部分安排如下：第\ref{sec:harmoe-method}节介绍方法；第\ref{sec:harmoe-exp}节给出实验设置与结果；第\ref{sec:harmoe-summary}节总结本章。
 
 \FloatBarrier
 \section{方法}\label{sec:harmoe-method}
@@ -505,8 +505,8 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 \end{figure}
 
 \FloatBarrier
-\section{讨论}\label{sec:harmoe-discussion}
-图\ref{fig:harmoe-umap}给出启用与关闭专家时学到的表征分布。启用专家时，特征主要按数据来源聚类；关闭专家后，不同来源的共享特征分布更为对齐，来源相关的差异主要由专家路径承担。这一观察与消融实验中朴素联合训练的域外退化相互印证。结合实验结果，本章方法还有以下几方面的局限。
+\subsection{表征分布分析}\label{sec:harmoe-umap-analysis}
+图\ref{fig:harmoe-umap}给出启用与关闭专家时学到的表征经UMAP（uniform manifold approximation and projection）降维后的分布。启用专家时，特征主要按数据来源聚类；关闭专家后，不同来源的共享特征分布更为对齐，来源相关的差异主要由专家路径承担。这一观察与消融实验中朴素联合训练的域外退化相互印证。
 
 \begin{figure}[htbp]
 \centering
@@ -514,16 +514,6 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 \bicaption{启用与关闭数据集专家时的表征分布（UMAP）}{UMAP of learned representations with dataset experts activated and deactivated}
 \label{fig:harmoe-umap}
 \end{figure}
-
-第一，来源分离的证据是间接的。UMAP（uniform manifold approximation and projection）只给出定性的观察，且降维结果同样受各来源疾病构成、采样数量和降维参数的影响；正交损失只约束两条路径池化特征之间的方向相关性，不能保证共享特征中不含来源信息。更直接的检验是在$\mathbf g_s$上训练来源分类器，比较启用与关闭专家时来源的可预测性，本章没有开展。
-
-第二，训练与推理的读出方式不同。线性预测器在训练中作用于$\mathbf g_f=\mathbf g_s+\mathbf g_d$，测试时只使用$\mathbf g_s$，去掉专家路径会改变各类别的logit。实验表明共享路径单独使用时性能良好，但$\mathbf g_d$在预测方向上的贡献有多大、阈值是否因此偏移，本章没有分析。
-
-第三，训练标签的质量没有单独核验。MIMIC-CXR的标签由LLM抽取，prompt将不确定的描述归为阴性，抽取结果未经人工抽样审核；词表合并只做了大小写与空白的规范化，同义而写法不同的类别可能同时存在。
-
-第四，数据集身份只是来源差异的粗粒度代理。同一数据集内部可能包含多种设备与人群，不同数据集也可能共享相近的采集条件；确定性路由要求训练样本的来源已知，也无法对数据集内部的差异分别建模。
-
-第五，评价范围有限。本章只在零样本协议下报告AUC、MCC和定位指标，未给出置信区间，基线之间差距较小时排序可能不稳定；数据集层面的泛化也不等同于人群亚组上的公平性。不同基础模型（foundation model）在零样本、线性探测和全量微调（full fine-tuning，FT）等协议下的表现，以及公平性、鲁棒性和校准（calibration）等方面的可靠性，需要在统一框架下系统比较，这是第\ref{chap:clinixbench}章研究的问题。
 
 \FloatBarrier
 \section{本章小结}\label{sec:harmoe-summary}

@@ -12,13 +12,13 @@
 \label{fig:peac-motivation}
 \end{figure}
 
-现有自监督方法大多在图像层面定义目标。BYOL、DINO等方法使同一影像两个视图的全局表征保持一致\cite{grill2020bootstrap,caron2021emerging}，但全局表征通常由局部特征池化得到，池化结果相同的两组局部特征在空间组织上仍可能差别很大，局部结构因而得不到直接约束。VICRegL等局部自监督方法把一致性目标下沉到特征图或图像块（patch）层面\cite{expand-vicregl,wang2021dense}，这时需要先确定两个视图中哪些位置相互对应。依据特征相似度或空间近邻确定的对应会随训练变化，在表征尚未稳定的训练初期，外观相近而位置不同的patch容易被配成正样本对，误配又会被一致性损失进一步强化。
+现有自监督方法大多在图像层面定义训练目标。BYOL、DINO等方法使同一影像两个视图的全局表征保持一致\cite{grill2020bootstrap,caron2021emerging}，但全局表征通常由局部特征池化得到，池化结果相同的两组局部特征在空间组织上仍可能差别很大，局部结构因而得不到直接约束。VICRegL等局部自监督方法把一致性目标下沉到特征图或图像块（patch）层面\cite{expand-vicregl,wang2021dense}，这时需要先确定两个视图中哪些位置相互对应。依据特征相似度或空间近邻确定的对应会随训练变化，在表征尚未稳定的训练初期，外观相近而位置不同的patch容易被配成正样本对，误配又会被一致性损失进一步强化。
 
 两个视图取自同一张影像，它们的相对位置在裁剪时就已确定，这一几何信息可以直接作为局部对应的依据。基于这一观察，本章提出PEAC（patch embedding of anatomical consistency）。PEAC先将影像划分为patch网格，并令两个视图的起点落在网格节点上，重叠区域内的patch即可按网格索引一一对应，本章称之为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC以POPAR\cite{pang2022popar,pang2025popar}作为学生分支，保留其patch顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项代理任务（pretext task），并引入以指数移动平均（exponential moving average，EMA）更新的教师分支，同时学习两个视图之间的全局嵌入一致性（global embedding consistency）和重叠patch之间的局部嵌入一致性（local embedding consistency）。
 
 本章的主要工作如下：
 
-（1）提出网格对齐裁剪（grid-wise cropping）与网格匹配，依据裁剪几何在两个视图之间建立精确的patch级对应，不依赖训练中不断变化的特征相似度；
+（1）提出网格对齐裁剪（grid-wise cropping）与网格匹配：令两个视图的裁剪起点落在同一网格上，由裁剪位置直接算出重叠patch之间的对应关系，无需在特征空间中搜索匹配；
 
 （2）构建结合patch顺序预测、外观恢复、全局嵌入一致性与局部嵌入一致性的教师—学生（teacher-student）预训练框架；
 

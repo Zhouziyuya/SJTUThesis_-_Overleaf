@@ -120,7 +120,12 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
  M_{\mathrm{decomp}}=\operatorname{sigmoid}\bigl(Y_t^{\top}D_{\theta_s}(Y_s)\bigr)\in\mathbb R^{N\times4N},\qquad
  \mathcal L_{\mathrm{decomp}}=\mathrm{CE}_{\alpha_{\mathrm{d}}}\bigl(M_{\mathrm{decomp}},T_{\mathrm{decomp}}\bigr),
 \end{equation}
-目标矩阵$T_{\mathrm{decomp}}$按式\eqref{eq:ace-target}构造，$\alpha_{\mathrm{d}}=0.99$。组合分解视角的损失为$\mathcal L_{\mathrm{cd}}=\mathcal L_{\mathrm{comp}}+\mathcal L_{\mathrm{decomp}}$。组合与分解分别由学生的预测头与教师的目标构成，两个映射不要求互为逆运算。ACE中组合头与分解头均为两层MLP。整个过程如图\ref{fig:ace-arch}所示。
+目标矩阵$T_{\mathrm{decomp}}$按式\eqref{eq:ace-target}构造，$\alpha_{\mathrm{d}}=0.99$。组合分解视角的损失为
+\begin{equation}
+ \mathcal L_{\mathrm{comp\text{-}decomp}}=\mathcal L_{\mathrm{comp}}+\mathcal L_{\mathrm{decomp}}.
+ \label{eq:ace-compdecomp}
+\end{equation}
+组合与分解分别由学生的预测头与教师的目标构成，两个映射不要求互为逆运算。ACE中组合头与分解头均为两层MLP。整个过程如图\ref{fig:ace-arch}所示。
 
 \begin{figure}[htbp]
 \centering
@@ -136,7 +141,7 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
 \end{equation}
 目标矩阵$T_{\mathrm{cons}}$同样按式\eqref{eq:ace-target}构造。由于目标值随patch间距离逐级递减，ACE-v2将这一损失称为阶梯损失（ladder loss）：
 \begin{equation}
- \mathcal L_{\mathrm{cons}}=\mathrm{CE}_{\alpha_{\mathrm{s}}}\bigl(M_{\mathrm{cons}},T_{\mathrm{cons}}\bigr),
+ \mathcal L_{\mathrm{ladder}}=\mathrm{CE}_{\alpha_{\mathrm{s}}}\bigl(M_{\mathrm{cons}},T_{\mathrm{cons}}\bigr),
  \label{eq:ace-ladder}
 \end{equation}
 其中$\alpha_{\mathrm{s}}=0.9$。一致性视角与组合分解视角使用相同形式的目标与损失，区别在于两个视图的尺度相同，patch之间是一一对应而非四对一的关系。与第\ref{chap:peac}章的局部嵌入一致性相比，该目标不仅拉近对应patch，也按距离推远不对应的patch。
@@ -209,13 +214,13 @@ ACE以全局一致性约束两个视图重叠区域的整体语义：对学生�
 \end{algorithm}
 
 \paragraph{ACE-v2的循环预训练}
-ACE-v2包含三个输入构造与损失尺度各不相同的视角。若每次迭代同时优化全部目标，需要同时完成三个分支的前向与反向计算，不同目标的梯度方向也可能不一致。ACE-v2借鉴Ark在有监督多数据集学习中的循环预训练\cite{ma2023foundation,ma2025fully}，每轮只激活一个视角。将一轮定义为完整遍历一次训练集，连续三轮构成一个循环，循环内第$e\in\{0,1,2\}$轮的损失为
+ACE-v2包含三个输入构造与损失尺度各不相同的视角。若每次迭代同时优化全部目标，需要同时完成三个分支的前向与反向计算，不同目标的梯度方向也可能不一致。ACE-v2借鉴Ark在有监督多数据集学习中的循环预训练\cite{ma2023foundation,ma2025fully}，每轮只激活一个视角。将一轮定义为完整遍历一次训练集，连续三轮构成一个循环，记训练轮次为$e$（从0开始计数），第$e$轮的损失为
 \begin{equation}
- \mathcal L^{(e)}=
+ \mathcal L=
  \begin{cases}
- \mathcal L_{\mathrm{cons}}, & e=0,\\
- \mathcal L_{\mathrm{uniq}}, & e=1,\\
- \mathcal L_{\mathrm{cd}}, & e=2.
+ \mathcal L_{\mathrm{ladder}}, & e\bmod 3=0,\\
+ \mathcal L_{\mathrm{uniq}}, & e\bmod 3=1,\\
+ \mathcal L_{\mathrm{comp\text{-}decomp}}, & e\bmod 3=2.
  \end{cases}
  \label{eq:ace-cyclic}
 \end{equation}

@@ -31,7 +31,7 @@
 \subsection{总体框架}
 PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片，首先通过网格对齐裁剪得到两个部分重叠的视图$x$和$x'$（第\ref{sec:peac-grid}节）。学生编码器$f_{\theta_s}$与教师编码器$f_{\theta_t}$结构相同。学生输入以各50\%的概率施加patch顺序打乱（order distortion，OD）或外观扰动（appearance distortion，AD），记为$\tilde x$；教师输入不施加扰动。编码器将输入划分为$k\times k$个互不重叠的patch，输出局部特征$F=[F_1,\ldots,F_{k^2}]$，其中$F_i\in\mathbb R^d$对应第$i$个patch。
 
-预训练目标由四项组成。patch顺序预测要求学生判断每个patch在打乱前的位置，外观恢复要求学生重建patch的原始像素，这两项在学生分支内部计算，沿用POPAR的设计；全局嵌入一致性约束两个视图的整体嵌入，局部嵌入一致性约束重叠区域内对应patch的嵌入，这两项在学生与教师之间计算，是PEAC新增的部分。投影头（projection head）、patch顺序预测头和外观恢复头只用于预训练，迁移到下游任务时仅保留编码器权重。
+预训练目标由四项组成。patch顺序预测要求学生判断每个patch在打乱前的位置，外观恢复要求学生重建patch的原始像素，这两项在学生分支内部计算，沿用POPAR的设计。另外两项作用于嵌入（embedding）：编码器输出的特征经投影头（projection head）映射到低维空间，得到用于计算一致性损失的向量，称为嵌入。全局嵌入一致性约束两个视图池化后的整体嵌入，局部嵌入一致性约束重叠区域内对应patch的嵌入，这两项在学生与教师之间计算，是PEAC新增的部分。投影头、patch顺序预测头和外观恢复头只用于预训练，迁移到下游任务时仅保留编码器权重。
 
 \begin{figure}[htbp]
 \centering

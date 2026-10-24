@@ -22,7 +22,7 @@
 \FloatBarrier
 \section{方法}\label{sec:harmoe-method}
 \subsection{总体框架}
-HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（第\ref{sec:harmoe-label}节）将四个数据集的标注映射到统一疾病词表；基于疾病提示的跨模态编码（第\ref{sec:harmoe-prompt}节）为每个疾病生成固定的文本嵌入，与视觉特征一起输入解码器；数据集偏差分离模块（dataset bias disentanglement block，DA-MoE）（第\ref{sec:harmoe-decoder}节）在解码器的每一层并行设置共享路径与数据集路由的专家路径。训练目标见第\ref{sec:harmoe-objective}节。
+HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（第\ref{sec:harmoe-label}节）将四个数据集的标注映射到统一疾病词表；疾病提示构造与特征编码（第\ref{sec:harmoe-prompt}节）为每个疾病生成固定的文本嵌入，与视觉特征一起输入解码器；数据集偏差分离模块（dataset bias disentanglement block，DA-MoE）（第\ref{sec:harmoe-decoder}节）在解码器的每一层并行设置共享路径与数据集路由的专家路径。训练目标见第\ref{sec:harmoe-objective}节。
 
 \begin{figure}[htbp]
 \centering
@@ -68,7 +68,7 @@ HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（�
 \end{equation}
 分类损失只在$\Omega_i$上计算（式\eqref{eq:harmoe-bce}），即掩码监督。因此，一个只标注14类的数据集只为这14类提供监督，词表中其余215类不受影响，词表扩展不会带来假阴性。
 
-\subsection{基于疾病提示的跨模态编码}\label{sec:harmoe-prompt}
+\subsection{疾病提示构造与特征编码}\label{sec:harmoe-prompt}
 在统一词表的基础上，本章以固定的文本嵌入表示每个疾病概念，不再使用自由报告。对每个疾病$c\in\mathcal C$构造疾病提示“There is $c$.”，由冻结的临床文本编码器编码，得到文本嵌入$\mathbf F_t\in\mathbb R^{|\mathcal C|\times D}$；视觉编码器从输入胸片中提取视觉token $\mathbf F_v\in\mathbb R^{P\times D}$，其中$P$为图像块（patch）数，$D$为嵌入维度。无论数据集是否提供报告，模型的文本输入都相同，标签型数据集因此可以与报告型数据集一起训练。对词表以外的疾病，测试时可按同一模板生成提示，无需修改网络结构。这种提示式编码与CARZero和RadZero相同\cite{lai2024carzero,park2025radzero}，本章的区别在于其后的解码器结构与多源训练方式。
 
 \subsection{共享路径与数据集路由专家}\label{sec:harmoe-decoder}

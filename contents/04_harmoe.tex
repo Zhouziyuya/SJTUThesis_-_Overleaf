@@ -108,7 +108,7 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
 其中$\mathbf g_s$为共享特征，$\mathbf g_d$为数据集特有的特征。测试时关闭专家路径，只将$\mathbf g_s$输入线性预测器，得到各疾病的得分。这一推理方式不需要知道测试影像来自哪个数据集。
 
 \subsection{训练目标}\label{sec:harmoe-objective}
-训练目标包括掩码二元交叉熵（masked binary cross-entropy，masked BCE）、正交损失和专家正则三项。
+训练目标包括掩码二元交叉熵（masked binary cross-entropy，masked BCE）、正交损失和专家正则化损失三项。
 
 \paragraph{掩码二元交叉熵}
 线性预测器将$\mathbf g_f$映射为各疾病的logit $\hat y_{i,c}$，只对已知标签计算损失：

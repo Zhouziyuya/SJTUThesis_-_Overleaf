@@ -229,7 +229,7 @@ ACE-v2包含三个输入构造与损失尺度各不相同的视角。若每次�
 
 \FloatBarrier
 \section{实验结果与分析}\label{sec:ace-exp}
-实验围绕四个问题展开：（1）三个学习视角是否使表征具备了相应的属性（第\ref{sec:ace-learned}节）；（2）表征是否表现出涌现属性，如跨患者对应与左右对称（第\ref{sec:ace-emergent}节）；（3）表征在下游任务和有限标注下的迁移效果如何（第\ref{sec:ace-transfer}节、第\ref{sec:ace-weak}节）；（4）各学习视角、整合方式与高斯平滑分别起什么作用（第\ref{sec:ace-ablation}节）。
+实验围绕四个问题展开：（1）三个学习视角是否使表征具备了相应的属性（第\ref{sec:ace-learned}节）；（2）表征是否具备训练中未经直接监督的解剖性质（第\ref{sec:ace-emergent}节）；（3）表征在下游任务和有限标注下的迁移效果如何（第\ref{sec:ace-transfer}节、第\ref{sec:ace-weak}节）；（4）消融实验：各学习视角、整合方式与高斯平滑分别起什么作用（第\ref{sec:ace-ablation}节）。
 
 \subsection{实验设置}\label{sec:ace-setup}
 \paragraph{预训练数据与模型版本}
@@ -258,7 +258,7 @@ ACE-v2$_{\text{SwinV2-B}}$ & SwinV2-B／512 & ChestX-ray14 & 检验方法在另�
 \end{table}
 
 \paragraph{下游任务与评价指标}
-下游评价包括三个分类任务、四个分割任务、一个关键点检测（landmark detection）任务和弱监督病灶定位，所用数据集、划分与指标见表\ref{tab:ace-task-map}。会议版ACE以ChestX-Det\cite{lian2021structure}病灶分割代替COVID-QU-Ex\cite{tahir2021covidquex}，两者结果不能互相比较。表征属性的分析在ChestLandmarks上进行：该数据集由ChestX-ray14测试集中的1000张影像构成，每张由专家标注54个解剖标志点，各项分析分别选用其中的部分（如9个、7个）或全部标志点，用于标志点嵌入分类、跨患者对应、对称性分析和有监督关键点检测。
+下游评价包括三个分类任务、四个分割任务、一个关键点检测（landmark detection）任务和弱监督病灶定位，所用数据集、划分与指标见表\ref{tab:ace-task-map}。表征属性的分析在ChestLandmarks上进行：该数据集由ChestX-ray14测试集中的1000张影像构成，每张由专家标注54个解剖标志点，各项分析分别选用其中的部分（如9个、7个）或全部标志点，用于标志点嵌入分类、跨患者对应、对称性分析和有监督关键点检测。
 
 \begin{table}[htbp]
 \centering
@@ -290,7 +290,7 @@ ChestX-ray14 & 弱监督病灶定位 & 测试集中880张带边界框（bounding
 对比方法分为五类：（1）随机初始化，以及在ImageNet-1K\cite{deng2009imagenet}或ChestX-ray14上全监督预训练的模型；（2）以全局特征为目标的DINO\cite{caron2021emerging}和BYOL\cite{grill2020bootstrap}；（3）以局部特征为目标的SelfPatch\cite{yun2022patch}和SimMIM\cite{xie2022simmim}；（4）利用图像固有结构与解剖规律的Adam\cite{hosseinzadeh2023towards}、DropPos\cite{wang2023droppos}、POPAR\cite{pang2025popar}、PEAC\cite{zhou2023learning}和ACE\cite{zhou2025ace}；（5）在大规模胸片上发布的基础模型（foundation model）Adam-v2\cite{expand-adam}、RAD-DINO\cite{perez2025exploring}、Ark\cite{ma2023foundation}、EVA-X\cite{yao2025eva}和CheSS\cite{cho2023chess}，以及会议版ACE比较的视觉—语言预训练（vision-language pre-training，VLP）模型KAD\cite{zhang2023knowledge}、CheXzero\cite{tiu2022expert}和DeViDe\cite{luo2024devide}。第（2）至（4）类除Adam外均以ViT-B或SwinV1-B在ChestX-ray14上按相同设置预训练；Adam使用ResNet-50 backbone，同样在ChestX-ray14训练集上自监督预训练，第（5）类直接加载官方发布的权重。
 
 \paragraph{实现细节}
-预训练沿用DINO的优化设置\cite{caron2021emerging}：AdamW优化器，初始学习率$5\times10^{-4}$，前10轮linear warmup，共100轮；权重衰减按余弦规律由0.04增至0.4，stochastic depth比率0.1，梯度裁剪的最大范数为0.8，每卡batch size为8。ChestX-ray1M上的预训练使用4张NVIDIA A100显卡，ChestX-ray14上使用4张NVIDIA A6000显卡；会议版ACE使用4张NVIDIA V100（32GB）显卡。下游任务以预训练的教师编码器初始化并进行全量微调：分类任务在编码器后接随机初始化的线性层；分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化；关键点检测采用相同的UperNet结构，以$11\times11$的高斯热图表示每个标志点并进行热图回归\cite{sun2019deep}。微调采用AdamW与cosine学习率调度，基础学习率$1\times10^{-4}$；分类共150轮、前20轮linear warmup，分割训练500轮；使用2张A6000显卡，每卡batch size为32。每项实验至少重复3次，以“均值$\pm$标准差”报告，并以独立双样本$t$检验比较各方法与最优方法的差异。
+预训练沿用DINO的优化设置\cite{caron2021emerging}：AdamW优化器，初始学习率$5\times10^{-4}$，前10轮linear warmup，共100轮；权重衰减按余弦规律由0.04增至0.4，每卡batch size为8。ChestX-ray1M上的预训练使用4张NVIDIA A100显卡，ChestX-ray14上使用4张NVIDIA A6000显卡。下游任务以预训练的教师编码器初始化并进行全量微调：分类任务在编码器后接随机初始化的线性层；分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化；关键点检测采用相同的UperNet结构，以$11\times11$的高斯热图表示每个标志点并进行热图回归\cite{sun2019deep}。微调采用AdamW与cosine学习率调度，基础学习率$1\times10^{-4}$；分类共150轮、前20轮linear warmup，分割训练500轮；使用2张A6000显卡，每卡batch size为32。每项实验至少重复3次，以“均值$\pm$标准差”报告，并以独立双样本$t$检验比较各方法与最优方法的差异。
 
 \FloatBarrier
 \subsection{显式学习的解剖属性}\label{sec:ace-learned}
@@ -326,12 +326,12 @@ ChestX-ray14 & 弱监督病灶定位 & 测试集中880张带边界框（bounding
 \label{fig:acev2-composition-eval}
 \end{figure}
 
-\paragraph{会议版ACE的分解性与检索}
-会议版ACE另以两个实验检验分解性与语义完整性\cite{zhou2025ace}。分解性实验将ChestX-ray14测试集按每批32张分组，从每张影像中裁去一个占原图30\%至60\%的区域$C_j$，检验整图嵌入与去除该区域后的嵌入之差是否与$C_j$的嵌入在批内最相似：ACE的匹配准确率为89.01\%，DINO、PEAC、SelfPatch、DropPos、POPAR和BYOL分别为58.88\%、12.71\%、18.90\%、13.07\%、15.38\%和3.12\%。检索实验以随机裁取的局部区域为查询，在同批32张整图中检索其来源影像，ACE的准确率为94.37\%，高于对比的自监督方法。
+% \paragraph{会议版ACE的分解性与检索}
+% 会议版ACE另以两个实验检验分解性与语义完整性\cite{zhou2025ace}。分解性实验将ChestX-ray14测试集按每批32张分组，从每张影像中裁去一个占原图30\%至60\%的区域$C_j$，检验整图嵌入与去除该区域后的嵌入之差是否与$C_j$的嵌入在批内最相似：ACE的匹配准确率为89.01\%，DINO、PEAC、SelfPatch、DropPos、POPAR和BYOL分别为58.88\%、12.71\%、18.90\%、13.07\%、15.38\%和3.12\%。检索实验以随机裁取的局部区域为查询，在同批32张整图中检索其来源影像，ACE的准确率为94.37\%，高于对比的自监督方法。
 
 \FloatBarrier
 \subsection{涌现的解剖属性}\label{sec:ace-emergent}
-ACE-v2的预训练目标只在单幅影像内部定义，训练中没有使用跨患者对应、标志点或配准信息。本节检验所学表征是否仍表现出跨患者的解剖性质，本章称之为涌现属性。各实验均使用冻结编码器，与ACE-v2比较的是官方发布的胸片基础模型，裁取区域的尺寸取各模型的预训练输入尺寸。
+ACE-v2的预训练目标仅在单幅影像内部定义，训练过程中未使用任何跨患者对应、解剖标志点或配准信息。本节考察在这种条件下学到的表征能否自发形成跨患者的解剖性质。由于这些性质未经直接监督，本章将其称为涌现属性。所有实验均冻结编码器，对比模型为官方发布的胸片基础模型，各模型的图像裁剪尺寸与其预训练输入尺寸保持一致。
 
 \paragraph{解剖结构的可区分性}
 围绕每个标志点裁取区域并提取嵌入，在冻结嵌入上训练线性分类器识别标志点类别。表\ref{tab:ace-landmarks}中，9类标志点的分类结果已接近饱和，ACE-v2仅比次优的RAD-DINO高0.06个百分点；在54类的细粒度任务中，ACE-v2的准确率为81.14\%，比RAD-DINO高1.51个百分点，比EVA-X高7.84个百分点。54类标志点包含更多相邻结构，差距随之拉大，说明ACE-v2的嵌入保留了更细的空间区分。
@@ -356,7 +356,8 @@ ACE-v2的预训练目标只在单幅影像内部定义，训练中没有使用�
 \end{table}
 
 \paragraph{跨患者解剖对应}
-从ChestLandmarks中取100张查询影像和100张参考影像，两两配对共1万对，选取13个标志点。以查询影像中各标志点为中心裁取区域并提取嵌入；在参考影像上以16像素为步长滑动窗口提取候选嵌入，以$\ell_2$距离最近的候选位置作为预测的对应点。如图\ref{fig:acev2-correspond-eval}所示，ACE-v2在$1024\times1024$分辨率下的平均定位误差约为76像素，低于对比的基础模型。该误差还受候选步长的限制。会议版ACE在1000张影像上以8像素步长进行同类实验，平均误差为61像素\cite{zhou2025ace}，因协议不同，不能与上述结果直接比较。
+从ChestLandmarks中取100张查询影像和100张参考影像，两两配对共1万对，选取13个标志点。以查询影像中各标志点为中心裁取区域并提取嵌入；在参考影像上以16像素为步长滑动窗口提取候选嵌入，以$\ell_2$距离最近的候选位置作为预测的对应点。如图\ref{fig:acev2-correspond-eval}所示，ACE-v2在$1024\times1024$分辨率下的平均定位误差约为76像素，低于对比的基础模型。
+% 该误差还受候选步长的限制。会议版ACE在1000张影像上以8像素步长进行同类实验，平均误差为61像素\cite{zhou2025ace}，因协议不同，不能与上述结果直接比较。
 
 \begin{figure}[htbp]
 \centering
@@ -610,8 +611,8 @@ EVA-X & \second{83.21$\pm$0.14} & 91.91$\pm$0.07 & \second{80.01$\pm$0.14} \\
 
 \FloatBarrier
 \subsection{弱监督病灶定位}\label{sec:ace-weak}
-\paragraph{评价协议}
-病灶定位实验遵循文献\cite{wang2017chestx}的协议：仅以图像级疾病标签在ChestX-ray14上微调多标签分类模型，再对每类疾病的阳性样本用Grad-CAM\cite{selvaraju2017grad}生成激活图。激活图经最小—最大归一化后，以$\{60,180\}$双阈值二值化，去除少于10个像素的连通域，取最大连通域的边界框作为预测框。Grad-CAM不给出框的置信度，以对应疾病的预测概率作为置信度，舍弃低于0.01的预测。评价在880张带边界框标注的测试影像上进行，涉及肺不张、心影增大、积液、浸润、肿块、结节、肺炎和气胸8类疾病。指标包括：IoU阈值$T$由0.1至0.5时的精确率与召回率，预测框与标注框的IoU超过$T$即记为真阳性；平均精度（AP）；$T=0.1$下的FROC曲线；以及Pointing Game（PG）准确率\cite{wang2017chestx,luo2025xbench}，即激活最大值落入标注框的比例。POPAR、DINO、BYOL与ACE-v2$_{\text{SwinV1-B}}$均以SwinV1-B在ChestX-ray14上预训练，ACE-v2主模型则与RAD-DINO、Adam-v2两个基础模型比较。
+\paragraph{实验设置}
+病灶定位实验遵循文献\cite{wang2017chestx}的协议：仅以图像级疾病标签在ChestX-ray14上全监督微调多标签分类模型，再对每类疾病的阳性样本用Grad-CAM\cite{selvaraju2017grad}生成激活图。激活图经最小—最大归一化后，以$\{60,180\}$双阈值二值化，去除少于10个像素的连通域，取最大连通域的边界框作为预测框。Grad-CAM不给出框的置信度，以对应疾病的预测概率作为置信度，舍弃低于0.01的预测。评价在880张带边界框标注的测试影像上进行，涉及肺不张、心影增大、积液、浸润、肿块、结节、肺炎和气胸8类疾病。指标包括：IoU阈值$T$由0.1至0.5时的精确率与召回率，预测框与标注框的IoU超过$T$即记为真阳性；平均精度（AP）；$T=0.1$下的FROC曲线；以及Pointing Game（PG）准确率\cite{wang2017chestx,luo2025xbench}，即激活最大值落入标注框的比例。POPAR、DINO、BYOL与ACE-v2$_{\text{SwinV1-B}}$均以SwinV1-B在ChestX-ray14上预训练，ACE-v2主模型则与RAD-DINO、Adam-v2两个基础模型比较。
 
 \begin{figure}[htbp]
 \centering

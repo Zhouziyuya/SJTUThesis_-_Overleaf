@@ -207,7 +207,7 @@ Shenzhen     & 域外 & 单标签 & 肺结核 & --   & 全部662幅 \\
 \tablenote{评价类别数按逐疾病结果（表\ref{tab:harmoe-disease-0}、表\ref{tab:harmoe-disease-1}）统计；VinDr-CXR共标注28种所见，本章评价其中21类。\cmark 表示该数据集同时用于零样本空间定位评价。}
 \end{table}
 
-\paragraph{评价协议与指标}
+\paragraph{评价方式与指标}
 所有评价均不进行微调或线性探测（linear probing，LP）：预训练模型直接用于各数据集，关闭专家模块，从解码器提取$\mathbf g_s$，经线性预测器输出各类别得分。本章的零样本指不使用目标数据集的任何标注更新参数。多数测试疾病已出现在训练词表中，此时零样本评价衡量的是跨数据集迁移；COVID-QU-Ex中的COVID-19不在训练词表内，该数据集同时检验模型对未见疾病概念的识别。分类使用AUC和马修斯相关系数（Matthews correlation coefficient，MCC）。AUC衡量模型为阳性样本赋予更高得分的排序能力；MCC在固定工作点下计算，综合反映敏感性与特异性，衡量二值判定的可靠性。AUC高而MCC低的模型排序良好，但二值判定较差。定位使用Pointing Game（PG）和Dice系数：PG检查注意力图（attention map）的最大值是否落入标注区域，Dice衡量响应区域与标注区域的整体重合。
 
 \paragraph{实现细节}

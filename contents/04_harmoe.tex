@@ -69,7 +69,7 @@ HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（�
 分类损失只在$\Omega_i$上计算（式\eqref{eq:harmoe-bce}），即掩码监督。因此，一个只标注14类的数据集只为这14类提供监督，词表中其余215类不受影响，词表扩展不会带来假阴性。
 
 \subsection{疾病提示构造与特征编码}\label{sec:harmoe-prompt}
-在统一词表的基础上，本章以固定的文本嵌入表示每个疾病概念，不再使用自由报告。对每个疾病$c\in\mathcal C$构造疾病提示“There is $c$.”，由冻结的临床文本编码器编码，得到文本嵌入$\mathbf F_t\in\mathbb R^{|\mathcal C|\times D}$；视觉编码器从输入胸片中提取视觉token $\mathbf F_v\in\mathbb R^{P\times D}$，其中$P$为图像块（patch）数，$D$为嵌入维度。无论数据集是否提供报告，模型的文本输入都相同，标签型数据集因此可以与报告型数据集一起训练。对词表以外的疾病，测试时可按同一模板生成提示，无需修改网络结构。这种提示式编码与CARZero和RadZero相同\cite{lai2024carzero,park2025radzero}，本章的区别在于其后的解码器结构与多源训练方式。
+在统一词表的基础上，本章以固定的文本嵌入表示每个疾病概念，不再使用自由报告。对每个疾病$c\in\mathcal C$构造疾病提示“There is $c$.”，由冻结的临床文本编码器编码，得到文本嵌入$\mathbf F_t\in\mathbb R^{|\mathcal C|\times D}$；视觉编码器从输入胸片中提取视觉token $\mathbf F_v\in\mathbb R^{P\times D}$，其中$P$为图像块（patch）数，$D$为嵌入维度。无论数据集是否提供报告，模型的文本输入都相同，标签型数据集因此可以与报告型数据集一起训练。由于其后的分类头由所有疾病共享（第\ref{sec:harmoe-decoder}节），对词表以外的疾病，测试时可按同一模板生成提示，无需修改网络结构。这种提示式编码与CARZero和RadZero相同\cite{lai2024carzero,park2025radzero}，本章的区别在于其后的解码器结构与多源训练方式。
 
 \subsection{共享路径与数据集路由专家}\label{sec:harmoe-decoder}
 DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享路径学习与数据集无关的跨模态语义，来源特异专家路径（下文简称专家路径）以LoRA专家（按数据集分配的LoRA低秩残差模块，下文简称专家）吸收与来源相关的分布差异。
@@ -100,18 +100,23 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
 为使共享路径先建立稳定的跨模态对齐，专家从第2个解码层开始注入。专家通过调整查询、键、值和输出投影，改变模型关注的位置及信息的汇聚方式，共享投影本身保持不变。
 
 \paragraph{加性特征组合与推理}
-经过$N$层后，对两条路径的输出做平均池化，得到$\mathbf g_s=\operatorname{MeanPool}(\mathbf F_s^{(N)})$和$\mathbf g_d=\operatorname{MeanPool}(\mathbf F_d^{(N)})$；训练时使用二者之和
+经过$N$层后，每个疾病查询在两条路径上各得到一组输出token。对每个疾病，分别在其输出token上做平均池化，得到疾病$c$的共享特征$\mathbf g_{s,c}$与数据集特有的特征$\mathbf g_{d,c}$；训练时使用二者之和
 \begin{equation}
- \mathbf g_f=\mathbf g_s+\mathbf g_d,
+ \mathbf g_{f,c}=\mathbf g_{s,c}+\mathbf g_{d,c}.
  \label{eq:harmoe-additive}
 \end{equation}
-其中$\mathbf g_s$为共享特征，$\mathbf g_d$为数据集特有的特征。测试时关闭专家路径，只将$\mathbf g_s$输入线性预测器，得到各疾病的得分。这一推理方式不需要知道测试影像来自哪个数据集。
+分类头是所有疾病共享的线性层，参数为$\mathbf w\in\mathbb R^{D}$和偏置$b$，将每个疾病的特征映射为一个logit：
+\begin{equation}
+ \hat y_c=\mathbf w^{\top}\mathbf g_{f,c}+b.
+ \label{eq:harmoe-head}
+\end{equation}
+分类头不含疾病专属的参数，各疾病的区别完全来自各自的疾病提示。预训练时，229个疾病提示经解码器得到229个logit，每个logit经sigmoid独立判断该疾病是否存在。测试时关闭专家路径，以$\mathbf w^{\top}\mathbf g_{s,c}+b$作为疾病$c$的得分。这一推理方式不需要知道测试影像来自哪个数据集；对词表以外的疾病，只需按同一模板构造提示，即可用同一分类头打分。
 
 \subsection{训练目标}\label{sec:harmoe-objective}
 训练目标包括掩码二元交叉熵（masked binary cross-entropy，masked BCE）、正交损失和专家正则化损失三项。
 
 \paragraph{掩码二元交叉熵}
-线性预测器将$\mathbf g_f$映射为各疾病的logit $\hat y_{i,c}$，只对已知标签计算损失：
+共享分类头按式\eqref{eq:harmoe-head}将样本$i$中各疾病的特征$\mathbf g_{f,c}$映射为logit $\hat y_{i,c}$，只对已知标签计算损失：
 \begin{equation}
  \mathcal L_{\mathrm{bce}}=\frac1B\sum_{i=1}^{B}\sum_{c\in\Omega_i}\operatorname{BCE}\bigl(\hat y_{i,c},\,y_{i,c}\bigr),
  \label{eq:harmoe-bce}
@@ -119,12 +124,12 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
 其中$B$为batch size，$\Omega_i$由式\eqref{eq:harmoe-omega}给出。
 
 \paragraph{正交损失}
-若不加约束，专家路径可能复制共享路径的表征，两条路径的分工便失去意义。为此，最小化$\mathbf g_s$与$\mathbf g_d$的平方余弦相似度：
+若不加约束，专家路径可能复制共享路径的表征，两条路径的分工便失去意义。为此，对每个样本的每个疾病，最小化共享特征与数据集特有特征之间的平方余弦相似度：
 \begin{equation}
- \mathcal L_{\mathrm{orth}}=\frac1B\sum_{i=1}^{B}\left(\frac{\mathbf g_{s,i}^{\top}\mathbf g_{d,i}}{\|\mathbf g_{s,i}\|_2\,\|\mathbf g_{d,i}\|_2+\epsilon}\right)^2,
+ \mathcal L_{\mathrm{orth}}=\frac{1}{B|\mathcal C|}\sum_{i=1}^{B}\sum_{c\in\mathcal C}\left(\frac{\mathbf g_{s,i,c}^{\top}\mathbf g_{d,i,c}}{\|\mathbf g_{s,i,c}\|_2\,\|\mathbf g_{d,i,c}\|_2+\epsilon}\right)^2,
  \label{eq:harmoe-orth}
 \end{equation}
-其中$\epsilon$为防止除零的小常数。该项促使两条路径的特征处于相互正交的方向，使推理时去掉$\mathbf g_d$主要去除来源特异的变化。
+其中$\mathbf g_{s,i,c}$和$\mathbf g_{d,i,c}$为样本$i$中疾病$c$的两路特征，$\epsilon$为防止除零的小常数。该项促使两条路径的特征处于相互正交的方向，使推理时去掉$\mathbf g_{d,c}$主要去除来源特异的变化。
 
 \paragraph{专家正则}
 不受约束的LoRA专家可能幅度过大，进而过拟合来源特异的伪影。因此对专家参数施加Frobenius范数惩罚：
@@ -153,16 +158,16 @@ $\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度�
   \While{仍有未使用的小批量}{
     按各数据集剩余批次数的比例抽取数据集$\mathcal D_k$，从中抽取小批量$(\mathbf x,\mathbf y)$\;
     计算视觉token $\mathbf F_v=f_{\mathrm{img}}(\mathbf x)$\;
-    共享路径按式\eqref{eq:harmoe-shared}逐层计算，得到$\mathbf g_s$\;
-    选中第$k$个专家，专家路径按式\eqref{eq:harmoe-lora}至式\eqref{eq:harmoe-expert-out}逐层计算，得到$\mathbf g_d$\;
-    按式\eqref{eq:harmoe-additive}得到$\mathbf g_f=\mathbf g_s+\mathbf g_d$，由线性预测器得到各疾病的logit\;
+    共享路径按式\eqref{eq:harmoe-shared}逐层计算，得到各疾病的$\mathbf g_{s,c}$\;
+    选中第$k$个专家，专家路径按式\eqref{eq:harmoe-lora}至式\eqref{eq:harmoe-expert-out}逐层计算，得到各疾病的$\mathbf g_{d,c}$\;
+    按式\eqref{eq:harmoe-additive}得到$\mathbf g_{f,c}$，按式\eqref{eq:harmoe-head}由共享分类头得到各疾病的logit\;
     将$\mathbf y$映射到全局词表，未标注位置置为$-1$，按式\eqref{eq:harmoe-omega}得到已知标签集合\;
     按式\eqref{eq:harmoe-bce}、式\eqref{eq:harmoe-orth}和式\eqref{eq:harmoe-reg}计算三项损失，按式\eqref{eq:harmoe-total}求和\;
-    反向传播，更新$f_{\mathrm{img}}$、$\Phi$、第$k$个专家与线性预测器的参数\;
+    反向传播，更新$f_{\mathrm{img}}$、$\Phi$、第$k$个专家与共享分类头的参数\;
   }
 }
 \tcp{推理}
-关闭专家路径，只将$\mathbf g_s$输入线性预测器，得到各疾病的得分\;
+关闭专家路径，只将各疾病的$\mathbf g_{s,c}$输入共享分类头，得到各疾病的得分\;
 \end{algorithm}
 
 \FloatBarrier
@@ -208,10 +213,10 @@ Shenzhen     & 域外 & 单标签 & 肺结核 & --   & 全部662幅 \\
 \end{table}
 
 \paragraph{评价方式与指标}
-所有评价均不进行微调或线性探测（linear probing，LP）：预训练模型直接用于各数据集，关闭专家模块，从解码器提取$\mathbf g_s$，经线性预测器输出各类别得分。本章的零样本指不使用目标数据集的任何标注更新参数。多数测试疾病已出现在训练词表中，此时零样本评价衡量的是跨数据集迁移；COVID-QU-Ex中的COVID-19不在训练词表内，该数据集同时检验模型对未见疾病概念的识别。分类使用AUC和马修斯相关系数（Matthews correlation coefficient，MCC）。AUC衡量模型为阳性样本赋予更高得分的排序能力；MCC在固定工作点下计算，综合反映敏感性与特异性，衡量二值判定的可靠性。AUC高而MCC低的模型排序良好，但二值判定较差。定位使用Pointing Game（PG）和Dice系数：PG检查注意力图（attention map）的最大值是否落入标注区域，Dice衡量响应区域与标注区域的整体重合。
+所有评价均不进行微调或线性探测（linear probing，LP）：预训练模型直接用于各数据集，关闭专家模块，从解码器提取各疾病的$\mathbf g_{s,c}$，经共享分类头输出各疾病得分。本章的零样本指不使用目标数据集的任何标注更新参数。多数测试疾病已出现在训练词表中，此时零样本评价衡量的是跨数据集迁移；COVID-QU-Ex中的COVID-19不在训练词表内，该数据集同时检验模型对未见疾病概念的识别。分类使用AUC和马修斯相关系数（Matthews correlation coefficient，MCC）。AUC衡量模型为阳性样本赋予更高得分的排序能力；MCC在固定工作点下计算，综合反映敏感性与特异性，衡量二值判定的可靠性。AUC高而MCC低的模型排序良好，但二值判定较差。定位使用Pointing Game（PG）和Dice系数：PG检查注意力图（attention map）的最大值是否落入标注区域，Dice衡量响应区域与标注区域的整体重合。
 
 \paragraph{实现细节}
-视觉编码器为ViT-B/16\cite{dosovitskiy2020image}，以M3AE\cite{chen2022multi}的权重初始化；文本编码器采用CARZero所用的BioClinicalMPBERT\cite{lai2024carzero}，训练中保持冻结，视觉编码器、解码器与线性预测器全部参与优化。解码器层数$N=4$，专家从第2层开始注入，秩$r=8$，$\lambda_{\mathrm{orth}}=\lambda_{\mathrm{reg}}=1$。优化器为AdamW\cite{loshchilov2017decoupled}，初始学习率$5\times10^{-5}$，权重衰减0.02，共训练100轮，前20轮linear warmup，之后按余弦规律衰减，batch size为32。CheXpert官方验证集（234幅）用于预训练过程中的模型选择。实验在两张NVIDIA H200 GPU上进行，训练约需72小时。
+视觉编码器为ViT-B/16\cite{dosovitskiy2020image}，以M3AE\cite{chen2022multi}的权重初始化；文本编码器采用CARZero所用的BioClinicalMPBERT\cite{lai2024carzero}，训练中保持冻结，视觉编码器、解码器与共享分类头全部参与优化。解码器层数$N=4$，专家从第2层开始注入，秩$r=8$，$\lambda_{\mathrm{orth}}=\lambda_{\mathrm{reg}}=1$。优化器为AdamW\cite{loshchilov2017decoupled}，初始学习率$5\times10^{-5}$，权重衰减0.02，共训练100轮，前20轮linear warmup，之后按余弦规律衰减，batch size为32。CheXpert官方验证集（234幅）用于预训练过程中的模型选择。实验在两张NVIDIA H200 GPU上进行，训练约需72小时。
 
 \paragraph{对比方法}
 对比12种胸片视觉语言模型（vision-language model，VLM），分为三类：（1）图文对比对齐方法，包括ConVIRT\cite{zhang2022contrastive}、GLoRIA\cite{huang2021gloria}、BioViL\cite{boecking2022making}、BioViL-T\cite{bannur2023learning}、BioMedCLIP\cite{zhang2023biomedclip}和CheXzero\cite{tiu2022expert}；（2）知识增强预训练方法，包括KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、MAVL\cite{phan2024decomposing}和DeViDe\cite{luo2024devide}；（3）提示级监督方法，包括CARZero\cite{lai2024carzero}和RadZero\cite{park2025radzero}。所有方法均在相同的零样本协议下评价。

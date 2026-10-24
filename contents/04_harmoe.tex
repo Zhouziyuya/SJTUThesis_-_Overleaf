@@ -139,7 +139,7 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
  \mathcal L=\mathcal L_{\mathrm{bce}}+\lambda_{\mathrm{orth}}\,\mathcal L_{\mathrm{orth}}+\lambda_{\mathrm{reg}}\,\mathcal L_{\mathrm{reg}},
  \label{eq:harmoe-total}
 \end{equation}
-$\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度。训练时，每一步先按各数据集剩余批次数的比例抽取一个数据集，再从中抽取一个小批量，因此同一批次的样本来自同一来源，专家的选择在批次层面确定。共享部分从预热检查点（warmup checkpoint）初始化，专家参数初始化为接近零的值。算法\ref{alg:harmoe}给出HarMoE的训练流程。
+$\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度。训练时，每一步先按各数据集剩余批次数的比例抽取一个数据集，再从中抽取一个小批量，因此同一批次的样本来自同一来源，专家的选择在批次层面确定。算法\ref{alg:harmoe}给出HarMoE的训练流程。
 
 \begin{algorithm}[htbp]
 \caption{HarMoE的训练流程}\label{alg:harmoe}

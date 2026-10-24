@@ -5,15 +5,15 @@
 \section{引言}\label{sec:harmoe-intro}
 第\ref{chap:peac}章和第\ref{chap:ace}章的预训练信号都来自影像自身，所学表征刻画解剖结构的规律，疾病识别仍依赖下游任务的标注。胸片领域已经积累了大量带疾病标注的数据集，它们来自不同医院，标注方式也各不相同。视觉语言预训练（vision-language pre-training，VLP）借助放射学报告引入疾病语义，ConVIRT、GLoRIA、KAD、MedKLIP、CARZero和RadZero等方法已能在不使用目标数据标注的条件下完成零样本（zero-shot）识别\cite{zhang2022contrastive,huang2021gloria,zhang2023knowledge,wu2023medklip,lai2024carzero,park2025radzero}。这些方法依赖成对的影像与报告，预训练数据主要来自MIMIC-CXR一个来源（约37.7万幅影像，覆盖43种病症）\cite{johnson2019mimic}。ChestX-ray14、CheXpert和PadChest主要以结构化的疾病标签形式使用\cite{wang2017chestx,irvin2019chexpert,bustos2020padchest}，难以直接进入以英文图文对为基础的对比学习流程；若能与MIMIC-CXR一起使用，预训练影像可由约36.9万幅增加到约84.0万幅，覆盖的病症由43种扩展到229种。
 
-合并多源数据面临两方面的困难。其一是部分标签。每个数据集只标注全局疾病集合中的一部分，例如ChestX-ray14只有14类；将其扩展到229类的统一词表后，若把其余215类填为阴性，就会引入大量假阴性\cite{bekker2020learning}。其二是来源偏差。各数据集的采集设备、患者群体和标注规程不同\cite{oakden2020hidden,zech2018variable}，直接合并训练时，模型可能把数据集身份与疾病标签之间的伪相关（spurious correlation）当作诊断依据\cite{degrave2021ai,geirhos2020shortcut}，在训练来源上得分提高，在新来源上反而下降。领域对抗训练（domain-adversarial training）\cite{ganin2016domain}能够去除与来源相关的信息，但也可能一并去除与来源相关、却具有临床意义的差异，例如不同人群的疾病患病率。
+合并多源数据面临两方面的困难。其一是部分标签。每个数据集只标注全局疾病集合中的一部分，例如ChestX-ray14只有14类；将其扩展到229类的统一词表后，若把其余215类填为阴性，就会引入大量假阴性\cite{bekker2020learning}。其二是来源偏差。各数据集的采集设备、患者群体和标注规程不同\cite{oakden2020hidden,zech2018variable}，直接合并训练时，模型可能把样本所属的数据集与疾病标签之间的伪相关（spurious correlation）当作诊断依据\cite{degrave2021ai,geirhos2020shortcut}，在训练来源上得分提高，在新来源上反而下降。领域对抗训练（domain-adversarial training）\cite{ganin2016domain}能够去除与来源相关的信息，但也可能一并去除与来源相关、却具有临床意义的差异，例如不同人群的疾病患病率。
 
-本章将多源预训练视为带部分标签与异质域偏移的监督预训练问题，并假设：跨来源共享的病理信息与各来源特异的采集和标注差异应在网络结构上分开建模，而不是期待二者在训练中自然分离。据此，本章提出基于混合专家（mixture of experts，MoE）的HarMoE\cite{thesis-harmoe}。HarMoE以统一疾病词表（unified disease vocabulary）和三状态标签（tri-state label）整合四个数据集，以“There is \{疾病\}.”形式的疾病提示（prompt）作为报告型与标签型数据共同的文本接口；解码器包含共享路径（shared pathway）与按数据集身份确定性路由的低秩适配（low-rank adaptation，LoRA）专家路径（expert pathway），前者学习跨来源的病理语义，后者吸收来源特异的变化，推理时关闭专家、只使用共享路径。多中心影像的分布差异主要来自机构层面的设备与规程，具有系统性，因此路由依据数据集身份，而不依据单幅影像的内容。以疾病级提示代替自由报告会损失报告中的空间关系、前后比较等信息，但与零样本多标签识别的目标更直接对应，并使另外约49.6万幅影像和186类病症能够进入预训练。
+本章将多源预训练视为带部分标签与异质域偏移的监督预训练问题，并假设：跨来源共享的病理信息与各来源特异的采集和标注差异应在网络结构上分开建模，而不是期待二者在训练中自然分离。据此，本章提出基于混合专家（mixture of experts，MoE）的HarMoE\cite{thesis-harmoe}。HarMoE以统一疾病词表（unified disease vocabulary）和三状态标签（tri-state label）整合四个数据集，以“There is \{疾病\}.”形式的疾病提示（prompt）作为报告型与标签型数据共同的文本接口；解码器包含共享路径（shared pathway）与按来源数据集确定性路由的低秩适配（low-rank adaptation，LoRA）专家路径（expert pathway），前者学习跨来源的病理语义，后者吸收来源特异的变化，推理时关闭专家、只使用共享路径。多中心影像的分布差异主要来自机构层面的设备与规程，具有系统性，因此路由依据样本所属的数据集，而不依据单幅影像的内容。以疾病级提示代替自由报告会损失报告中的空间关系、前后比较等信息，但与零样本多标签识别的目标更直接对应，并使另外约49.6万幅影像和186类病症能够进入预训练。
 
 本章的主要工作如下：
 
 （1）将MIMIC-CXR、CheXpert、ChestX-ray14和PadChest四个数据集统一到229类疾病词表，以阳性、阴性与未知三状态标签和掩码监督组织多源训练，避免将未标注类别当作阴性；
 
-（2）提出HarMoE，在解码器中以共享路径与按数据集身份路由的LoRA专家分离共享病理表征与来源特异变化，以正交损失（orthogonality loss）和专家正则（expert regularization）约束两条路径的分工，推理时仅保留共享路径；
+（2）提出HarMoE，在解码器中以共享路径与按来源数据集路由的LoRA专家分离共享病理表征与来源特异变化，以正交损失（orthogonality loss）和专家正则（expert regularization）约束两条路径的分工，推理时仅保留共享路径；
 
 （3）在2个域内（in-domain，ID）、9个域外（out-of-distribution，OOD）共11个数据集上评估零样本分类与零样本空间定位（visual grounding），并通过消融实验检验专家分离、两项约束与多源数据扩展的作用。
 
@@ -84,7 +84,7 @@ DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享�
 其中$\mathbf W_q$、$\mathbf W_k$、$\mathbf W_v$和$\mathbf W_o$为所有数据集共享的投影矩阵。共享路径在全部来源的数据上训练。
 
 \paragraph{专家路径}
-专家路径与共享路径并行，在注意力投影上叠加低秩残差。数据集身份路由器（router）根据样本的来源标识$k$，从$K$个专家中确定性地选择第$k$个专家；路由不依赖输入内容，也不含可学习参数。对输入$\mathbf z$和投影$m\in\{q,k,v,o\}$，叠加专家后的投影为
+专家路径与共享路径并行，在注意力投影上叠加低秩残差。数据集路由器（router）根据样本所属数据集的编号$k$，从$K$个专家中确定性地选择第$k$个专家；路由不依赖输入内容，也不含可学习参数。对输入$\mathbf z$和投影$m\in\{q,k,v,o\}$，叠加专家后的投影为
 \begin{equation}
  \widetilde{\mathbf z}_m=\mathbf z\mathbf W_m+\alpha\,\mathbf z\mathbf A_m^{(k)}\mathbf B_m^{(k)},
  \quad \mathbf A_m^{(k)}\in\mathbb R^{D\times r},\ \mathbf B_m^{(k)}\in\mathbb R^{r\times D},
@@ -472,7 +472,7 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 消融实验考察三个方面：DA-MoE的作用、两项约束各自的贡献，以及多源数据扩展的效果。以下数值读自图中的数据标签。
 
 \paragraph{DA-MoE的作用}
-图\ref{fig:harmoe-damoe-full}比较了HarMoE、Sparse MoE\cite{fedus2022switch}和去掉DA-MoE的朴素联合训练（naive joint training）在11个数据集上的AUC。朴素联合训练在域内的ChestX-ray14上高于HarMoE（0.822对0.810），但在全部域外数据集上均低于HarMoE，例如Montgomery由0.950降至0.917，VinDr-CXR由0.753降至0.667，OpenI由0.836降至0.680。没有共享与来源特异的显式分解时，模型倾向于编码来源特异的捷径，即捷径学习（shortcut learning），抬高域内得分的同时损害迁移能力。Sparse MoE以可学习的路由按输入激活专家，在RSNA、SIIM-ACR、VinDr-CXR和ChestDR等数据集上部分弥补了朴素联合训练的退化，在Montgomery（0.971）和CheXpert（0.929）上还略高于HarMoE；但在OpenI（0.722）、COVID-QU-Ex（0.765）和Shenzhen（0.804）上明显低于HarMoE（0.836、0.916和0.925）。按输入内容学习的路由不足以把来源偏差与可迁移特征分开，按数据集身份确定性路由的显式分解是改善跨域泛化的主要因素。
+图\ref{fig:harmoe-damoe-full}比较了HarMoE、Sparse MoE\cite{fedus2022switch}和去掉DA-MoE的朴素联合训练（naive joint training）在11个数据集上的AUC。朴素联合训练在域内的ChestX-ray14上高于HarMoE（0.822对0.810），但在全部域外数据集上均低于HarMoE，例如Montgomery由0.950降至0.917，VinDr-CXR由0.753降至0.667，OpenI由0.836降至0.680。没有共享与来源特异的显式分解时，模型倾向于编码来源特异的捷径，即捷径学习（shortcut learning），抬高域内得分的同时损害迁移能力。Sparse MoE以可学习的路由按输入激活专家，在RSNA、SIIM-ACR、VinDr-CXR和ChestDR等数据集上部分弥补了朴素联合训练的退化，在Montgomery（0.971）和CheXpert（0.929）上还略高于HarMoE；但在OpenI（0.722）、COVID-QU-Ex（0.765）和Shenzhen（0.804）上明显低于HarMoE（0.836、0.916和0.925）。按输入内容学习的路由不足以把来源偏差与可迁移特征分开，按来源数据集确定性路由的显式分解是改善跨域泛化的主要因素。
 
 \begin{figure}[htbp]
 \centering
@@ -517,7 +517,7 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 
 \FloatBarrier
 \section{本章小结}\label{sec:harmoe-summary}
-针对多源胸片预训练中的部分标签与来源偏差问题，本章提出了HarMoE。HarMoE将MIMIC-CXR、CheXpert、ChestX-ray14和PadChest统一到229类疾病词表，以三状态标签和掩码监督避免将未标注类别当作阴性，并以疾病提示作为报告型与标签型数据共同的文本接口，使预训练数据由约36.9万幅扩展到约84.0万幅；在解码器中，以共享路径学习跨来源的病理语义，以按数据集身份确定性路由的LoRA专家吸收来源特异的变化，以正交损失和专家正则约束两条路径的分工，推理时只保留共享路径。
+针对多源胸片预训练中的部分标签与来源偏差问题，本章提出了HarMoE。HarMoE将MIMIC-CXR、CheXpert、ChestX-ray14和PadChest统一到229类疾病词表，以三状态标签和掩码监督避免将未标注类别当作阴性，并以疾病提示作为报告型与标签型数据共同的文本接口，使预训练数据由约36.9万幅扩展到约84.0万幅；在解码器中，以共享路径学习跨来源的病理语义，以按来源数据集确定性路由的LoRA专家吸收来源特异的变化，以正交损失和专家正则约束两条路径的分工，推理时只保留共享路径。
 
 在2个域内、9个域外共11个数据集的零样本评价中，HarMoE在全部数据集上取得最高的AUC，在六个单标签数据集上的MCC均为最高，在8项定位指标中的5项取得最优；CheXpert与VinDr-CXR上的MCC以及COVID-QU-Ex上的定位仍不及最好的对比方法。消融实验表明，朴素联合训练以域外性能为代价换取域内得分，按输入路由的Sparse MoE不能完全消除这一退化；正交损失与专家正则需要同时使用；疾病级提示监督与多源数据扩展都带来了一致的域外提升。
 

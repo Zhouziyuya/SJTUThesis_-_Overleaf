@@ -152,7 +152,7 @@ $\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度�
 \KwIn{预训练数据集$\{\mathcal D_k\}_{k=1}^{K}$；视觉编码器$f_{\mathrm{img}}$；冻结的文本编码器$f_{\mathrm{txt}}$；共享解码器参数$\Phi$；各数据集的LoRA专家$\{\mathbf A_m^{(k)},\mathbf B_m^{(k)}\}$；残差强度$\alpha$；损失权重$\lambda_{\mathrm{orth}}$、$\lambda_{\mathrm{reg}}$}
 \KwOut{训练后的共享参数$\Phi$与各数据集专家}
 按第\ref{sec:harmoe-label}节构建统一疾病词表$\mathcal C=\bigcup_{k=1}^{K}\mathcal C_k$\;
-由预热检查点初始化$\Phi$，将全部专家参数初始化为接近零的值\;
+由预热阶段得到的权重初始化$\Phi$，将全部专家参数初始化为接近零的值\;
 对每个疾病$c\in\mathcal C$构造提示“There is $c$.”，计算文本嵌入$\mathbf F_t=f_{\mathrm{txt}}(\cdot)$\;
 \ForEach{每一轮训练}{
   \While{仍有未使用的小批量}{

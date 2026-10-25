@@ -7,7 +7,7 @@
 
 现有的胸片基础模型（foundation model）评价在三个方面存在不足。其一，评价协议不统一。视觉语言模型（vision-language model，VLM）通常直接以零样本（zero-shot）推理评价，监督与自监督（self-supervised learning，SSL）编码器则通常在训练线性分类头或微调整个网络后再评价。三种评价方式衡量的能力不同，把不同方式下的结果直接放在一起比较，就无法区分性能差异是由预训练表征造成的，还是由下游的适配方式造成的。其二，公平性、鲁棒性（robustness）、空间定位（visual grounding）和校准（calibration）等属性多被分别研究，很少在相同的模型和协议下一并评价。其三，常规基准通常在固定且较大的标注预算（label budget）下评价模型，难以反映新疾病出现、本地标注逐步积累的早期阶段中，模型能多快、多稳定地达到可用水平。
 
-本章认为，部署可靠性并不是预训练检查点（checkpoint）的固有属性，而是由预训练表征、适配协议（adaptation protocol）、评价准则与可用监督量共同决定的。据此，本章构建胸片基础模型多维评估基准CliniXBench，在视觉语言、监督和自监督三类共14个公开模型、8个公开数据集和36类疾病上，区分原生零样本推理（native zero-shot inference）、线性探测（linear probing，LP）和全量微调（full fine-tuning，FT）三种协议，并从判别（discrimination）、亚组公平性（subgroup fairness）、鲁棒性、空间定位、校准和标注累积适应性（data-accrual resilience）六个维度进行统一评估。所有模型使用相同的预处理流程、固定的下游划分和对齐的随机种子（random seed）。本章使用的均为公开的回顾性数据，“临床可靠性”限定为本章明确度量的上述属性。
+本章关注的问题是：同一预训练模型在不同的适配协议（adaptation protocol）、评价指标和标注量下，各项可靠性指标会如何变化。据此，本章构建胸片基础模型多维评估基准CliniXBench，在视觉语言、监督和自监督三类共14个公开模型、8个公开数据集和36类疾病上，区分原生零样本推理（native zero-shot inference）、线性探测（linear probing，LP）和全量微调（full fine-tuning，FT）三种协议，并从判别（discrimination）、亚组公平性（subgroup fairness）、鲁棒性、空间定位、校准和标注累积适应性（data-accrual resilience）六个维度进行统一评估。所有模型使用相同的预处理流程、固定的下游划分和对齐的随机种子（random seed）。本章使用的均为公开的回顾性数据，“临床可靠性”限定为本章明确度量的上述属性。
 
 本章的主要工作如下：
 
@@ -22,7 +22,7 @@
 \FloatBarrier
 \section{基准设计}\label{sec:clinix-design}
 \subsection{总体框架}
-CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（第\ref{sec:clinix-models}节）在8个数据集（第\ref{sec:clinix-data}节）上，按三种适配协议（第\ref{sec:clinix-protocols}节）在六个维度（第\ref{sec:clinix-metrics}节）上评价。不同维度使用适用的协议子集，同一组下游划分、随机种子和训练所得的检查点在各项分析中尽可能复用。
+CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（第\ref{sec:clinix-models}节）在8个数据集（第\ref{sec:clinix-data}节）上，按三种适配协议（第\ref{sec:clinix-protocols}节）在六个维度（第\ref{sec:clinix-metrics}节）上评价。不同维度使用适用的协议子集，同一组下游划分、随机种子和训练所得的模型在各项分析中尽可能复用。
 
 \begin{figure}[htbp]
 \centering
@@ -32,7 +32,7 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 \end{figure}
 
 \subsection{评测模型}\label{sec:clinix-models}
-模型的选择依据三条标准：与胸片表征学习直接相关；预训练权重公开且实现可复现；覆盖常用或性能领先的方法，并在架构、训练目标和预训练规模上具有多样性。入选的14个模型见表\ref{tab:clinix-models}。视觉语言预训练（vision--language pretraining，VLP）组包括RadZero\cite{park2025radzero}、CARZero\cite{lai2024carzero}、MAVL\cite{phan2024decomposing}、KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、DeViDe\cite{luo2024devide}和CheXzero\cite{tiu2022expert}，涵盖图文对比对齐、疾病知识监督和多属性学习；监督学习（supervised learning，SL）组包括Ark+\cite{ma2025fully}和Foundation X\cite{islam2025foundation}，采用大规模多任务监督与教师—学生训练；自监督学习（self-supervised learning，SSL）组包括RAD-DINO\cite{perez2025exploring}、EVA-X\cite{yao2025eva}、Lamps\cite{zhou2025lamps}、Adam-v2\cite{expand-adam}和CheXWorld\cite{yue2025chexworld}，分别采用DINOv2自蒸馏（self-distillation）\cite{oquab2023dinov2}、掩码图像建模（masked image modeling，MIM）、循环自监督、层级表征学习和JEPA式表征预测\cite{assran2023self}。其中Lamps为本文作者的前期工作，其预训练集即第\ref{chap:ace}章的ChestX-ray1M。所有模型均使用公开发布的检查点及其推荐的预处理。另以ImageNet预训练和随机初始化的ViT-B\cite{dosovitskiy2020image}、SwinV1-B\cite{liu2021swin}与ResNet-50\cite{he2016deep}作为与范式无关的判别参考，不计入基础模型的排名。
+模型的选择依据三条标准：与胸片表征学习直接相关；预训练权重（checkpoint）公开且实现可复现；覆盖常用或性能领先的方法，并在架构、训练目标和预训练规模上具有多样性。入选的14个模型见表\ref{tab:clinix-models}。视觉语言预训练（vision--language pretraining，VLP）组包括RadZero\cite{park2025radzero}、CARZero\cite{lai2024carzero}、MAVL\cite{phan2024decomposing}、KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、DeViDe\cite{luo2024devide}和CheXzero\cite{tiu2022expert}，涵盖图文对比对齐、疾病知识监督和多属性学习；监督学习（supervised learning，SL）组包括Ark+\cite{ma2025fully}和Foundation X\cite{islam2025foundation}，采用大规模多任务监督与教师—学生训练；自监督学习（self-supervised learning，SSL）组包括RAD-DINO\cite{perez2025exploring}、EVA-X\cite{yao2025eva}、Lamps\cite{zhou2025lamps}、Adam-v2\cite{expand-adam}和CheXWorld\cite{yue2025chexworld}，分别采用DINOv2自蒸馏（self-distillation）\cite{oquab2023dinov2}、掩码图像建模（masked image modeling，MIM）、循环自监督、层级表征学习和JEPA式表征预测\cite{assran2023self}。其中Lamps为本文作者的前期工作，其预训练集即第\ref{chap:ace}章的ChestX-ray1M。所有模型均使用公开发布的预训练权重及其推荐的预处理。另以ImageNet预训练和随机初始化的ViT-B\cite{dosovitskiy2020image}、SwinV1-B\cite{liu2021swin}与ResNet-50\cite{he2016deep}作为与范式无关的判别参考，不计入基础模型的排名。
 
 \begin{table}[htbp]
 \centering
@@ -103,7 +103,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 不同数据集中临床含义相同的所见映射到共享的本体，等价关系不明确时保留数据集特有的标签，最终得到36类疾病。跨数据集的空间定位使用合并后的23类，校准与鲁棒性使用标签与预测得分均可兼容、且合并后测试样本超过1,000例的同一组14类：浸润、肺炎、胸腔积液、COVID-19、肺不张、气胸、实变、心影增大、结节、肿块、肺部阴影、胸膜增厚、肺气肿和水肿。三个类别集合对应不同的分析，分母不同；某一模型—数据组合缺少相应标注时不以零分填补，只在有效项目上聚合。
 
 \subsection{预训练暴露审计}\label{sec:clinix-exposure}
-即使下游测试划分固定，预训练阶段接触过下游数据集也会影响对迁移结果的解释。本章依据各模型的原始论文、模型卡和公开实现进行预训练暴露审计（pretraining exposure audit），逐一记录每个已发布检查点是否使用了下游数据集的训练划分、训练与验证划分，或使用了完整的未划分数据而无法排除测试影像暴露（图\ref{fig:clinix-exposure}、表\ref{tab:clinix-exposure}）。该记录反映的是数据集层面的来源信息；除非明确报告使用了完整数据集，否则不视为影像层面重复的证据。
+即使下游测试划分固定，预训练阶段接触过下游数据集也会影响对迁移结果的解释。本章依据各模型的原始论文、模型卡和公开实现进行预训练暴露审计（pretraining exposure audit），逐一记录每个已发布的预训练权重是否使用了下游数据集的训练划分、训练与验证划分，或使用了完整的未划分数据而无法排除测试影像暴露（图\ref{fig:clinix-exposure}、表\ref{tab:clinix-exposure}）。该记录反映的是数据集层面的来源信息；除非明确报告使用了完整数据集，否则不视为影像层面重复的证据。
 
 \begin{figure}[htbp]
 \centering
@@ -114,7 +114,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 
 \begin{table}[htbp]
 \centering
-\bicaption{已发布检查点的预训练数据与下游数据集重叠记录}{Reported overlap between released-checkpoint pretraining corpora and downstream datasets}
+\bicaption{已发布预训练权重的预训练数据与下游数据集重叠记录}{Reported overlap between released-checkpoint pretraining corpora and downstream datasets}
 \label{tab:clinix-exposure}
 % 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/supplementary_materials.tex tab:sup_pretraining_overlap
 \begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
@@ -149,7 +149,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 \tablenote{Tr表示使用训练划分（下游测试划分未参与梯度优化）；Tr+Val表示使用训练和验证划分；All表示使用完整或未划分的数据，不能排除测试影像暴露；“--”表示未报告使用。$\dagger$：Foundation X的测试影像未参与梯度优化，但原研究在每轮预训练后监测测试集性能。VinDr-global与VinDr-local共用同一影像库；部分模型使用的COVID-19 Radiography Database与COVIDx不视为COVID-QU-Ex。}
 \end{table}
 
-七个VLP检查点均以MIMIC-CXR预训练，未报告使用本章的8个下游数据集。多个SL与SSL编码器在预训练中使用了下游数据集的训练划分，其线性探测与微调结果反映的是从域内初始化出发的迁移。RAD-DINO公开检查点的预训练数据包含完整的ChestX-ray14与BRAX，这两个数据集上的结果不能解释为对完全未见影像的迁移；Foundation X的测试影像虽未用于梯度优化，却用于预训练过程中的性能监测。前者属于数据暴露，后者属于模型选择过程中的数据泄漏（data leakage），二者需分别看待。
+七个VLP模型均以MIMIC-CXR预训练，未报告使用本章的8个下游数据集。多个SL与SSL编码器在预训练中使用了下游数据集的训练划分，其线性探测与微调结果反映的是从域内初始化出发的迁移。RAD-DINO公开权重的预训练数据包含完整的ChestX-ray14与BRAX，这两个数据集上的结果不能解释为对完全未见影像的迁移；Foundation X的测试影像虽未用于梯度优化，却用于预训练过程中的性能监测。前者属于数据暴露，后者属于模型选择过程中的数据泄漏（data leakage），二者需分别看待。
 
 \subsection{三种适配协议}\label{sec:clinix-protocols}
 三种协议的比较对象见表\ref{tab:clinix-protocols}。
@@ -186,9 +186,9 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 其中$\theta_m$为模型$m$的预训练参数且不更新，$\mathcal D_{\mathrm{tr}}$为下游训练集，$\ell$按二分类、多标签或多分类任务选取相应的损失。优化器为AdamW\cite{loshchilov2017decoupled}，基础学习率$1\times10^{-4}$，前20轮linear warmup后按余弦规律衰减，共训练150轮。
 
 \paragraph{协议C：全量微调}
-以公开检查点初始化，同时优化整个视觉编码器与任务分类头。微调沿用协议B的数据划分与优化框架；若公开检查点要求特定的输入分辨率，则保留该分辨率，以免改变原有表征的几何结构。
+以公开预训练权重初始化，同时优化整个视觉编码器与任务分类头。微调沿用协议B的数据划分与优化框架；若该模型要求特定的输入分辨率，则保留该分辨率，以免改变原有表征的几何结构。
 
-协议B与C的全部实验在两张NVIDIA RTX 4090 GPU上进行，每种配置在所有模型间使用同一组5个随机种子重复，检查点在验证集上选择，最终性能在固定的测试集上计算。
+协议B与C的全部实验在两张NVIDIA RTX 4090 GPU上进行，每种配置在所有模型间使用同一组5个随机种子重复，在验证集上选择最优模型，最终性能在固定的测试集上计算。
 
 \subsection{评价维度与指标}\label{sec:clinix-metrics}
 \paragraph{判别}
@@ -589,7 +589,7 @@ RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的�
 \paragraph{低标注阶段的另一种失效是不稳定}
 28幅时，种子标准差介于0.31（RadZero）与13.07（MAVL）个百分点之间，CARZero也达11.64，单次运行之间相差可超过20个AUC百分点，而RadZero（0.31）和CheXzero（0.98）已较稳定。随着标注增加，标准差下降约两个数量级，1,460幅时全部模型降至0.05至0.29个百分点；但下降并不同步，MedKLIP在720幅时仍为0.88，是最后收敛的模型。只报告平均曲线会掩盖这种不稳定。
 
-综合来看，RadZero的标注累积适应性最强：1周时与最优模型相差不到1.1个百分点，1个月时排名第一，也是最小预算下唯一同时兼顾准确与稳定的模型。CARZero则相反，1年时AUC最高，1周时种子方差却居第二。最终的饱和性能既不能反映早期的适配速度，也不能反映低数据阶段的可重复性，模型选择应以实际可得的标注预算为依据；低预算下单次微调的结果并不可靠，需要重复运行，并设置能够发现失败运行的验证检查点。
+综合来看，RadZero的标注累积适应性最强：1周时与最优模型相差不到1.1个百分点，1个月时排名第一，也是最小预算下唯一同时兼顾准确与稳定的模型。CARZero则相反，1年时AUC最高，1周时种子方差却居第二。最终的饱和性能既不能反映早期的适配速度，也不能反映低数据阶段的可重复性，模型选择应以实际可得的标注预算为依据；低预算下单次微调的结果并不可靠，需要重复运行，并在验证集上监控，以便发现失败的运行。
 
 \subsection{多维权衡与模型选择}\label{sec:clinix-tradeoff}
 表\ref{tab:clinix-summary}汇总了各维度的代表性结果。六个维度之间不存在统一的支配排序：Ark+判别领先，总体公平性排名却靠后；CARZero兼具较强的判别和最好的空间定位，早期标注累积阶段却不稳定；RadZero冻结时鲁棒性最好，微调后在判别、鲁棒性和校准上同时退化；CheXzero等模型不在任何单一维度上占优，各维度表现则较为均衡。在相同协议与共同任务集合上，可以先排除在所有关注维度上都不优于另一模型的设置；对各有所长的模型，排序需要引入任务的优先级。各维度量纲不同，直接相加原始数值没有明确含义，归一化方式、权重和缺失项也会改变总排名。模型选择应先确定适配方式、标注预算和优先关注的属性，再比较相应的维度。

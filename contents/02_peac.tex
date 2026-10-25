@@ -225,13 +225,13 @@ Backbone & 预训练数据 & 预训练方法 & ChestX-ray14 & CheXpert & Shenzhe
  & \multicolumn{2}{l}{无（随机初始化）} & 70.84$\pm$0.19 & 80.78$\pm$0.13 & 84.46$\pm$1.65 & 66.59$\pm$0.39 \\
  & ImageNet-21K & 全监督 & 77.55$\pm$1.82 & 83.32$\pm$0.69 & 91.85$\pm$3.40 & 71.50$\pm$0.52 \\
  & ChestX-ray14 & 全监督 & -- & 84.37$\pm$0.42 & 91.23$\pm$0.81 & 66.96$\pm$0.24 \\
-\oursrow\cellcolor{white}\multirow{-4}{*}{ViT-B} & ChestX-ray14 & PEAC$^{-3}$（自监督） & 80.04$\pm$0.20 & 88.10$\pm$0.29 & 96.69$\pm$0.30 & \second{73.77$\pm$0.39} \\
+\oursrow\cellcolor{white}\multirow{-4}{*}{ViT-B} & ChestX-ray14 & PEAC$^{-3}$ & 80.04$\pm$0.20 & 88.10$\pm$0.29 & 96.69$\pm$0.30 & \second{73.77$\pm$0.39} \\
 \midrule
  & \multicolumn{2}{l}{无（随机初始化）} & 74.29$\pm$0.41 & 85.78$\pm$0.01 & 85.83$\pm$3.68 & 70.02$\pm$0.42 \\
  & ImageNet-21K & 全监督 & 81.32$\pm$0.19 & 87.94$\pm$0.36 & 94.23$\pm$0.81 & 73.15$\pm$0.61 \\
  & ChestX-ray14 & 全监督 & -- & 87.22$\pm$0.22 & 91.35$\pm$0.93 & 70.67$\pm$0.18 \\
-\oursrow\cellcolor{white} & ChestX-ray14 & PEAC$^{-1}$（自监督） & \second{81.90$\pm$0.15} & \nsig\second{88.64$\pm$0.19} & \second{97.17$\pm$0.42} & 73.70$\pm$0.48 \\
-\oursrow\cellcolor{white}\multirow{-5}{*}{SwinV1-B} & ChestX-ray14 & PEAC（自监督） & \best{82.78$\pm$0.21} & \nsig\best{88.81$\pm$0.57} & \best{97.39$\pm$0.19} & \best{74.39$\pm$0.66} \\
+\oursrow\cellcolor{white} & ChestX-ray14 & PEAC$^{-1}$ & \second{81.90$\pm$0.15} & \nsig\second{88.64$\pm$0.19} & \second{97.17$\pm$0.42} & 73.70$\pm$0.48 \\
+\oursrow\cellcolor{white}\multirow{-5}{*}{SwinV1-B} & ChestX-ray14 & PEAC & \best{82.78$\pm$0.21} & \nsig\best{88.81$\pm$0.57} & \best{97.39$\pm$0.19} & \best{74.39$\pm$0.66} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -308,7 +308,7 @@ PEAC与PEAC$^{-1}$使用同一预训练模型，仅下游微调分辨率不同�
 
 \subsection{有限标注与器官分割}\label{sec:peac-limited}
 \paragraph{有限标注条件下的分类}
-固定预训练模型，在ChestX-ray14训练集中随机抽取25\%、50\%和100\%的标注进行微调，结果见表\ref{tab:peac-labelbudget}。PEAC在三个标注比例下的AUC分别为77.78、79.29和82.78，均高于对比方法，相对DiRA$_{\text{MoCo-v2}}$分别提高0.23、0.55和1.66个百分点。标注比例由100\%降到25\%时，PEAC下降5.00个百分点，DiRA$_{\text{MoCo-v2}}$下降3.57个百分点；PEAC的优势随标注减少而缩小，说明下游标签仍提供了预训练未能直接获得的类别信息。
+固定预训练模型，在ChestX-ray14训练集中随机抽取25\%、50\%和100\%的标注进行微调，结果见表\ref{tab:peac-labelbudget}。PEAC在三个标注比例下的AUC分别为77.78\%、79.29\%和82.78\%，均高于对比方法，相对DiRA$_{\text{MoCo-v2}}$分别提高0.23、0.55和1.66个百分点。标注比例由100\%降到25\%时，PEAC下降5.00个百分点，DiRA$_{\text{MoCo-v2}}$下降3.57个百分点；PEAC的优势随标注减少而缩小，说明下游标签仍提供了预训练未能直接获得的类别信息。
 
 \begin{table}[htbp]
 \centering

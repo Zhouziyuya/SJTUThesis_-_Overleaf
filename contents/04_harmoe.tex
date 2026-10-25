@@ -474,7 +474,7 @@ OpenI中胸腔积液的AUC为0.946、MCC为0.738，肺结节仅为0.589和0.226�
 ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；肺结节的PG和Dice分别只有0.266和0.207。心影这类大结构容易包含响应最大值，但边界不一定被准确恢复；结节等小病灶则要求更精细的空间分辨能力。
 
 \subsection{消融实验}\label{sec:harmoe-ablation}
-消融实验考察三个方面：DA-MoE的作用、两项约束各自的贡献，以及多源数据扩展的效果。以下数值读自图中的数据标签。
+消融实验考察三个方面：DA-MoE的作用、两项约束各自的贡献，以及多源数据扩展的效果。
 
 \paragraph{DA-MoE的作用}
 图\ref{fig:harmoe-damoe-full}比较了HarMoE、Sparse MoE\cite{fedus2022switch}和去掉DA-MoE的朴素联合训练（naive joint training）在11个数据集上的AUC。朴素联合训练在域内的ChestX-ray14上高于HarMoE（0.822对0.810），但在全部域外数据集上均低于HarMoE，例如Montgomery由0.950降至0.917，VinDr-CXR由0.753降至0.667，OpenI由0.836降至0.680。没有共享与来源特异的显式分解时，模型倾向于编码来源特异的捷径，即捷径学习（shortcut learning），抬高域内得分的同时损害迁移能力。Sparse MoE以可学习的路由按输入激活专家，在RSNA、SIIM-ACR、VinDr-CXR和ChestDR等数据集上部分弥补了朴素联合训练的退化，在Montgomery（0.971）和CheXpert（0.929）上还略高于HarMoE；但在OpenI（0.722）、COVID-QU-Ex（0.765）和Shenzhen（0.804）上明显低于HarMoE（0.836、0.916和0.925）。按输入内容学习的路由不足以把来源偏差与可迁移特征分开，按来源数据集确定性路由的显式分解是改善跨域泛化的主要因素。

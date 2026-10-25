@@ -218,16 +218,16 @@ PEAC$^{-3}$ & ViT-B & 224 & 224 & 16 & $14\times14$ & 196 & ViT backbone比较 \
 \toprule
 Backbone & 预训练数据 & 预训练方法 & ChestX-ray14 & CheXpert & Shenzhen & RSNA Pneumonia \\
 \midrule
-\multirow{3}{*}{ResNet-50} & \multicolumn{2}{l}{无预训练（随机初始化）} & 80.40$\pm$0.05 & 86.60$\pm$0.17 & 90.49$\pm$1.16 & 70.00$\pm$0.50 \\
+\multirow{3}{*}{ResNet-50} & \multicolumn{2}{c}{无（随机初始化）} & 80.40$\pm$0.05 & 86.60$\pm$0.17 & 90.49$\pm$1.16 & 70.00$\pm$0.50 \\
  & ImageNet-1K & 全监督 & 81.70$\pm$0.15 & 87.17$\pm$0.22 & 94.96$\pm$1.19 & 73.04$\pm$0.35 \\
  & ChestX-ray14 & 全监督 & -- & 87.40$\pm$0.26 & 96.32$\pm$0.65 & 71.64$\pm$0.37 \\
 \midrule
- & \multicolumn{2}{l}{无预训练（随机初始化）} & 70.84$\pm$0.19 & 80.78$\pm$0.13 & 84.46$\pm$1.65 & 66.59$\pm$0.39 \\
+ & \multicolumn{2}{c}{无（随机初始化）} & 70.84$\pm$0.19 & 80.78$\pm$0.13 & 84.46$\pm$1.65 & 66.59$\pm$0.39 \\
  & ImageNet-21K & 全监督 & 77.55$\pm$1.82 & 83.32$\pm$0.69 & 91.85$\pm$3.40 & 71.50$\pm$0.52 \\
  & ChestX-ray14 & 全监督 & -- & 84.37$\pm$0.42 & 91.23$\pm$0.81 & 66.96$\pm$0.24 \\
 \oursrow\cellcolor{white}\multirow{-4}{*}{ViT-B} & ChestX-ray14 & PEAC$^{-3}$（自监督） & 80.04$\pm$0.20 & 88.10$\pm$0.29 & 96.69$\pm$0.30 & \second{73.77$\pm$0.39} \\
 \midrule
- & \multicolumn{2}{l}{无预训练（随机初始化）} & 74.29$\pm$0.41 & 85.78$\pm$0.01 & 85.83$\pm$3.68 & 70.02$\pm$0.42 \\
+ & \multicolumn{2}{c}{无（随机初始化）} & 74.29$\pm$0.41 & 85.78$\pm$0.01 & 85.83$\pm$3.68 & 70.02$\pm$0.42 \\
  & ImageNet-21K & 全监督 & 81.32$\pm$0.19 & 87.94$\pm$0.36 & 94.23$\pm$0.81 & 73.15$\pm$0.61 \\
  & ChestX-ray14 & 全监督 & -- & 87.22$\pm$0.22 & 91.35$\pm$0.93 & 70.67$\pm$0.18 \\
 \oursrow\cellcolor{white} & ChestX-ray14 & PEAC$^{-1}$（自监督） & \second{81.90$\pm$0.15} & \nsig\second{88.64$\pm$0.19} & \second{97.17$\pm$0.42} & 73.70$\pm$0.48 \\

@@ -202,12 +202,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 对每个疾病分别计算AUC，再按疾病等权取宏平均（macro-average）。零样本指标由VLP模型的原生得分计算；协议B与C对5次运行分别计算后汇总。判别在9个评价设置上进行。8个数据集中，VinDr-CXR同时提供两类标签：一类是6种影像级的全局诊断（如肺结核、肺炎），另一类是22种带有病灶框的局部征象（如结节、胸腔积液）。两类标签的粒度不同，因此分别作为VinDr-global与VinDr-local两个设置评价；其余7个数据集各对应一个设置。
 
 \paragraph{亚组公平性}
-公平性在提供人口学信息的三个数据集上评价：CheXpert按性别、年龄和种族分组，ChestX-ray14与BRAX按性别和年龄分组。年龄按预先设定的区间离散化，CheXpert与BRAX为20--40、40--60、60--80和80岁以上，ChestX-ray14另设0--20岁组。对某一人口属性的分组集合$\mathcal G$，阈值无关的差异以最大—最小AUC差衡量：
-\begin{equation}
- \Delta_{\mathrm{AUC}}=\max_{g\in\mathcal G}\mathrm{AUC}_g-\min_{g\in\mathcal G}\mathrm{AUC}_g .
- \label{eq:clinix-gap}
-\end{equation}
-阈值相关的差异采用均衡几率差异（difference in equalized odds，DEOdds）\cite{agarwal2018reductions}，它比较各组在阈值$t$下的真阳性率与假阳性率：
+公平性在提供人口学信息的三个数据集上评价：CheXpert按性别、年龄和种族分组，ChestX-ray14与BRAX按性别和年龄分组。年龄按预先设定的区间离散化，CheXpert与BRAX为20--40、40--60、60--80和80岁以上，ChestX-ray14另设0--20岁组。亚组差异采用均衡几率差异（difference in equalized odds，DEOdds）\cite{agarwal2018reductions}衡量，它比较各组在阈值$t$下的真阳性率与假阳性率：
 \begin{equation}
  \operatorname{TPR}_g(t)=P(s\geq t\mid y=1,g),\qquad
  \operatorname{FPR}_g(t)=P(s\geq t\mid y=0,g),
@@ -218,7 +213,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
  \operatorname{DEOdds}_c=\max_{g,g'\in\mathcal G}\max\Bigl(\bigl|\operatorname{TPR}_g(t)-\operatorname{TPR}_{g'}(t)\bigr|,\ \bigl|\operatorname{FPR}_g(t)-\operatorname{FPR}_{g'}(t)\bigr|\Bigr),
  \label{eq:clinix-deodds}
 \end{equation}
-其中$\mathcal G$为该人口属性下的分组集合。某组在第$c$类上缺少阳性或阴性样本时，其TPR或FPR无定义，该组不参与计算；有效分组少于两个的类别不计入。模型的DEOdds为各类别$\operatorname{DEOdds}_c$的平均（CheXpert只对5个基准类别取平均，与判别评价一致），越小表示各组的错误率越接近。两类指标回答的问题不同：模型可能在各组保持相近的AUC，却因各组得分尺度不同而在统一阈值下产生不同的错误率。总体AUC与差异指标之间的关系用Spearman秩相关描述。CheXpert是唯一同时包含三种人口属性的队列，另用于协议层面的排名分析：对每个模型分别计算三列DEOdds与三列最大—最小AUC差的平均排名，以Spearman相关衡量不同协议之间排名的一致性。
+其中$\mathcal G$为该人口属性下的分组集合。某组在第$c$类上缺少阳性或阴性样本时，其TPR或FPR无定义，该组不参与计算；有效分组少于两个的类别不计入。模型的DEOdds为各类别$\operatorname{DEOdds}_c$的平均（CheXpert只对5个基准类别取平均，与判别评价一致），越小表示各组的错误率越接近。总体AUC与DEOdds之间的关系用Spearman秩相关描述。CheXpert是唯一同时包含三种人口属性的队列，另用于协议层面的排名分析：对每个模型计算三列DEOdds的平均排名，以Spearman相关衡量不同协议之间排名的一致性。
 
 \paragraph{鲁棒性}
 鲁棒性在测试影像上施加五类受控扰动，每类设三个强度：（1）金属伪影，随机渲染起搏器、锁骨固定板或螺钉之一，强度1至3的不透明度由0.91增至0.97；（2）低曝光叠加高斯噪声，强度乘以0.90、0.80或0.70后叠加标准差为3、5或7（8位灰度）的零均值高斯噪声；（3）水平运动模糊，核宽为3、5或7像素；（4）对比度与gamma压缩，对比度因子0.70、0.60、0.50分别配合gamma值1.35、1.50、1.70；（5）曝光变化，亮度乘以0.70、0.60或0.50。扰动在缩放与中心裁剪之后、归一化之前施加，主分析使用强度3。SIIM-ACR按掩码是否含阳性区域转为图像级气胸分类。对每个疾病和扰动，以绝对相对AUC变化衡量敏感性\cite{boone2023rood}：
@@ -289,24 +284,24 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 全量微调对不同模型的作用有三种情形。Ark+和CARZero等冻结表征已较强的模型增益有限；Lamps和Adam-v2等冻结表征较弱的模型明显改善；部分模型反而退化，最明显的是RadZero，它在线性探测下于COVID-QU-Ex上领先，微调后在ChestX-ray14和SIIM-ACR上明显下降或不稳定。微调同时压缩了模型之间的差距：COVID-QU-Ex上线性探测结果分布较宽，微调后14个模型中有11个超过99.4\%。ImageNet初始化的编码器微调后也缩小了与胸片专用模型的大部分差距，随机初始化的模型则明显较弱。领域预训练的价值在本地监督有限或编码器基本冻结时最为突出。
 
 \subsection{亚组公平性}\label{sec:clinix-fair}
-图\ref{fig:clinix-fairness-all}同时给出各模型的最大—最小AUC差、DEOdds及二者与总体判别的关系。
+图\ref{fig:clinix-fairness-all}给出各模型在三种适配协议下的DEOdds。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.96\linewidth,height=.74\textheight,keepaspectratio ,pagebox=mediabox,trim={2.12bp 0.00bp 0.20bp 0.00bp},clip]{thesis/exp_clinix-fairness-all.pdf}
-\bicaption{人口亚组差异及其与总体判别的关系}{Subgroup disparities and their associations with overall discrimination}
+\includegraphics[width=.96\linewidth,height=.74\textheight,keepaspectratio]{thesis/exp_clinix-fairness-deodds.pdf}
+\bicaption{各模型在三种适配协议下的亚组DEOdds：(a) 归一化DEOdds；(b) 各数据集与人口属性上的DEOdds}{Subgroup DEOdds of all models under three adaptation protocols: (a) normalized DEOdds; (b) DEOdds for each dataset and demographic attribute}
 \label{fig:clinix-fairness-all}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/fairness_stacked.pdf
+% 实验来源：papers/Xbench___MIA2026/Nature2026/figs/fairness_stacked.pdf
 \end{figure}
 
 \paragraph{DEOdds与总体判别强相关}
-适配后，总体AUC越高的模型平均DEOdds越大。微调后二者在CheXpert、ChestX-ray14和BRAX上的Spearman相关分别为0.63、0.91和0.92，线性探测下在ChestX-ray14和BRAX上也已达到0.89和0.76；总体AUC与最大—最小AUC差之间则没有一致的关系。部分低性能模型表现出的“公平性优势”主要局限于依赖工作点的DEOdds，并不说明其亚组判别更稳定。
+适配后，总体AUC越高的模型平均DEOdds越大。微调后二者在CheXpert、ChestX-ray14和BRAX上的Spearman相关分别为0.63、0.91和0.92，线性探测下在ChestX-ray14和BRAX上也已达到0.89和0.76。因此，部分低性能模型DEOdds较小，主要反映的是其总体判别能力较弱，而不一定说明其更公平。
 
 \paragraph{适配改变范式间的排序}
-CheXpert上，线性探测时SSL的平均DEOdds最低，微调后VLP最低；SL在两种适配下的DEOdds均最差，最大—最小AUC差却均为最小，说明其亚组判别相对稳定。同一范式内部的差异也很大：RadZero的CheXpert DEOdds在线性探测下较差，微调后变为最低，同时判别性能下降；线性探测下，SSL组中CheXWorld的性别DEOdds、Adam-v2的年龄DEOdds和RAD-DINO的种族AUC差分别最优。
+CheXpert上，线性探测时SSL的平均DEOdds最低，微调后VLP最低；SL在两种适配下的DEOdds均最差。同一范式内部的差异也很大：RadZero的CheXpert DEOdds在线性探测下较差，微调后变为最低，同时判别性能下降；线性探测下，SSL组中CheXWorld的性别DEOdds和Adam-v2的年龄DEOdds分别最优。
 
 \paragraph{人口属性的影响}
-年龄在各队列中产生的差异最大，适配后依然存在；性别差异相对较小；CheXpert上还存在明显的种族差异。三个队列给出的结论并不一致，在一个人群中确认的亚组可靠性不能直接推广到另一人群。亚组可靠性是“模型—队列—协议—指标”组合的性质，每次适配和阈值选择之后都需要重新评价。
+年龄在各队列中产生的差异最大，适配后依然存在；性别差异相对较小；CheXpert上还存在明显的种族差异。三个队列给出的结论并不一致，在一个人群中确认的亚组可靠性不能直接推广到另一人群。亚组差异随模型、队列和适配协议而变化，每次适配和阈值选择之后都需要重新评估。
 
 \subsection{扰动鲁棒性}\label{sec:clinix-robust}
 图\ref{fig:clinix-robustness-all}与表\ref{tab:clinix-robustness-numbers}给出各模型在五类扰动下的敏感性。
@@ -629,4 +624,4 @@ RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的�
 \section{本章小结}\label{sec:clinix-summary}
 针对胸片基础模型评价中协议不统一、可靠性维度分散以及只在固定标注预算下评价等问题，本章构建了多维评估基准CliniXBench。基准涵盖视觉语言、监督和自监督三类共14个公开模型、8个数据集和36类疾病，区分原生零样本推理、线性探测和全量微调三种协议，在统一的预处理、固定的下游划分和对齐的随机种子下，从判别、亚组公平性、鲁棒性、空间定位、校准和标注累积适应性六个维度进行评估，并逐模型检查了预训练数据与下游数据集的重叠。
 
-结果表明，匹配适配下Ark+的平均AUC最高（线性探测90.8\%、全量微调91.2\%），零样本、线性探测与微调下的排序并不一致；适配后DEOdds与总体判别强相关，亚组差异随队列、协议和指标而变化；全量微调普遍增大扰动敏感性并改变主要的失效类型，空间定位的排序与判别不同，CARZero在适配后定位最好；零样本VLP得分严重失校准，拟合任务头后各模型的ECE收缩到3.1\%至4.5\%；低标注阶段模型间的差异与种子波动远大于高标注阶段，早期排名与后期排名只弱相关。全量微调既能弥补较弱的冻结表征，也可能损害原本较强的表征。部署可靠性并非由预训练单独决定，而是由表征、适配方式与可用监督共同决定，模型选择应依据实际的适配协议、标注预算和优先关注的可靠性属性。
+结果表明，匹配适配下Ark+的平均AUC最高（线性探测90.8\%、全量微调91.2\%），零样本、线性探测与微调下的排序并不一致；适配后DEOdds与总体判别强相关，亚组差异随队列和协议而变化；全量微调普遍增大扰动敏感性并改变主要的失效类型，空间定位的排序与判别不同，CARZero在适配后定位最好；零样本VLP得分严重失校准，拟合任务头后各模型的ECE收缩到3.1\%至4.5\%；低标注阶段模型间的差异与种子波动远大于高标注阶段，早期排名与后期排名只弱相关。全量微调既能弥补较弱的冻结表征，也可能损害原本较强的表征。部署可靠性并非由预训练单独决定，而是由表征、适配方式与可用监督共同决定，模型选择应依据实际的适配协议、标注预算和优先关注的可靠性属性。

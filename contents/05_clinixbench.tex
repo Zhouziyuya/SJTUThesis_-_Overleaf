@@ -110,14 +110,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 \end{figure}
 
 \subsection{预训练数据重叠情况}\label{sec:clinix-exposure}
-即使下游测试划分固定，预训练阶段接触过下游数据集也会影响对迁移结果的解释。本章依据各模型的原始论文、模型和公开实现进行预训练数据重叠检查，逐一记录每个已发布的预训练权重是否使用了下游数据集的训练划分、训练与验证划分，或使用了完整的未划分数据而无法排除与测试影像重叠（图\ref{fig:clinix-exposure}、表\ref{tab:clinix-exposure}）。该记录反映的是数据集层面的来源信息。
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[pagebox=mediabox,width=0.9\linewidth,height=0.67\textheight,keepaspectratio,trim={0.00bp 2.17bp 0.44bp 15.03bp},clip]{thesis/clinix_exposure.pdf}
-\bicaption{预训练数据与下游数据集的重叠关系}{Pretraining exposure to downstream datasets}
-\label{fig:clinix-exposure}
-\end{figure}
+即使下游测试划分固定，预训练阶段接触过下游数据集也会影响对迁移结果的解释。本章依据各模型的原始论文、模型和公开实现进行预训练数据重叠检查，逐一记录每个已发布的预训练权重是否使用了下游数据集的训练划分、训练与验证划分，或使用了完整的未划分数据而无法排除与测试影像重叠（表\ref{tab:clinix-exposure}）。该记录反映的是数据集层面的来源信息。
 
 \begin{table}[htbp]
 \centering
@@ -159,7 +152,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 七个VLP模型均以MIMIC-CXR预训练，未报告使用本章的8个下游数据集。多个SL与SSL编码器在预训练中使用了下游数据集的训练划分，其线性探测与微调结果反映的是从域内初始化出发的迁移训练。RAD-DINO公开权重的预训练数据包含完整的ChestX-ray14与BRAX，这两个数据集上的结果不能解释为对完全未见影像的迁移。
 
 \subsection{三种下游迁移设定}\label{sec:clinix-protocols}
-三种迁移设定的比较对象见表\ref{tab:clinix-protocols}。
+预训练模型用于下游任务的方式不同，测得的性能反映的能力也不同。本节定义CliniXBench采用的三种下游迁移设定：原生零样本推理、线性探测和全量微调。三者在适用模型、视觉编码器是否更新以及目标数据标注的使用上各不相同（表\ref{tab:clinix-protocols}），下面分别说明各设定的具体做法。
 
 \begin{table}[htbp]
 \centering
@@ -198,6 +191,8 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 线性探测与全量微调的全部实验在两张NVIDIA RTX 4090 GPU上进行，每种配置在所有模型间使用同一组5个随机种子重复，在验证集上选择最优模型，最终性能在固定的测试集上计算。
 
 \subsection{评价维度与指标}\label{sec:clinix-metrics}
+本节给出六个评价维度的定义与计算方式，依次为判别、亚组公平性、鲁棒性、空间定位、校准和标注累积适应性。各维度使用的数据集见表\ref{tab:clinix-datasets}，适用的迁移设定随维度而定。
+
 \paragraph{判别}
 对每个疾病分别计算AUC，再按疾病等权取宏平均（macro-average）。零样本指标由VLP模型的原生得分计算；线性探测与全量微调对5次运行分别计算后汇总。判别在9个评价设置上进行。8个数据集中，VinDr-CXR同时提供两类标签：一类是6种影像级的全局诊断（如肺结核、肺炎），另一类是22种带有病灶框的局部征象（如结节、胸腔积液）。两类标签的粒度不同，因此分别作为VinDr-global与VinDr-local两个设置评价；其余7个数据集各对应一个设置。
 
@@ -244,7 +239,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 标注累积适应性衡量新疾病出现、带标注病例逐步积累时，预训练模型能多快、多稳定地达到准确的性能。实验在COVID-QU-Ex上进行：从训练集中构造含28、120、360、720和1,460幅影像的嵌套子集（nested subsets），较大的子集包含较小子集的全部样本，因而不同预算之间的差异只来自监督量；测试集为完整的干净三分类测试集（$n=6{,}788$）。每个预算分别以线性探测与全量微调适配，优化器、学习率调度、数据增强和输入分辨率与相应迁移设定一致，重复3个随机种子，报告测试集宏平均AUC的均值与种子标准差，并以Spearman相关衡量早期与后期排名的一致性。为便于理解，按每日约4幅合格标注影像的低通量情景，把5个预算换算为约1周、1个月、3个月、6个月和1年；该换算仅用于展示，不参与统计推断。
 
 \subsection{统计分析}
-线性探测与全量微调通常使用5个对齐的随机种子，标注累积实验使用3个；确定性的零样本预测不存在种子波动，其不确定性通过对测试病例bootstrap重采样估计。各模型共享划分与种子。秩关联采用Spearman $\rho$，全部假设检验均为双侧。种子标准差主要反映优化的随机性，与测试患者抽样带来的不确定性不同。由于同时比较多个模型、疾病和维度，本章以效应大小和代表性差异为主报告结果。
+线性探测与全量微调使用5个对齐的随机种子，标注累积实验使用3个；零样本预测是确定性的，不存在种子波动。各模型共享划分与种子。秩关联采用Spearman $\rho$。种子标准差主要反映优化的随机性，与测试患者抽样带来的不确定性不同。由于同时比较多个模型、疾病和维度，本章以效应大小和代表性差异为主报告结果。
 
 \FloatBarrier
 \section{实验结果与分析}\label{sec:clinix-exp}
@@ -265,7 +260,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 （7）各维度之间存在怎样的权衡（第\ref{sec:clinix-tradeoff}节）？
 
 \subsection{判别性能与迁移设定差异}\label{sec:clinix-disc}
-图\ref{fig:clinix-discrimination-all}给出各模型在三种迁移设定下的判别结果。
+本节比较各模型在9个评价设置上的宏平均AUC，并考察模型排序是否随迁移设定改变。图\ref{fig:clinix-discrimination-all}给出各模型在三种迁移设定下的判别结果。下面先分析原生零样本推理，再分析线性探测与全量微调。
 
 \begin{figure}[htbp]
 \centering
@@ -284,7 +279,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 全量微调对不同模型的作用有三种情形。Ark+和CARZero等冻结表征已较强的模型增益有限；Lamps和Adam-v2等冻结表征较弱的模型明显改善；部分模型反而退化，最明显的是RadZero，它在线性探测下于COVID-QU-Ex上领先，微调后在ChestX-ray14和SIIM-ACR上明显下降或不稳定。微调同时压缩了模型之间的差距：COVID-QU-Ex上线性探测结果分布较宽，微调后14个模型中有11个超过99.4\%。ImageNet初始化的编码器微调后也缩小了与胸片专用模型的大部分差距，随机初始化的模型则明显较弱。领域预训练的价值在本地监督有限或编码器基本冻结时最为突出。
 
 \subsection{亚组公平性}\label{sec:clinix-fair}
-图\ref{fig:clinix-fairness-all}给出各模型在三种迁移设定下的DEOdds。
+本节在CheXpert、ChestX-ray14和BRAX三个提供人口学信息的数据集上，分析各模型在不同人口亚组之间的差异。图\ref{fig:clinix-fairness-all}给出各模型在三种迁移设定下的DEOdds。下面从DEOdds与总体判别的关系、迁移设定对范式排序的影响以及不同人口属性三个方面展开。
 
 \begin{figure}[htbp]
 \centering
@@ -304,7 +299,7 @@ CheXpert上，线性探测时SSL的平均DEOdds最低，微调后VLP最低；SL�
 年龄在各队列中产生的差异最大，适配后依然存在；性别差异相对较小；CheXpert上还存在明显的种族差异。三个队列给出的结论并不一致，在一个人群中确认的亚组可靠性不能直接推广到另一人群。亚组差异随模型、队列和迁移设定而变化，每次适配和阈值选择之后都需要重新评估。
 
 \subsection{扰动鲁棒性}\label{sec:clinix-robust}
-图\ref{fig:clinix-robustness-all}与表\ref{tab:clinix-robustness-numbers}给出各模型在五类扰动下的敏感性。
+本节考察模型在受控图像退化下的性能稳定性。图\ref{fig:clinix-robustness-all}与表\ref{tab:clinix-robustness-numbers}给出各模型在五类扰动下的敏感性。下面依次分析零样本下的鲁棒性、全量微调对扰动敏感性的影响、适配前后鲁棒性排序的变化，以及不同扰动类型的影响。
 
 \begin{figure}[htbp]
 \centering
@@ -363,7 +358,7 @@ RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要�
 零样本下运动模糊的影响最大（7.32\%）；两种适配下低曝光叠加噪声的影响最大（6.01\%和7.21\%），金属伪影的影响最小（0.70\%和0.86\%）；曝光变化随适配增长最多，由线性探测的1.70\%增至微调后的4.14\%。微调不仅改变了扰动敏感性的大小，也改变了模型最易受影响的扰动类型。鲁棒性因而应在预期的适配完成之后，按部署场景中可能出现的退化类型分别评价；对低剂量或曝光不足的场景，噪声相关的压力测试尤其重要。
 
 \subsection{空间定位}\label{sec:clinix-ground}
-图\ref{fig:clinix-pg-all}给出三种迁移设定下的逐疾病PG结果，表\ref{tab:clinix-grounding-examples}汇总代表性数值。
+本节检验模型的激活区域是否与病灶标注重合。图\ref{fig:clinix-pg-all}给出三种迁移设定下的逐疾病PG结果，表\ref{tab:clinix-grounding-examples}汇总代表性数值。下面依次分析零样本定位、适配后的定位、微调的影响以及疾病之间的定位难度差异，最后给出Dice@opt结果与定性比较。
 
 \begin{figure}[htbp]
 \centering
@@ -493,7 +488,7 @@ RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要�
 定性结果与定量指标一致。CARZero在两种迁移设定下的响应都较为集中，与标注吻合，在肺部阴影、心影增大、胸腔积液、浸润和实变等常见所见上尤为明显；Foundation X等模型在较大范围的异常上也具有竞争力，但激活常覆盖更宽的解剖区域。微调使部分编码器的响应更集中，也使另一些编码器的响应更弥散或发生偏移；钙化、肋骨骨折、锁骨骨折和肺囊肿等小病灶的重合在各模型上都较弱且不稳定。
 
 \subsection{校准}\label{sec:clinix-calib}
-图\ref{fig:clinix-calibration}、图\ref{fig:clinix-resilience-calibration-all}(b)和表\ref{tab:clinix-calibration}给出各迁移设定下的校准结果。
+本节考察模型输出的概率是否与实际阳性率相符。图\ref{fig:clinix-calibration}、图\ref{fig:clinix-resilience-calibration-all}(b)和表\ref{tab:clinix-calibration}给出各迁移设定下的校准结果。下面依次分析零样本下的校准、拟合任务头后的校准、全量微调的影响以及适配后残余误差的来源。
 
 \begin{figure}[htbp]
 \centering
@@ -550,7 +545,7 @@ RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的�
 两种适配下，肺部阴影的平均ECE最高（8.0\%和7.7\%），其次为心影增大（6.3\%和5.8\%）和COVID-19（6.0\%和4.5\%），且在各模型上以置信不足为主；肿块、肺气肿和结节通常低于2\%。排除RadZero微调这一离群值后，疾病之间的差异明显大于模型之间的差异。零样本VLP得分宜主要作为排序分数使用；依赖概率阈值的场景，应在最终的适配完成后按疾病检查校准。
 
 \subsection{标注累积适应性}\label{sec:clinix-accrual}
-图\ref{fig:clinix-resilience-calibration-all}(a)与表\ref{tab:clinix-accrual}给出标注累积实验的结果。
+本节模拟新疾病出现后标注逐步累积的情形，在COVID-QU-Ex上比较各模型随标注量增加的性能变化与稳定性。图\ref{fig:clinix-resilience-calibration-all}(a)与表\ref{tab:clinix-accrual}给出标注累积实验的结果。下面从低标注阶段的模型差异、早期与后期排名的关系以及低标注下的结果波动三个方面展开。
 
 \begin{figure}[htbp]
 \centering

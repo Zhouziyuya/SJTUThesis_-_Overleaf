@@ -11,16 +11,16 @@
 
 本章的主要工作如下：
 
-（1）构建统一的胸片基础模型评估基准，涵盖三类预训练范式的14个模型、8个数据集和36类疾病，定义原生零样本、线性探测与全量微调三种协议，并逐模型审计预训练数据与下游数据集的重叠情况；
+（1）构建统一的胸片基础模型评估基准，涵盖三类预训练范式的14个模型、8个数据集和36类疾病，定义原生零样本、线性探测与全量微调三种协议，并逐模型检查预训练数据与下游数据集的重叠情况；
 
 （2）从判别、亚组公平性、鲁棒性、空间定位、校准和标注累积适应性六个维度建立评价指标；其中，标注累积适应性采用逐级扩大、后一级包含前一级样本的标注子集，考察模型性能及其稳定性随标注量增加的变化；
 
 （3）在相同适配协议下系统比较各模型，分析适配方式对各维度排序的影响以及维度之间的权衡，为不同监督条件下的模型选择提供依据。
 
-本章其余部分安排如下：第\ref{sec:clinix-design}节介绍基准设计；第\ref{sec:clinix-exp}节给出各维度的评估结果；第\ref{sec:clinix-summary}节总结本章。
+本章其余部分安排如下：第\ref{sec:clinix-design}节介绍CliniXBench评测框架；第\ref{sec:clinix-exp}节给出各维度的评估结果；第\ref{sec:clinix-summary}节总结本章。
 
 \FloatBarrier
-\section{基准设计}\label{sec:clinix-design}
+\section{CliniXBench评测框架}\label{sec:clinix-design}
 \subsection{总体框架}
 CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（第\ref{sec:clinix-models}节）在8个数据集（第\ref{sec:clinix-data}节）上，按三种适配协议（第\ref{sec:clinix-protocols}节）在六个维度（第\ref{sec:clinix-metrics}节）上评价。不同维度使用适用的协议子集，同一组下游划分、随机种子和训练所得的模型在各项分析中尽可能复用。
 
@@ -102,13 +102,13 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 
 不同数据集中临床含义相同的所见映射到共享的本体，等价关系不明确时保留数据集特有的标签，最终得到36类疾病。跨数据集的空间定位使用合并后的23类，校准与鲁棒性使用标签与预测得分均可兼容、且合并后测试样本超过1,000例的同一组14类：浸润、肺炎、胸腔积液、COVID-19、肺不张、气胸、实变、心影增大、结节、肿块、肺部阴影、胸膜增厚、肺气肿和水肿。三个类别集合对应不同的分析，分母不同；某一模型—数据组合缺少相应标注时不以零分填补，只在有效项目上聚合。
 
-\subsection{预训练暴露审计}\label{sec:clinix-exposure}
-即使下游测试划分固定，预训练阶段接触过下游数据集也会影响对迁移结果的解释。本章依据各模型的原始论文、模型卡和公开实现进行预训练暴露审计（pretraining exposure audit），逐一记录每个已发布的预训练权重是否使用了下游数据集的训练划分、训练与验证划分，或使用了完整的未划分数据而无法排除测试影像暴露（图\ref{fig:clinix-exposure}、表\ref{tab:clinix-exposure}）。该记录反映的是数据集层面的来源信息；除非明确报告使用了完整数据集，否则不视为影像层面重复的证据。
+\subsection{预训练数据重叠检查}\label{sec:clinix-exposure}
+即使下游测试划分固定，预训练阶段接触过下游数据集也会影响对迁移结果的解释。本章依据各模型的原始论文、模型卡和公开实现进行预训练数据重叠检查，逐一记录每个已发布的预训练权重是否使用了下游数据集的训练划分、训练与验证划分，或使用了完整的未划分数据而无法排除与测试影像重叠（图\ref{fig:clinix-exposure}、表\ref{tab:clinix-exposure}）。该记录反映的是数据集层面的来源信息；除非明确报告使用了完整数据集，否则不视为影像层面重复的证据。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[pagebox=mediabox,width=0.9\linewidth,height=0.67\textheight,keepaspectratio,trim={0.00bp 2.17bp 0.44bp 15.03bp},clip]{thesis/clinix_exposure.pdf}
-\bicaption{预训练数据与下游数据集的暴露关系}{Pretraining exposure to downstream datasets}
+\bicaption{预训练数据与下游数据集的重叠关系}{Pretraining exposure to downstream datasets}
 \label{fig:clinix-exposure}
 \end{figure}
 
@@ -146,10 +146,10 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{Tr表示使用训练划分（下游测试划分未参与梯度优化）；Tr+Val表示使用训练和验证划分；All表示使用完整或未划分的数据，不能排除测试影像暴露；“--”表示未报告使用。$\dagger$：Foundation X的测试影像未参与梯度优化，但原研究在每轮预训练后监测测试集性能。VinDr-global与VinDr-local共用同一影像库；部分模型使用的COVID-19 Radiography Database与COVIDx不视为COVID-QU-Ex。}
+\tablenote{Tr表示使用训练划分（下游测试划分未参与梯度优化）；Tr+Val表示使用训练和验证划分；All表示使用完整或未划分的数据，不能排除与测试影像重叠；“--”表示未报告使用。$\dagger$：Foundation X的测试影像未参与梯度优化，但原研究在每轮预训练后监测测试集性能。VinDr-global与VinDr-local共用同一影像库；部分模型使用的COVID-19 Radiography Database与COVIDx不视为COVID-QU-Ex。}
 \end{table}
 
-七个VLP模型均以MIMIC-CXR预训练，未报告使用本章的8个下游数据集。多个SL与SSL编码器在预训练中使用了下游数据集的训练划分，其线性探测与微调结果反映的是从域内初始化出发的迁移。RAD-DINO公开权重的预训练数据包含完整的ChestX-ray14与BRAX，这两个数据集上的结果不能解释为对完全未见影像的迁移；Foundation X的测试影像虽未用于梯度优化，却用于预训练过程中的性能监测。前者属于数据暴露，后者属于模型选择过程中的数据泄漏（data leakage），二者需分别看待。
+七个VLP模型均以MIMIC-CXR预训练，未报告使用本章的8个下游数据集。多个SL与SSL编码器在预训练中使用了下游数据集的训练划分，其线性探测与微调结果反映的是从域内初始化出发的迁移。RAD-DINO公开权重的预训练数据包含完整的ChestX-ray14与BRAX，这两个数据集上的结果不能解释为对完全未见影像的迁移；Foundation X的测试影像虽未用于梯度优化，却用于预训练过程中的性能监测。前者属于训练数据与测试数据重叠，后者属于模型选择过程中的数据泄漏（data leakage），二者需分别看待。
 
 \subsection{三种适配协议}\label{sec:clinix-protocols}
 三种协议的比较对象见表\ref{tab:clinix-protocols}。
@@ -620,6 +620,6 @@ RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的�
 
 \FloatBarrier
 \section{本章小结}\label{sec:clinix-summary}
-针对胸片基础模型评价中协议不统一、可靠性维度分散以及只在固定标注预算下评价等问题，本章构建了多维评估基准CliniXBench。基准涵盖视觉语言、监督和自监督三类共14个公开模型、8个数据集和36类疾病，区分原生零样本推理、线性探测和全量微调三种协议，在统一的预处理、固定的下游划分和对齐的随机种子下，从判别、亚组公平性、鲁棒性、空间定位、校准和标注累积适应性六个维度进行评估，并逐模型审计了预训练数据与下游数据集的重叠。
+针对胸片基础模型评价中协议不统一、可靠性维度分散以及只在固定标注预算下评价等问题，本章构建了多维评估基准CliniXBench。基准涵盖视觉语言、监督和自监督三类共14个公开模型、8个数据集和36类疾病，区分原生零样本推理、线性探测和全量微调三种协议，在统一的预处理、固定的下游划分和对齐的随机种子下，从判别、亚组公平性、鲁棒性、空间定位、校准和标注累积适应性六个维度进行评估，并逐模型检查了预训练数据与下游数据集的重叠。
 
 结果表明，匹配适配下Ark+的平均AUC最高（线性探测90.8\%、全量微调91.2\%），零样本、线性探测与微调下的排序并不一致；适配后DEOdds与总体判别强相关，亚组差异随队列、协议和指标而变化；全量微调普遍增大扰动敏感性并改变主要的失效类型，空间定位的排序与判别不同，CARZero在适配后定位最好；零样本VLP得分严重失校准，拟合任务头后各模型的ECE收缩到3.1\%至4.5\%；低标注阶段模型间的差异与种子波动远大于高标注阶段，早期排名与后期排名只弱相关。全量微调既能弥补较弱的冻结表征，也可能损害原本较强的表征。部署可靠性并非由预训练单独决定，而是由表征、适配方式与可用监督共同决定，模型选择应依据实际的适配协议、标注预算和优先关注的可靠性属性。

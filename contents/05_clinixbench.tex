@@ -5,7 +5,7 @@
 \section{引言}\label{sec:clinix-intro}
 第\ref{chap:peac}章至第\ref{chap:harmoe}章分别从解剖结构与多源疾病监督出发改进胸片表征，评价主要依据特定协议下的分类、分割与定位指标。第\ref{chap:harmoe}章的结果已经表明，AUC、MCC与定位指标给出的模型排序并不总是一致。面向临床使用，仅看总体判别性能是不够的：AUC较高的模型仍可能在某些人群上表现较差，在图像质量下降时性能明显退化，依据与病灶不对应的区域作出判断，或输出与实际事件频率不符的置信度\cite{geirhos2020shortcut,degrave2021ai,gichoya2022ai}。
 
-现有的胸片基础模型（foundation model）评价在三个方面存在不足。其一，评价协议不统一。视觉语言模型（vision-language model，VLM）通常以零样本（zero-shot）推理评价，监督与自监督（self-supervised learning，SSL）编码器则在训练线性分类头或更新整个网络后评价；三种方式回答的是不同的问题，混在一起比较时，难以判断优势来自预训练本身还是来自其后的适配。其二，公平性、鲁棒性（robustness）、空间定位（visual grounding）和校准（calibration）等属性多被分别研究，很少在相同的模型和协议下一并评价。其三，常规基准通常在固定且较大的标注预算（label budget）下评价模型，难以反映新疾病出现、本地标注逐步积累的早期阶段中，模型能多快、多稳定地达到可用水平。
+现有的胸片基础模型（foundation model）评价在三个方面存在不足。其一，评价协议不统一。视觉语言模型（vision-language model，VLM）通常直接以零样本（zero-shot）推理评价，监督与自监督（self-supervised learning，SSL）编码器则通常在训练线性分类头或微调整个网络后再评价。三种评价方式衡量的能力不同，把不同方式下的结果直接放在一起比较，就无法区分性能差异是由预训练表征造成的，还是由下游的适配方式造成的。其二，公平性、鲁棒性（robustness）、空间定位（visual grounding）和校准（calibration）等属性多被分别研究，很少在相同的模型和协议下一并评价。其三，常规基准通常在固定且较大的标注预算（label budget）下评价模型，难以反映新疾病出现、本地标注逐步积累的早期阶段中，模型能多快、多稳定地达到可用水平。
 
 本章认为，部署可靠性并不是预训练检查点（checkpoint）的固有属性，而是由预训练表征、适配协议（adaptation protocol）、评价准则与可用监督量共同决定的。据此，本章构建胸片基础模型多维评估基准CliniXBench，在视觉语言、监督和自监督三类共14个公开模型、8个公开数据集和36类疾病上，区分原生零样本推理（native zero-shot inference）、线性探测（linear probing，LP）和全量微调（full fine-tuning，FT）三种协议，并从判别（discrimination）、亚组公平性（subgroup fairness）、鲁棒性、空间定位、校准和标注累积适应性（data-accrual resilience）六个维度进行统一评估。所有模型使用相同的预处理流程、固定的下游划分和对齐的随机种子（random seed）。本章使用的均为公开的回顾性数据，“临床可靠性”限定为本章明确度量的上述属性。
 

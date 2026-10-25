@@ -100,7 +100,14 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 \tablenote{$^{a}$仅VinDr-local用于定位评价。鲁棒性与校准只在统一后的14类疾病上计算，各数据集参与的类别不同。}
 \end{table}
 
-不同数据集对同一疾病的命名并不统一，例如ChestX-ray14中的"Effusion"与CheXpert中的"Pleural Effusion"指的是同一种病变。本章将名称不同但临床含义相同的类别合并为一类，最终共得到36类疾病。跨数据集的空间定位使用合并后23类有定位标注的疾病，校准与鲁棒性使用测试样本超过1,000例的同一组14类：浸润、肺炎、胸腔积液、COVID-19、肺不张、气胸、实变、心影增大、结节、肿块、肺部阴影、胸膜增厚、肺气肿和水肿。
+不同数据集对同一疾病的命名并不统一，例如ChestX-ray14中的"Effusion"与CheXpert中的"Pleural Effusion"指的是同一种病变。本章将名称不同但临床含义相同的类别合并为一类，最终共得到36类疾病。跨数据集的空间定位使用合并后23类有定位标注的疾病，校准与鲁棒性使用测试样本超过1,000例的同一组14类（图\ref{fig:clinix-disease-counts}）：浸润、肺炎、胸腔积液、COVID-19、肺不张、气胸、实变、心影增大、结节、肿块、肺部阴影、胸膜增厚、肺气肿和水肿。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.6\textheight,keepaspectratio]{thesis/clinix_disease_counts.pdf}
+\bicaption{合并后各疾病类别在训练集与测试集中的阳性样本数：(a) 合并训练集；(b) 合并测试集}{Number of positive labels per disease category after label harmonization: (a) merged training set; (b) merged test set}
+\label{fig:clinix-disease-counts}
+\end{figure}
 
 \subsection{预训练数据重叠情况}\label{sec:clinix-exposure}
 即使下游测试划分固定，预训练阶段接触过下游数据集也会影响对迁移结果的解释。本章依据各模型的原始论文、模型和公开实现进行预训练数据重叠检查，逐一记录每个已发布的预训练权重是否使用了下游数据集的训练划分、训练与验证划分，或使用了完整的未划分数据而无法排除与测试影像重叠（图\ref{fig:clinix-exposure}、表\ref{tab:clinix-exposure}）。该记录反映的是数据集层面的来源信息。

@@ -70,7 +70,7 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 \end{equation}
 集合$\mathcal O$完全由两个起点决定，构造过程不涉及特征计算。例如，当$x'$的起点相对$x$在行、列方向分别偏移2和1个图像块时，$x$中第$(u,v)$个图像块对应$x'$中第$(u-2,v-1)$个图像块，重叠区域共有$12\times13=156$个图像块对。重叠区域之外的图像块只出现在一个视图中，不参与局部一致性计算。
 
-在默认设置下，两个起点在每个方向上最多相差$(N-1)-k=4$个图像块，两个视图的重叠率因此介于$(10/14)^2\approx51\%$与100\%之间。重叠率越低，可用的图像块对越少；重叠率越高，两个视图的内容越接近。这一范围由$N$与$k$共同决定，本章未单独考察其影响。
+在默认设置下，两个起点在每个方向上最多相差$(N-1)-k=4$个图像块，两个视图的重叠率因此介于$(10/14)^2\approx51\%$与100\%之间。重叠率越低，可用的图像块对越少；重叠率越高，两个视图的内容越接近，这一范围由$N$与$k$共同决定，。
 
 \subsection{全局嵌入一致性}
 学生参数$\theta_s$由梯度下降更新；教师分支不参与反向传播，其参数$\theta_t$按EMA方式由学生参数更新\cite{tarvainen2017mean}：
@@ -96,10 +96,10 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 \end{equation}
 其中$B$为batch size，$\mathcal O_b$为第$b$个样本的重叠图像块对集合。该损失对图像块对求和而不取平均，重叠区域越大的样本在局部损失中所占权重越大。
 
-指示变量$\mathbb I_b$决定第$b$个样本是否计算局部损失。AD不改变图像块的位置，学生特征仍可按原索引与教师特征对应，此时$\mathbb I_b=1$。OD所用的置换虽然已知，可以把学生输出重新排回原位置，但编码器中的self-attention已在打乱后的邻接关系上完成计算，排回原位的特征所依据的上下文与教师特征不同，二者无法对齐，因此令$\mathbb I_b=0$；初步实验中也观察到，若在打乱的视图上强行计算局部损失，该损失难以收敛。由于学生以50\%的概率施加OD，每次迭代约有一半样本参与局部损失计算。交换视图后得到对称的局部损失$\mathcal L_L=\ell_L(x,x')+\ell_L(x',x)$。
+指示变量$\mathbb I_b$决定第$b$个样本是否计算局部损失。AD不改变图像块的位置，学生特征仍可按原索引与教师特征对应，此时$\mathbb I_b=1$。OD所用的置换虽然已知，可以把学生输出重新排回原位置，但编码器中的自注意力已在打乱后的邻接关系上完成计算，排回原位的特征所依据的上下文与教师特征不同，二者无法对齐，因此令$\mathbb I_b=0$；初步实验中也观察到，若在打乱的视图上强行计算局部损失，该损失难以收敛。由于学生以50\%的概率施加OD，每次迭代约有一半样本参与局部损失计算。交换视图后得到对称的局部损失$\mathcal L_L=\ell_L(x,x')+\ell_L(x',x)$。
 
 \subsection{结构代理任务与总体目标}
-图像块顺序预测与外观恢复沿用POPAR\cite{pang2025popar}。设学生视图第$b$个样本第$q$个位置上的图像块原本位于$\pi_b(q)$，图像块顺序预测头对每个位置输出$k^2$类的概率分布$P_{b,q}$；外观恢复头输出重建图像块 $\hat x_{b,q}$，其目标$x_{b,q}$为该位置上的图像块在AD前的原始像素。两项损失分别为
+图像块顺序预测与外观恢复依旧沿用POPAR\cite{pang2025popar}的设定。设学生视图第$b$个样本第$q$个位置上的图像块原本位于$\pi_b(q)$，图像块顺序预测头对每个位置输出$k^2$类的概率分布$P_{b,q}$；外观恢复头输出重建图像块 $\hat x_{b,q}$，其目标$x_{b,q}$为该位置上的图像块在AD前的原始像素。两项损失分别为
 \begin{equation}
  \mathcal L_{\mathrm{oc}}=-\frac1B\sum_{b=1}^{B}\sum_{q=1}^{k^2}\log P_{b,q}\bigl(\pi_b(q)\bigr),\qquad
  \mathcal L_{\mathrm{ar}}=\frac1B\sum_{b=1}^{B}\sum_{q=1}^{k^2}\bigl\|x_{b,q}-\hat x_{b,q}\bigr\|_2^2 .
@@ -135,26 +135,40 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 
 \subsection{实验设置}
 \paragraph{数据集与评价指标}
-预训练使用ChestX-ray14\cite{wang2017chestx}官方训练集与验证集中的影像，不使用其标签，也不使用官方测试集影像。下游评估包括四个胸部疾病分类任务和一个器官分割任务，数据集信息见表\ref{tab:peac-datasets}。ChestX-ray14、CheXpert\cite{irvin2019chexpert}和NIH Shenzhen\cite{jaeger2014two}以AUC（\%）评价；RSNA Pneumonia\cite{rsna}为三分类任务，以准确率（\%）评价；JSRT\cite{shiraishi2000development}的肺、心脏和锁骨分割以Dice（\%）评价。CheXpert按常用做法在14类疾病上训练，在肺不张、心脏扩大、实变、水肿和胸腔积液5类疾病上测试。
+预训练阶段仅采用ChestX-ray14\cite{wang2017chestx}官方训练集与验证集的影像进行无监督学习，全程不引入任何标签信息，不触及官方测试集。下游评估涵盖四个胸部疾病分类任务与一个解剖结构分割任务，各数据集的详细配置见表\ref{tab:peac-datasets}。在评价指标方面，ChestX-ray14、CheXpert\cite{irvin2019chexpert}和NIH Shenzhen\cite{jaeger2014two}采用AUC（\%）；RSNA Pneumonia\cite{rsna}三分类任务采用准确率（\%）；JSRT\cite{shiraishi2000development}的肺、心脏及锁骨分割任务则采用Dice系数（\%）。此外，针对CheXpert数据集，本文遵循常规实验设定，在全部14类疾病上进行训练，并选取肺不张、心脏扩大、实变、水肿和胸腔积液5类代表性疾病进行测试评估。
+
 
 \begin{table}[htbp]
 \centering
 \bicaption{下游任务数据集}{Datasets of downstream tasks}
 \label{tab:peac-datasets}
-\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{1.2cm}}
+\begingroup
+\small
+\setlength{\tabcolsep}{5pt} % 稍微拉大列间距，让表格更透气
+\renewcommand{\arraystretch}{1.2} % 基础行高
+% l:左对齐不换行, c:居中不换行, X:自动计算宽度并左对齐换行
+\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}X c}
 \toprule
-数据集 & 任务 & 规模 & 划分 & 指标 \\
+\textbf{数据集} & \textbf{任务} & \textbf{规模} & \textbf{划分} & \textbf{指标} \\
 \midrule
-ChestX-ray14 & 14类疾病多标签分类 & 约11.2万张，30805名患者 & 官方训练集约8.6万张，按9:1划分训练集与验证集；官方测试集约2.5万张 & AUC \\
-CheXpert & 多标签分类（训练14类，测试5类） & 约22.4万张，65240名患者 & 官方训练集用于训练，不另设验证集；官方验证集（234张）用作测试集 & AUC \\
-NIH Shenzhen & 结核病二分类 & 662张（正常326张，结核病336张） & 按7:1:2划分，与文献\cite{ma2022benchmarking}一致 & AUC \\
-RSNA Pneumonia & 正常、肺部阴影、其他异常三分类 & 约2.67万张 & 按8:1:1划分 & 准确率 \\
-JSRT & 肺、心脏、锁骨分割 & 247张，$2048\times2048$，12位灰度 & 训练173张，验证25张，测试49张 & Dice \\
+ChestX-ray14 & 14类疾病\newline 多标签分类 & 约11.2万张，\newline 30,805名患者 & 官方训练集约8.6万张，按9:1划分训练集与验证集；官方测试集约2.5万张 & AUC \\
+\addlinespace[4pt] % 增加行与行之间的空白，区分不同数据集
+
+CheXpert & 多标签分类\newline （训练14类，\newline 测试5类） & 约22.4万张，\newline 65,240名患者 & 官方训练集用于训练，不另设验证集；官方验证集（234张）用作测试集 & AUC \\
+\addlinespace[4pt]
+
+NIH Shenzhen & 结核病二分类 & 662张\newline （正常326张，\newline 结核病336张） & 按7:1:2划分，与文献\cite{ma2022benchmarking}一致 & AUC \\
+\addlinespace[4pt]
+
+RSNA Pneumonia & 正常、肺部阴影、\newline 其他异常三分类 & 约2.67万张 & 按8:1:1划分 & 准确率 \\
+\addlinespace[4pt]
+
+JSRT & 肺、心脏、\newline 锁骨分割 & 247张，\newline $2048\times2048$，\newline 12位灰度 & 训练173张，验证25张，测试49张 & Dice \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \endgroup
 \end{table}
+
 
 \paragraph{模型配置}
 PEAC默认采用SwinV1-B\cite{liu2021swin}骨干网络（backbone）。预训练输入为$448\times448$，可得到$14\times14=196$个可打乱图像块，与ViT-B\cite{dosovitskiy2020image}在$224\times224$输入下的图像块数相同。为控制计算开销，实验还使用了三个简化版本（缩减输入分辨率或更换backbone），各版本的配置见表\ref{tab:peac-versions}。
@@ -181,7 +195,8 @@ PEAC$^{-3}$ & ViT-B & 224 & 224 & 16 & $14\times14$ & 196 & ViT backbone比较 \
 \end{table}
 
 \paragraph{实现细节}
-预训练时，图像块顺序预测头为线性分类层，外观恢复头为单个卷积块（$1\times1$卷积后接pixel shuffle），全局与局部投影头均为三层MLP。优化器为SGD，学习率0.1，动量0.9，warmup 5轮，每卡batch size为8（4卡合计32）；$448\times448$配置训练150轮，$224\times224$配置训练300轮，使用4张NVIDIA RTX 3090显卡。
+预训练时，图像块顺序预测头设为线性分类层，外观恢复头采用单个卷积块（由$1\times1$卷积与Pixel Shuffle组成），全局与局部投影头均为三层MLP。实验基于4张NVIDIA RTX 3090显卡，采用SGD优化器，初始学习率为0.1，动量为0.9，包含5轮Warm-up，单卡Batch size为8（4卡合计为32）；在$448\times448$与$224\times224$分辨率配置下，分别训练150轮与300轮。
+
 
 迁移时对编码器全部参数进行全量微调（full fine-tuning，FT）。分类任务中，ViT-B在[CLS] token的输出后接随机初始化的线性层，SwinV1-B对最后一级特征图平均池化后接线性层。分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化，肺、心脏和锁骨分别训练模型。微调采用AdamW\cite{loshchilov2017decoupled}优化器与cosine学习率调度，linear warmup 20轮，最大学习率$5\times10^{-4}$；分类训练150轮，分割训练500轮；输入为$448\times448$与$224\times224$时batch size分别为32和128，每组实验使用1张RTX 3090显卡。结果以5次独立运行的“均值$\pm$标准差”报告。
 

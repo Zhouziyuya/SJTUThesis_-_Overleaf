@@ -137,6 +137,8 @@
 
 % 固定宽度的表格
 % \usepackage{tabularx}
+% 按页面宽度自动分配的表格（正文中的跨章对应表）
+\usepackage{tabularx}
 
 % 使用三线表：toprule，midrule，bottomrule。
 \usepackage{booktabs}
@@ -269,6 +271,9 @@
 \newcommand{\tablenote}[1]{\par\smallskip{\footnotesize\raggedright\noindent #1\par}}
 
 \hypersetup{hidelinks}
+
+% 方法名称不在西文断行处被拆开（避免 VICRegL 断成 VI-CRegL、SimMIM 断成 Sim-MIM）。
+\hyphenation{VICRegL SimMIM SimCLR SimSiam CheXzero CheXpert CheXNet}
 
 % 中英混排长句的断行容错，不改变模板字号、行距或页边距。
 \setlength{\emergencystretch}{2em}

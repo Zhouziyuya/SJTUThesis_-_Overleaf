@@ -13,15 +13,15 @@
 % 来源：papers/ACE-v2_Submitting_MedIA/figs/motivation.pdf
 \end{figure}
 
-第\ref{chap:peac}章的PEAC通过网格对齐裁剪在两个视图之间建立精确的图像块（patch）对应，约束同一位置在不同视图中的嵌入保持一致。这一目标只使用对应位置构成的正样本对，没有约束不对应的位置之间保持区分，也没有涉及部分与整体的关系：多个相邻patch如何共同构成较大的结构，较大区域的嵌入是否保留了各组成部分的信息，均未得到约束。已有的部分—整体建模方法以一个裁剪区域及其子区域的全局特征表达组合关系\cite{expand-adam,zhou2025lamps}，难以刻画区域内部的细粒度结构；随机多尺度裁剪又不能保证不同尺度的观察围绕同一结构展开\cite{caron2021emerging}。此外，学习目标增多后，将各项损失直接相加需要在每次迭代中同时计算全部分支，不同目标之间也可能相互干扰。
+第\ref{chap:peac}章的PEAC通过网格对齐裁剪在两个视图之间建立精确的图像块（patch）对应，约束同一位置在不同视图中的嵌入保持一致。这一目标只使用对应位置构成的正样本对，没有约束不对应的位置之间保持区分，也没有涉及部分与整体的关系：多个相邻图像块如何共同构成较大的结构，较大区域的嵌入是否保留了各组成部分的信息，均未得到约束。已有的部分—整体建模方法以一个裁剪区域及其子区域的全局特征表达组合关系\cite{expand-adam,zhou2025lamps}，难以刻画区域内部的细粒度结构；随机多尺度裁剪又不能保证不同尺度的观察围绕同一结构展开\cite{caron2021emerging}。此外，学习目标增多后，将各项损失直接相加需要在每次迭代中同时计算全部分支，不同目标之间也可能相互干扰。
 
-两个尺度不同的视图若都对齐到同一patch网格，其重叠区域内的patch之间就存在确定的包含关系：当两个视图的边长相差一倍、又被缩放到相同的网络输入尺寸时，大视野中的一个patch恰好覆盖小视野中的$2\times2$个patch。这一几何关系可以直接用作部分—整体监督。基于这一观察，本章首先提出ACE（anatomically consistent embeddings）\cite{zhou2025ace}，以patch级匹配矩阵（patch matching matrix）学习由部分预测整体的组合和由整体预测部分的分解，并以高斯平滑的目标矩阵（Gaussian-smoothed target）同时约束对应位置相似、远处位置相异。在此基础上，ACE-v2将上述三方面的解剖规律分别组织为一致性（consistency）、独特性（uniqueness）与组合分解（composition and decomposition）三个学习视角，并以循环预训练（cyclic pretraining）在同一教师—学生（teacher-student）编码器中整合三个视角。
+两个尺度不同的视图若都对齐到同一图像块网格，其重叠区域内的图像块之间就存在确定的包含关系：当两个视图的边长相差一倍、又被缩放到相同的网络输入尺寸时，大视野中的一个图像块恰好覆盖小视野中的$2\times2$个图像块。这一几何关系可以直接用作部分—整体监督。基于这一观察，本章首先提出ACE（anatomically consistent embeddings）\cite{zhou2025ace}，以图像块级匹配矩阵（patch matching matrix）学习由部分预测整体的组合和由整体预测部分的分解，并以高斯平滑的目标矩阵（Gaussian-smoothed target）同时约束对应位置相似、远处位置相异。在此基础上，ACE-v2将上述三方面的解剖规律分别组织为一致性（consistency）、独特性（uniqueness）与组合分解（composition and decomposition）三个学习视角，并以循环预训练（cyclic pretraining）在同一教师—学生（teacher-student）编码器中整合三个视角。
 
 本章的主要工作如下：
 
-（1）提出跨尺度网格裁剪与patch级组合分解目标，以匹配矩阵和高斯平滑目标学习解剖结构的部分—整体关系；
+（1）提出跨尺度网格裁剪与图像块级组合分解目标，以匹配矩阵和高斯平滑目标学习解剖结构的部分—整体关系；
 
-（2）提出基于同尺度重叠视图的patch级一致性与基于同心多尺度裁剪（concentric multi-crop）的结构独特性，并以循环预训练整合一致性、独特性与组合分解三个学习视角；
+（2）提出基于同尺度重叠视图的图像块级一致性与基于同心多尺度裁剪（concentric multi-crop）的结构独特性，并以循环预训练整合一致性、独特性与组合分解三个学习视角；
 
 （3）在ChestX-ray14和约104万张胸片构成的ChestX-ray1M上以三种Transformer骨干网络（backbone）预训练，从显式学习的属性（learned properties）、涌现属性（emergent properties）、八项下游任务、少样本（few-shot）迁移与弱监督病灶定位等方面评估所学表征，并通过消融实验检验各学习视角、整合方式与高斯平滑的作用。
 
@@ -30,23 +30,23 @@
 \FloatBarrier
 \section{方法}\label{sec:ace-method}
 \subsection{总体框架}
-ACE与ACE-v2是前后衔接的两项工作。ACE是本文最先提出的方法，已发表于WACV 2025\cite{zhou2025ace}，它在全局一致性的基础上引入组合与分解，学习解剖结构的部分—整体关系。ACE-v2在ACE的基础上扩展而来：保留组合分解视角，另外新增patch级一致性与结构独特性两个学习视角，不再单独使用ACE的全局一致性项，并以循环预训练代替ACE的损失加权求和来整合三个视角。两项工作的组成比较见表\ref{tab:ace-evolution}。
+ACE与ACE-v2是前后衔接的两项工作。ACE是本文最先提出的方法，已发表于WACV 2025\cite{zhou2025ace}，它在全局一致性的基础上引入组合与分解，学习解剖结构的部分—整体关系。ACE-v2在ACE的基础上扩展而来：保留组合分解视角，另外新增图像块级一致性与结构独特性两个学习视角，不再单独使用ACE的全局一致性项，并以循环预训练代替ACE的损失加权求和来整合三个视角。两项工作的组成比较见表\ref{tab:ace-evolution}。
 
-ACE与ACE-v2均采用教师—学生框架。学生编码器$f_{\theta_s}$通过反向传播更新；教师编码器$f_{\theta_t}$与学生结构相同，不接收梯度，按式\eqref{eq:ema}以学生参数的指数移动平均（exponential moving average，EMA）更新，ACE与ACE-v2的动量系数均按余弦规律由0.996增至1。两者都利用Transformer按空间位置排列的patch输出构造patch级匹配矩阵，下游迁移时使用教师编码器的权重。ACE-v2的三个学习视角共享同一编码器，各自配有任务头，并按训练轮次交替优化（图\ref{fig:acev2-arch}）。下文依次介绍跨尺度网格裁剪（第\ref{sec:ace-grid}节）、组合与分解（第\ref{sec:ace-comp}节）、一致性（第\ref{sec:ace-cons}节）、独特性（第\ref{sec:ace-uniq}节）以及多视角的整合方式（第\ref{sec:ace-train}节）。
+ACE与ACE-v2均采用教师—学生框架。学生编码器$f_{\theta_s}$通过反向传播更新；教师编码器$f_{\theta_t}$与学生结构相同，不接收梯度，按式\eqref{eq:ema}以学生参数的指数移动平均（exponential moving average，EMA）更新，ACE与ACE-v2的动量系数均按余弦规律由0.996增至1。两者都利用Transformer按空间位置排列的图像块输出构造图像块级匹配矩阵，下游迁移时使用教师编码器的权重。ACE-v2的三个学习视角共享同一编码器，各自配有任务头，并按训练轮次交替优化（图\ref{fig:acev2-arch}）。下文依次介绍跨尺度网格裁剪（第\ref{sec:ace-grid}节）、组合与分解（第\ref{sec:ace-comp}节）、一致性（第\ref{sec:ace-cons}节）、独特性（第\ref{sec:ace-uniq}节）以及多视角的整合方式（第\ref{sec:ace-train}节）。
 
 \begin{table}[htbp]
 \centering
 \bicaption{ACE与ACE-v2的组成比较}{Comparison of the components of ACE and ACE-v2}
 \label{tab:ace-evolution}
 \begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{5.6cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{5.6cm}}
 \toprule
 比较项 & ACE & ACE-v2 \\
 \midrule
 学习目标 & 全局一致性；组合与分解 & 一致性；独特性；组合与分解 \\
-patch级监督 & 跨尺度patch匹配矩阵，高斯平滑目标 & 同尺度与跨尺度patch匹配矩阵，高斯平滑目标 \\
+图像块级监督 & 跨尺度图像块匹配矩阵，高斯平滑目标 & 同尺度与跨尺度图像块匹配矩阵，高斯平滑目标 \\
 整合方式 & 损失加权求和 & 循环预训练 \\
-Backbone & ViT-B、SwinV1-B &ViT-B、SwinV1-B、SwinV2-B \\
+Backbone & ViT-B、SwinV1-B & ViT-B、SwinV1-B、SwinV2-B \\
 预训练数据 & ChestX-ray14（约8.6万张） & ChestX-ray14；ChestX-ray1M（约104万张） \\
 评价内容 & 属性分析、少样本迁移、全量微调（full fine-tuning，FT） & 显式学习的属性与涌现属性、全量微调、少样本迁移、弱监督病灶定位、消融实验 \\
 \bottomrule
@@ -62,13 +62,13 @@ Backbone & ViT-B、SwinV1-B &ViT-B、SwinV1-B、SwinV2-B \\
 \end{figure}
 
 \subsection{跨尺度网格裁剪}\label{sec:ace-grid}
-与第\ref{chap:peac}章相同，patch对应由裁剪几何直接给出。将$1024\times1024$的胸片划分为$32\times32$个互不重叠的网格单元，每个单元边长$m=32$像素。组合与分解使用两个尺度不同的视图：小视图$C_1$由$n\times n$个网格单元组成，大视图$C_2$由$2n\times2n$个网格单元组成，两者的起点都落在网格节点上，且$C_1$的起点位于$C_2$内部的某个节点。两个视图随后被缩放到相同的网络输入尺寸，各自输出$N=n\times n$个patch embedding。于是$C_1$的一个patch对应一个网格单元，$C_2$的一个patch覆盖$2\times2$个网格单元；在重叠区域内，$C_1$中的四个patch$q_1,q_2,q_3,q_4$与$C_2$中的一个patch$p$覆盖相同的影像区域，二者构成一个组合对，记为$p=\{q_1,q_2,q_3,q_4\}$。一致性视角则使用两个均由$n\times n$个网格单元组成的视图，重叠区域内的patch一一对应。
+与第\ref{chap:peac}章相同，图像块对应由裁剪几何直接给出。将$1024\times1024$的胸片划分为$32\times32$个互不重叠的网格单元，每个单元边长$m=32$像素。组合与分解使用两个尺度不同的视图：小视图$C_1$由$n\times n$个网格单元组成，大视图$C_2$由$2n\times2n$个网格单元组成，两者的起点都落在网格节点上，且$C_1$的起点位于$C_2$内部的某个节点。两个视图随后被缩放到相同的网络输入尺寸，各自输出$N=n\times n$个图像块嵌入。于是$C_1$的一个图像块对应一个网格单元，$C_2$的一个图像块覆盖$2\times2$个网格单元；在重叠区域内，$C_1$中的四个图像块$q_1,q_2,q_3,q_4$与$C_2$中的一个图像块$p$覆盖相同的影像区域，二者构成一个组合对，记为$p=\{q_1,q_2,q_3,q_4\}$。一致性视角则使用两个均由$n\times n$个网格单元组成的视图，重叠区域内的图像块一一对应。
 
-ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的patch大小，使$448\times448$输入恰好划分为$14\times14$个patch。ACE-v2对ViT-B与SwinV1-B取$n=14$、输入$448\times448$（ViT-B的patch划分与ACE相同，在ChestX-ray14上比较的DINO等ViT-B方法采用同一配置），对SwinV2-B取$n=16$、输入$512\times512$。Swin backbone在上述输入下最后一级特征图恰为$n\times n$。
+ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的图像块大小，使$448\times448$输入恰好划分为$14\times14$个图像块。ACE-v2对ViT-B与SwinV1-B取$n=14$、输入$448\times448$（ViT-B的图像块划分与ACE相同，在ChestX-ray14上比较的DINO等ViT-B方法采用同一配置），对SwinV2-B取$n=16$、输入$512\times512$。Swin backbone在上述输入下最后一级特征图恰为$n\times n$。
 
 \subsection{组合与分解}\label{sec:ace-comp}
 \paragraph{组合}
-组合学习由部分预测整体。将$C_1$输入学生、$C_2$输入教师，经数据增强后分别得到patch embedding$Y_s,Y_t\in\mathbb R^{d\times N}$。组合头$C_{\theta_s}$按固定的空间顺序将每组$2\times2$个学生嵌入拼接为$4d$维向量，再由多层感知机（multilayer perceptron，MLP）映射回$d$维，得到$C_{\theta_s}(Y_s)\in\mathbb R^{d\times N/4}$；对一个组合对，有
+组合学习由部分预测整体。将$C_1$输入学生、$C_2$输入教师，经数据增强后分别得到图像块嵌入$Y_s,Y_t\in\mathbb R^{d\times N}$。组合头$C_{\theta_s}$按固定的空间顺序将每组$2\times2$个学生嵌入拼接为$4d$维向量，再由多层感知机（multilayer perceptron，MLP）映射回$d$维，得到$C_{\theta_s}(Y_s)\in\mathbb R^{d\times N/4}$；对一个组合对，有
 \begin{equation}
  \hat y_p=C_{\theta_s}\bigl(y_{q_1},y_{q_2},y_{q_3},y_{q_4}\bigr).
  \label{eq:ace-comp}
@@ -78,10 +78,10 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
  M_{\mathrm{comp}}=\operatorname{sigmoid}\bigl(Y_t^{\top}C_{\theta_s}(Y_s)\bigr)\in\mathbb R^{N\times N/4}.
  \label{eq:ace-mcomp}
 \end{equation}
-矩阵元素$M_{\mathrm{comp}}^{(i,j)}$表示教师第$i$个patch与组合后第$j$个patch之间的匹配程度。
+矩阵元素$M_{\mathrm{comp}}^{(i,j)}$表示教师第$i$个图像块与组合后第$j$个图像块之间的匹配程度。
 
 \paragraph{高斯平滑的目标矩阵}
-相邻patch往往包含同一结构的连续部分，二者的相关程度应随距离增大而逐渐减弱。为此，以高斯核为匹配矩阵构造目标：将两个视图的重叠区域对齐后，记第$i$个与第$j$个patch在网格上的位移为$(\Delta x^{(i,j)},\Delta y^{(i,j)})$，取$\sigma=1$，目标矩阵定义为
+相邻图像块往往包含同一结构的连续部分，二者的相关程度应随距离增大而逐渐减弱。为此，以高斯核为匹配矩阵构造目标：将两个视图的重叠区域对齐后，记第$i$个与第$j$个图像块在网格上的位移为$(\Delta x^{(i,j)},\Delta y^{(i,j)})$，取$\sigma=1$，目标矩阵定义为
 \begin{equation}
  T^{(i,j)}=
  \begin{cases}
@@ -115,7 +115,7 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
  \bigl(\hat y_{q_1},\hat y_{q_2},\hat y_{q_3},\hat y_{q_4}\bigr)=D_{\theta_s}(y_p),
  \label{eq:ace-decomp}
 \end{equation}
-教师则直接给出四个部分patch的嵌入。分解的匹配矩阵与损失为
+教师则直接给出四个部分图像块的嵌入。分解的匹配矩阵与损失为
 \begin{equation}
  M_{\mathrm{decomp}}=\operatorname{sigmoid}\bigl(Y_t^{\top}D_{\theta_s}(Y_s)\bigr)\in\mathbb R^{N\times4N},\qquad
  \mathcal L_{\mathrm{decomp}}=\mathrm{CE}_{\alpha_{\mathrm{d}}}\bigl(M_{\mathrm{decomp}},T_{\mathrm{decomp}}\bigr),
@@ -130,31 +130,31 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
 \begin{figure}[htbp]
 \centering
 \includegraphics[pagebox=mediabox,width=0.95\linewidth,height=0.67\textheight,keepaspectratio,trim={115.37bp 104.18bp 184.05bp 46.64bp},clip]{thesis/ace_arch.pdf}
-\bicaption{ACE通过跨尺度patch匹配学习组合与分解}{Composition and decomposition with cross-scale patch matching in ACE}
+\bicaption{ACE通过跨尺度图像块匹配学习组合与分解}{Composition and decomposition with cross-scale patch matching in ACE}
 \label{fig:ace-arch}
 \end{figure}
 
 \subsection{一致性视角}\label{sec:ace-cons}
-一致性视角在同一尺度上约束重叠patch的嵌入（图\ref{fig:acev2-consistency}）。从网格中随机取两个均由$n\times n$个网格单元组成的视图$C_1$和$C_2$，分别输入学生和教师，得到$Y_s,Y_t\in\mathbb R^{d\times N}$，构造匹配矩阵
+一致性视角在同一尺度上约束重叠图像块的嵌入（图\ref{fig:acev2-consistency}）。从网格中随机取两个均由$n\times n$个网格单元组成的视图$C_1$和$C_2$，分别输入学生和教师，得到$Y_s,Y_t\in\mathbb R^{d\times N}$，构造匹配矩阵
 \begin{equation}
  M_{\mathrm{cons}}=\operatorname{sigmoid}\bigl(Y_s^{\top}Y_t\bigr)\in\mathbb R^{N\times N}.
 \end{equation}
-目标矩阵$T_{\mathrm{cons}}$同样按式\eqref{eq:ace-target}构造。由于目标值随patch间距离逐级递减，ACE-v2将这一损失称为阶梯损失（ladder loss）：
+目标矩阵$T_{\mathrm{cons}}$同样按式\eqref{eq:ace-target}构造。由于目标值随图像块间距离逐级递减，ACE-v2将这一损失称为阶梯损失（ladder loss）：
 \begin{equation}
  \mathcal L_{\mathrm{ladder}}=\mathrm{CE}_{\alpha_{\mathrm{s}}}\bigl(M_{\mathrm{cons}},T_{\mathrm{cons}}\bigr),
  \label{eq:ace-ladder}
 \end{equation}
-其中$\alpha_{\mathrm{s}}=0.9$。一致性视角与组合分解视角使用相同形式的目标与损失，区别在于两个视图的尺度相同，patch之间是一一对应而非四对一的关系。与第\ref{chap:peac}章的局部嵌入一致性相比，该目标不仅拉近对应patch，也按距离推远不对应的patch。
+其中$\alpha_{\mathrm{s}}=0.9$。一致性视角与组合分解视角使用相同形式的目标与损失，区别在于两个视图的尺度相同，图像块之间是一一对应而非四对一的关系。与第\ref{chap:peac}章的局部嵌入一致性相比，该目标不仅拉近对应图像块，也按距离推远不对应的图像块。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{thesis/acev2_consistency.pdf}
-\bicaption{ACE-v2通过同尺度patch匹配学习一致性}{Learning consistency through same-scale patch matching in ACE-v2}
+\bicaption{ACE-v2通过同尺度图像块匹配学习一致性}{Learning consistency through same-scale patch matching in ACE-v2}
 \label{fig:acev2-consistency}
 \end{figure}
 
 \subsection{独特性视角}\label{sec:ace-uniq}
-独特性视角希望同一解剖结构在不同尺度和不同患者之间获得相近的嵌入，不同结构的嵌入则彼此分离（图\ref{fig:acev2-uniqueness-arch}）。从原图$I$中随机取出边长为影像短边$r$倍的锚定区域（anchor region）$P$。裁剪比例$r$取自预设的粗细交替序列（$1,0.75,0.5,0.25,0.125,0.375,\dots$），每30轮切换一次，使锚定区域在粗细两种尺度之间交替。在$P$内以中心对齐的方式生成2个全局裁剪（global crops，面积为$P$的80\%--100\%）和4个局部裁剪（local crops，面积为$P$的40\%--100\%），均缩放至网络输入尺寸，组成同心多尺度裁剪集合$\mathcal C$（$|\mathcal C|=6$）。$\mathcal C$中的各裁剪经随机增强$\tau(\cdot)$后输入学生，锚定区域$P$本身输入教师。映射头$g$将patch embedding聚合为全局嵌入（Swin backbone将最后一级的全部patch embedding展平后经线性层与ReLU映射，ViT backbone直接取[CLS] token），三层MLP构成的投影头（projection head）$h$再将其投影为输出$z$：
+独特性视角希望同一解剖结构在不同尺度和不同患者之间获得相近的嵌入，不同结构的嵌入则彼此分离（图\ref{fig:acev2-uniqueness-arch}）。从原图$I$中随机取出边长为影像短边$r$倍的锚定区域（anchor region）$P$。裁剪比例$r$取自预设的粗细交替序列（$1,0.75,0.5,0.25,0.125,0.375,\dots$），每30轮切换一次，使锚定区域在粗细两种尺度之间交替。在$P$内以中心对齐的方式生成2个全局裁剪（global crops，面积为$P$的80\%--100\%）和4个局部裁剪（local crops，面积为$P$的40\%--100\%），均缩放至网络输入尺寸，组成同心多尺度裁剪集合$\mathcal C$（$|\mathcal C|=6$）。$\mathcal C$中的各裁剪经随机增强$\tau(\cdot)$后输入学生，锚定区域$P$本身输入教师。映射头$g$将图像块嵌入聚合为全局嵌入（Swin backbone将最后一级的全部图像块嵌入展平后经线性层与ReLU映射，ViT backbone直接取[CLS] token），三层MLP构成的投影头（projection head）$h$再将其投影为输出$z$：
 \begin{equation}
  z_s(c)=h_{\theta_s}\bigl(g_{\theta_s}(f_{\theta_s}(\tau(c)))\bigr),\quad c\in\mathcal C;\qquad
  z_t=h_{\theta_t}\bigl(g_{\theta_t}(f_{\theta_t}(P))\bigr).
@@ -179,7 +179,7 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的pa
 
 \subsection{多视角的整合}\label{sec:ace-train}
 \paragraph{ACE的加权求和}
-ACE以全局一致性约束两个视图重叠区域的整体语义：对学生和教师在重叠区域内的patch embedding分别做平均池化，按上式的形式以温度softmax得到分布$P_s$与$P_t$，全局一致性损失为$\mathcal L_{\mathrm{G}}=\mathrm{CE}(P_t,P_s)=-\sum_i P_t^{(i)}\log P_s^{(i)}$。ACE的总体目标为
+ACE以全局一致性约束两个视图重叠区域的整体语义：对学生和教师在重叠区域内的图像块嵌入分别做平均池化，按上式的形式以温度softmax得到分布$P_s$与$P_t$，全局一致性损失为$\mathcal L_{\mathrm{G}}=\mathrm{CE}(P_t,P_s)=-\sum_i P_t^{(i)}\log P_s^{(i)}$。ACE的总体目标为
 \begin{equation}
  \mathcal L_{\mathrm{ACE}}=\lambda_1\mathcal L_{\mathrm{G}}+\lambda_2\mathcal L_{\mathrm{comp}}+\lambda_3\mathcal L_{\mathrm{decomp}},
  \label{eq:ace-total}
@@ -193,19 +193,19 @@ ACE以全局一致性约束两个视图重叠区域的整体语义：对学生�
 \KwOut{更新后的$\theta_s$与$\theta_t$}
 \ForEach{批次中的每张胸片}{
   按第\ref{sec:ace-grid}节的步骤裁取小视图$C_1$与大视图$C_2$，缩放到相同输入尺寸\;
-  记录两视图重叠区域在各自patch网格上的掩码$O_1$、$O_2$\;
+  记录两视图重叠区域在各自图像块网格上的掩码$O_1$、$O_2$\;
   对$C_1$、$C_2$分别施加随机数据增强\;
 }
 \tcp{全局一致性}
-学生处理$C_1$、教师处理$C_2$，对$O_1$、$O_2$内的patch embedding分别做平均池化，计算$\mathcal L_{\mathrm G}$\;
+学生处理$C_1$、教师处理$C_2$，对$O_1$、$O_2$内的图像块嵌入分别做平均池化，计算$\mathcal L_{\mathrm G}$\;
 \tcp{组合：由部分预测整体}
 学生处理$C_1$、教师处理$C_2$，得到$Y_s$、$Y_t$\;
-将$O_1$按$2\times2$做最大池化，使其与组合后的patch网格对齐\;
+将$O_1$按$2\times2$做最大池化，使其与组合后的图像块网格对齐\;
 按式\eqref{eq:ace-comp}得到$C_{\theta_s}(Y_s)$，按式\eqref{eq:ace-mcomp}计算$M_{\mathrm{comp}}$\;
-在重叠patch对上按式\eqref{eq:ace-target}构造$T_{\mathrm{comp}}$，按式\eqref{eq:ace-ce}计算$\mathcal L_{\mathrm{comp}}$\;
+在重叠图像块对上按式\eqref{eq:ace-target}构造$T_{\mathrm{comp}}$，按式\eqref{eq:ace-ce}计算$\mathcal L_{\mathrm{comp}}$\;
 \tcp{分解：由整体预测部分}
 学生处理$C_2$、教师处理$C_1$，得到$Y_s$、$Y_t$\;
-将$O_2$上采样，使其与分解后的patch网格对齐\;
+将$O_2$上采样，使其与分解后的图像块网格对齐\;
 按式\eqref{eq:ace-decomp}得到$D_{\theta_s}(Y_s)$，计算$M_{\mathrm{decomp}}$\;
 按式\eqref{eq:ace-target}构造$T_{\mathrm{decomp}}$，按式\eqref{eq:ace-ce}计算$\mathcal L_{\mathrm{decomp}}$\;
 \tcp{参数更新}
@@ -297,12 +297,12 @@ ChestX-ray14 & 弱监督病灶定位 & 测试集中880张带边界框（bounding
 本节在冻结的预训练编码器上直接检验三个学习视角对应的属性，不进行任何微调。三类属性的定量比较见第\ref{sec:ace-ablation}节的表\ref{tab:ace-ablation}。
 
 \paragraph{一致性}
-从ChestX-ray14测试集中取一张预训练未见过的胸片，按一致性视角的方式裁取两个部分重叠的视图，计算两组patch embedding的相关矩阵$E(C_1)E(C_2)^{\top}$及patch间欧氏距离矩阵。如图\ref{fig:acev2-consistency-eval}所示，相关矩阵在重叠patch对应的位置呈现清晰的对角结构，与预训练所用的目标矩阵高度相似；距离矩阵与相关矩阵互补，最小距离恰好出现在对应patch上。这说明一致性视角使重叠区域内的对应patch获得了相近的嵌入。
+从ChestX-ray14测试集中取一张预训练未见过的胸片，按一致性视角的方式裁取两个部分重叠的视图，计算两组图像块嵌入的相关矩阵$E(C_1)E(C_2)^{\top}$及图像块间欧氏距离矩阵。如图\ref{fig:acev2-consistency-eval}所示，相关矩阵在重叠图像块对应的位置呈现清晰的对角结构，与预训练所用的目标矩阵高度相似；距离矩阵与相关矩阵互补，最小距离恰好出现在对应图像块上。这说明一致性视角使重叠区域内的对应图像块获得了相近的嵌入。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=.96\linewidth,height=.43\textheight,keepaspectratio ,pagebox=mediabox,trim={2.56bp 6.01bp 2.04bp 0.00bp},clip]{thesis/exp_acev2-consistency-eval.pdf}
-\bicaption{重叠视图的patch embedding一致性。(a)两个部分重叠的视图；(b)归一化相关矩阵；(c)归一化欧氏距离矩阵；(d)预训练目标矩阵}{Patch embedding consistency between overlapping views. (a) Two partially overlapping views; (b) normalized correlation matrix; (c) normalized Euclidean distance matrix; (d) pretraining target matrix}
+\bicaption{重叠视图的图像块嵌入一致性。(a)两个部分重叠的视图；(b)归一化相关矩阵；(c)归一化欧氏距离矩阵；(d)预训练目标矩阵}{Patch embedding consistency between overlapping views. (a) Two partially overlapping views; (b) normalized correlation matrix; (c) normalized Euclidean distance matrix; (d) pretraining target matrix}
 \label{fig:acev2-consistency-eval}
 \end{figure}
 
@@ -377,7 +377,7 @@ ACE-v2的预训练目标仅在单幅影像内部定义，训练过程中未使�
 \end{figure}
 
 \paragraph{嵌入插值与外推}
-在影像上随机取两点A、B，以及位于线段AB上（插值）或其延长线上（外推）的点P，提取三点的patch embedding$E_A$、$E_B$、$E_P$，按P的相对位置系数$t$由$E_A$和$E_B$线性合成$E_P^{\mathrm{syn}}$，以其与真实嵌入$E_P$的余弦相似度为指标，在1000张影像上取$t=0.25$、$0.5$、$0.75$进行评价（图\ref{fig:acev2-interp-eval}）。$t=0.25$时，ACE-v2在插值与外推下的相似度分别为$0.979\pm0.018$和$0.950\pm0.035$，均高于对比模型且方差更小。进一步将A、P固定在棘突与右锁骨，以$t=0.25$反推B的位置，用合成嵌入和真实嵌入分别检索P（表\ref{tab:acev2-interp-all}）：患者内检索误差由12.95像素增至28.02像素，跨患者检索误差由48.33像素增至59.89像素。合成嵌入的定位精度低于真实嵌入，但仍保留了可用于定位的解剖信息，说明ACE-v2的嵌入随空间位置较为平滑地变化。
+在影像上随机取两点A、B，以及位于线段AB上（插值）或其延长线上（外推）的点P，提取三点的图像块嵌入$E_A$、$E_B$、$E_P$，按P的相对位置系数$t$由$E_A$和$E_B$线性合成$E_P^{\mathrm{syn}}$，以其与真实嵌入$E_P$的余弦相似度为指标，在1000张影像上取$t=0.25$、$0.5$、$0.75$进行评价（图\ref{fig:acev2-interp-eval}）。$t=0.25$时，ACE-v2在插值与外推下的相似度分别为$0.979\pm0.018$和$0.950\pm0.035$，均高于对比模型且方差更小。进一步将A、P固定在棘突与右锁骨，以$t=0.25$反推B的位置，用合成嵌入和真实嵌入分别检索P（表\ref{tab:acev2-interp-all}）：患者内检索误差由12.95像素增至28.02像素，跨患者检索误差由48.33像素增至59.89像素。合成嵌入的定位精度低于真实嵌入，但仍保留了可用于定位的解剖信息，说明ACE-v2的嵌入随空间位置较为平滑地变化。
 
 \begin{figure}[htbp]
 \centering
@@ -524,8 +524,16 @@ ACE & SwinV1-B & 82.83$\pm$0.08 & \nsig\best{97.87$\pm$0.29} & 74.31$\pm$0.16 & 
 \midrule
 \multicolumn{10}{l}{\textit{本章方法}} \\
 \oursrow ACE-v2$_{\text{ViT-B}}$ & ViT-B & 81.67$\pm$0.11 & 97.14$\pm$0.36 & 74.24$\pm$0.44 & 91.65$\pm$0.04 & 94.85$\pm$0.08 & 85.88$\pm$0.23 & 75.32$\pm$0.33 & 47.83$\pm$2.41 \\
-\oursrow ACE-v2$_{\text{SwinV1-B}}$ & SwinV1-B & \second{83.08$\pm$0.06} & \nsig\second{97.64$\pm$0.21} & \nsig\second{74.77$\pm$0.32} & \second{92.86$\pm$0.09} & 95.18$\pm$0.08 & \nsig 87.77$\pm$0.09 & \second{80.56$\pm$0.31} & \nsig\second{38.83$\pm$0.37} \\
-\oursrow ACE-v2 & SwinV2-B & \best{83.52$\pm$0.06} & 97.12$\pm$0.09 & \nsig\best{74.89$\pm$0.10} & \best{93.33$\pm$0.07} & \nsig\best{95.35$\pm$0.03} & \nsig\best{88.09$\pm$0.21} & \best{81.38$\pm$0.20} & \nsig\best{37.75$\pm$0.73} \\
+\oursrow ACE-v2$_{\text{SwinV1-B}}$ & SwinV1-B & \second{83.08$\pm$0.06} & 
+sig\second{97.64$\pm$0.21} & 
+sig\second{74.77$\pm$0.32} & \second{92.86$\pm$0.09} & 95.18$\pm$0.08 & 
+sig 87.77$\pm$0.09 & \second{80.56$\pm$0.31} & 
+sig\second{38.83$\pm$0.37} \\
+\oursrow ACE-v2 & SwinV2-B & \best{83.52$\pm$0.06} & 97.12$\pm$0.09 & 
+sig\best{74.89$\pm$0.10} & \best{93.33$\pm$0.07} & 
+sig\best{95.35$\pm$0.03} & 
+sig\best{88.09$\pm$0.21} & \best{81.38$\pm$0.20} & 
+sig\best{37.75$\pm$0.73} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -600,7 +608,7 @@ EVA-X & \second{83.21$\pm$0.14} & 91.91$\pm$0.07 & \second{80.01$\pm$0.14} \\
 
 下游评价包括两项任务。第一项是DR五分级分类，对预训练编码器进行全量微调，以各级别的AUC及其平均值评价，对比方法为DINO\cite{caron2021emerging}、大规模医学影像自监督模型LVM-Med\cite{mh2024lvm}以及随机初始化。如图\ref{fig:ace-fundus}(a)所示，ACE的平均AUC最高，在多数级别上优于三种对比方法，在重度DR上与DINO相当；与LVM-Med和随机初始化相比，ACE在轻度与中度DR上的优势最为明显。轻、中度病变表现为微动脉瘤、点状出血等细小病灶，需要模型在保持整体结构的同时保留局部细节，这与组合分解学习跨尺度部分—整体关系的设计相符。
 
-第二项是无监督解剖对应。FIRE\cite{hernandez2017fire}包含来自39名患者的134对眼底影像，每对影像标注了若干对应的标志点。与第\ref{sec:ace-emergent}节胸片上的跨患者对应相同，直接使用预训练编码器的patch embedding，不做任何微调：在查询影像中取标志点所在patch的嵌入，在另一幅影像中检索嵌入最相似的patch作为预测位置。图\ref{fig:ace-fundus}(b)显示，即使两幅影像之间存在明显的位置偏移与亮度差异，预测点仍落在对应标志点附近，说明ACE学到的patch embedding在眼底影像上同样刻画了可跨影像对应的解剖结构。
+第二项是无监督解剖对应。FIRE\cite{hernandez2017fire}包含来自39名患者的134对眼底影像，每对影像标注了若干对应的标志点。与第\ref{sec:ace-emergent}节胸片上的跨患者对应相同，直接使用预训练编码器的图像块嵌入，不做任何微调：在查询影像中取标志点所在图像块的嵌入，在另一幅影像中检索嵌入最相似的图像块作为预测位置。图\ref{fig:ace-fundus}(b)显示，即使两幅影像之间存在明显的位置偏移与亮度差异，预测点仍落在对应标志点附近，说明ACE学到的图像块嵌入在眼底影像上同样刻画了可跨影像对应的解剖结构。
 
 \begin{figure}[htbp]
 \centering
@@ -820,7 +828,7 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 
 \FloatBarrier
 \section{本章小结}\label{sec:ace-summary}
-针对胸片自监督预训练中部分—整体关系缺乏约束、局部一致性只使用正样本对、多个解剖学习目标难以有效整合等问题，本章提出了ACE与ACE-v2。ACE利用跨尺度网格裁剪在两个视图之间建立四对一的patch对应，以patch级匹配矩阵和高斯平滑的目标矩阵学习由部分预测整体的组合与由整体预测部分的分解；ACE-v2进一步引入同尺度patch级一致性与基于同心多尺度裁剪的结构独特性，以循环预训练整合三个学习视角，并在约104万张胸片上预训练。
+针对胸片自监督预训练中部分—整体关系缺乏约束、局部一致性只使用正样本对、多个解剖学习目标难以有效整合等问题，本章提出了ACE与ACE-v2。ACE利用跨尺度网格裁剪在两个视图之间建立四对一的图像块对应，以图像块级匹配矩阵和高斯平滑的目标矩阵学习由部分预测整体的组合与由整体预测部分的分解；ACE-v2进一步引入同尺度图像块级一致性与基于同心多尺度裁剪的结构独特性，以循环预训练整合三个学习视角，并在约104万张胸片上预训练。
 
 实验表明，ACE-v2的冻结表征具备一致性、独特性与组合性，并表现出跨患者对应（13个标志点平均误差约76像素）、左右对称以及嵌入插值外推等涌现属性，54类标志点的嵌入分类准确率达到81.14\%。在三种Transformer backbone、八项下游任务上，ACE-v2的简化版本优于ImageNet-1K与ChestX-ray14全监督预训练，并在同backbone、同数据条件下优于或接近现有自监督方法；主模型在八项任务中的七项取得最优，在ChestX-ray14分类、JSRT锁骨分割和SIIM气胸分割上优于现有大规模胸片基础模型，在少样本迁移和弱监督病灶定位中优势明显（平均PG为57.95\%）。消融实验表明，三个学习视角的收益互补，循环预训练以约45.7\%的耗时取得了优于直接相加的迁移效果，高斯平滑目标在两个视角上均带来一致的提升。
 

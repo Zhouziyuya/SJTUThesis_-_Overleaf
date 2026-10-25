@@ -406,7 +406,7 @@ ACE-v2的预训练目标仅在单幅影像内部定义，训练过程中未使�
 \FloatBarrier
 \subsection{下游迁移}\label{sec:ace-transfer}
 \paragraph{ACE的迁移结果}
-表\ref{tab:ace-wacv}比较了ACE与随机初始化及各类预训练方法。SwinV1-B backbone的ACE在ChestX-ray14、JSRT心脏、ChestX-Det和SIIM上取得最优。与同backbone的PEAC相比，ACE在ChestX-Det和SIIM上的Dice分别提高1.36和0.62个百分点，在锁骨分割和RSNA上则略低（91.91对92.19，74.31对74.39）。Adam的锁骨Dice（93.30）和DeViDe的Shenzhen AUC（98.03）高于ACE，但二者分别使用ResNet-50 backbone和MIMIC-CXR图文数据预训练，与ACE的条件不同。ViT-B backbone的ACE与同backbone的DINO、SelfPatch和DropPos相当或更优。总体上，组合分解目标的收益集中在需要综合局部与整体信息的病灶分割任务上。
+表\ref{tab:ace-wacv}比较了ACE与随机初始化及各类预训练方法。SwinV1-B backbone的ACE在ChestX-ray14、JSRT心脏、ChestX-Det和SIIM上取得最优。与同backbone的PEAC相比，ACE在ChestX-Det和SIIM上的Dice分别提高1.36和0.62个百分点，在锁骨分割和RSNA上则略低（91.91\%对92.19\%，74.31\%对74.39\%）。Adam的锁骨Dice（93.30\%）和DeViDe的Shenzhen AUC（98.03\%）高于ACE，但二者分别使用ResNet-50 backbone和MIMIC-CXR图文数据预训练，与ACE的条件不同。ViT-B backbone的ACE与同backbone的DINO、SelfPatch和DropPos相当或更优。总体上，组合分解目标的收益集中在需要综合局部与整体信息的病灶分割任务上。
 
 \begin{table}[htbp]
 \centering

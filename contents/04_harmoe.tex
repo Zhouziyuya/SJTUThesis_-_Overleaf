@@ -213,7 +213,7 @@ Shenzhen     & 域外 & 单标签 & 肺结核 & --   & 全部662幅 \\
 \end{table}
 
 \paragraph{评价方式与指标}
-所有评价均不进行微调或线性探测（linear probing，LP）：预训练模型直接用于各数据集，关闭专家模块，从解码器提取各疾病的$\mathbf g_{s,c}$，经共享分类头输出各疾病得分。本章的零样本指不使用目标数据集的任何标注更新参数。多数测试疾病已出现在训练词表中，此时零样本评价衡量的是跨数据集迁移；COVID-QU-Ex中的COVID-19不在训练词表内，该数据集同时检验模型对未见疾病概念的识别。分类使用AUC和马修斯相关系数（Matthews correlation coefficient，MCC）。AUC衡量模型为阳性样本赋予更高得分的排序能力；MCC在固定工作点下计算，综合反映敏感性与特异性，衡量二值判定的可靠性。AUC高而MCC低的模型排序良好，但二值判定较差。定位使用Pointing Game（PG）和Dice系数：PG检查注意力图（attention map）的最大值是否落入标注区域，Dice衡量响应区域与标注区域的整体重合。
+所有评价均不进行微调或线性探测（linear probing，LP）：预训练模型直接用于各数据集，关闭专家模块，从解码器提取各疾病的$\mathbf g_{s,c}$，经共享分类头输出各疾病得分。本章的零样本指不使用目标数据集的任何标注更新参数。多数测试疾病已出现在训练词表中，此时零样本评价衡量的是跨数据集迁移；COVID-QU-Ex中的COVID-19不在训练词表内，该数据集同时检验模型对未见疾病概念的识别。分类使用AUC和马修斯相关系数（Matthews correlation coefficient，MCC）。AUC衡量模型为阳性样本赋予更高得分的排序能力；MCC在固定工作点下计算，综合反映敏感性与特异性，衡量二值判定的可靠性。AUC高而MCC低的模型排序良好，但二值判定较差。定位使用Pointing Game（PG）和Dice系数：PG检查注意力图（attention map）的最大值是否落入标注区域，Dice衡量响应区域与标注区域的整体重合。为与原始实验结果保持一致，本章的AUC、MCC、PG与Dice均以0–1之间的小数报告。
 
 \paragraph{实现细节}
 视觉编码器为ViT-B/16\cite{dosovitskiy2020image}，以M3AE\cite{chen2022multi}的权重初始化；文本编码器采用CARZero所用的BioClinicalMPBERT\cite{lai2024carzero}，训练中保持冻结，视觉编码器、解码器与共享分类头全部参与优化。解码器层数$N=4$，专家从第2层开始注入，秩$r=8$，$\lambda_{\mathrm{orth}}=\lambda_{\mathrm{reg}}=1$。优化器为AdamW\cite{loshchilov2017decoupled}，初始学习率$5\times10^{-5}$，权重衰减0.02，共训练100轮，前20轮linear warmup，之后按余弦规律衰减，batch size为32。CheXpert官方验证集（234幅）用于预训练过程中的模型选择。实验在两张NVIDIA H200 GPU上进行，训练约需72小时。

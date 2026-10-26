@@ -11,7 +11,7 @@
 
 本章的主要工作如下：
 
-（1）将MIMIC-CXR、CheXpert、ChestX-ray14和PadChest四个数据集统一到229类疾病词表，以阳性、阴性与未知三状态标签和掩码监督组织多源训练，避免将未标注类别当作阴性；
+（1）将MIMIC-CXR、CheXpert、ChestX-ray14和PadChest四个数据集统一到229类疾病词表，以阳性、阴性与未知三状态标签和掩码监督进行多源训练，避免将未标注类别当作阴性；
 
 （2）提出HarMoE，在解码器中以共享路径与按来源数据集路由的LoRA专家分离共享病理表征与来源特异变化，以正交损失（orthogonality loss）和专家正则（expert regularization）约束两条路径的分工，推理时仅保留共享路径；
 

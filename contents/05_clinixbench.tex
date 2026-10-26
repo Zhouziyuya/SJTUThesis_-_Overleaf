@@ -408,31 +408,31 @@ RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要�
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[pagebox=mediabox,width=0.95\linewidth,height=0.67\textheight,keepaspectratio,trim={18.73bp 13.14bp 8.26bp 16.62bp},clip]{thesis/clinix_calibration.pdf}
-\bicaption{零样本VLP模型的疾病级可靠性图与校准误差}{Disease-wise reliability diagrams and calibration errors for zero-shot VLP models}
+\includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{thesis/clinix_calibration_reliability-v2.pdf}
+\bicaption{三种迁移设定下14类疾病及宏平均的可靠性图：自上而下依次为零样本、线性探测和全量微调；曲线为各预训练范式的中位数，阴影为四分位距，虚线为理想校准}{Disease-level reliability diagrams across adaptation protocols: zero-shot inference, linear probing and full fine-tuning (top to bottom); curves show the median within each pretraining paradigm and shaded regions the interquartile range}
 \label{fig:clinix-calibration}
 \end{figure}
 
 
 \paragraph{零样本分类性能几乎不提供校准信息}
-零样本下，VLP模型的宏平均ECE由DeViDe的10.9\%到MAVL的79.3\%，相差七倍以上。误差方向也因模型而异（图\ref{fig:clinix-calibration}）：CARZero、RadZero、MAVL、MedKLIP和CheXzero以过度自信为主，KAD与DeViDe则偏向置信不足。零样本AUC与ECE排名的Spearman相关仅为$-0.14$，零样本AUC高，并不意味着其输出概率与实际阳性率相符。
+零样本下，VLP模型的宏平均ECE由DeViDe的10.3\%到MAVL的79.4\%，相差七倍以上（图\ref{fig:clinix-resilience-calibration-all}(b)）。误差方向也因模型而异：CARZero、RadZero、MAVL、MedKLIP和CheXzero以过度自信为主，KAD与DeViDe则偏向置信不足。零样本AUC与ECE排名的Spearman相关仅为$-0.14$，零样本AUC高，并不意味着其输出概率与实际阳性率相符。
 
 \paragraph{拟合任务头基本消除模型间的校准差异}
-线性探测后，14个模型的宏平均ECE收缩到3.1\%至4.5\%，微调后多数模型为2.7\%至4.2\%。各预训练范式的均值以SL最低（3.28\%和2.87\%），SSL（3.64\%和3.22\%）与VLP（3.89\%和3.67\%）次之，预训练范式间的差距不足1个百分点，远小于零样本下数十个百分点的跨度。校准主要由迁移设定决定，与预训练范式关系不大。
+线性探测后，14个模型的宏平均ECE收缩到1.9\%至3.9\%；全量微调后，除RadZero（5.5\%）外均在2.0\%至3.0\%之间。各预训练范式的均值以SL最低（线性探测与全量微调下均约为2.1\%），SSL（约2.3\%）次之，VLP最高（3.4\%和3.2\%），预训练范式间的差距不足1.5个百分点，远小于零样本下数十个百分点的跨度（图\ref{fig:clinix-calibration}）。校准主要由迁移设定决定，与预训练范式关系不大。
 
 \paragraph{全量微调不保证校准改善}
-RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的离群值，Adam-v2也由4.05\%变为4.17\%；两种迁移设定下校准排名的Spearman相关仅为0.28。RadZero在分类性能和鲁棒性上也出现了微调后的反转，说明全量微调可能同时影响多个评价维度。
+RadZero的ECE由线性探测的3.5\%升至全量微调后的5.5\%，是唯一明显变差的模型，Adam-v2也由2.7\%略升至2.8\%；其余模型在两种迁移设定下的ECE排名大体一致。RadZero在分类性能和鲁棒性上也出现了微调后的反转，说明全量微调可能同时影响多个评价维度。
 
 \paragraph{拟合任务头后的残余误差主要由疾病决定}
-线性探测与全量微调下，肺部阴影的平均ECE最高（8.0\%和7.7\%），其次为心影增大（6.3\%和5.8\%）和COVID-19（6.0\%和4.5\%），且在各模型上以置信不足为主；肿块、肺气肿和结节通常低于2\%。排除RadZero微调这一离群值后，疾病之间的差异明显大于模型之间的差异。零样本VLP模型的输出更适合用于排序，若需要按概率阈值做判断，应在完成线性探测或全量微调后逐疾病检查校准。
+线性探测下，各模型平均ECE最高的疾病为COVID-19（5.2\%）、心影增大（4.7\%）和肺部阴影（4.4\%）；全量微调下为肺部阴影（5.9\%）、心影增大（4.5\%）和胸腔积液（3.7\%）。肺部阴影和心影增大在两种设定下都较难校准，且以置信不足为主；肿块、水肿、结节和肺气肿的平均ECE通常低于2\%，其中肿块最低（1.2\%和0.7\%）。排除RadZero微调这一离群值后，疾病之间的差异明显大于模型之间的差异。零样本VLP模型的输出更适合用于排序，若需要按概率阈值做判断，应在完成线性探测或全量微调后逐疾病检查校准。
 
 \subsection{标注效率}\label{sec:clinix-accrual}
 本节模拟新疾病出现后标注逐步累积的情形，在COVID-QU-Ex上比较各模型随标注量增加的性能变化与稳定性。图\ref{fig:clinix-resilience-calibration-all}(a)给出标注效率实验的结果。下面从低标注阶段的模型差异、早期与后期排名的关系以及低标注下的结果波动三个方面展开。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.96\linewidth,height=.71\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 0.00bp 0.00bp 10.50bp},clip]{thesis/exp_clinix-resilience-calibration-all.pdf}
-\bicaption{标注效率与跨迁移设定校准}{Data-accrual resilience and cross-protocol calibration}
+\includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{thesis/exp_clinix-resilience-calibration-v2.pdf}
+\bicaption{标注效率与校准结果：(a) COVID-QU-Ex上各模型的宏平均AUC随标注量的变化，上行为全量微调、下行为线性探测；(b) 三种迁移设定下14类疾病及宏平均的ECE}{Data-accrual resilience and calibration: (a) macro AUC on COVID-QU-Ex as the number of labeled images increases, under full fine-tuning (top) and linear probing (bottom); (b) ECE for 14 diseases and the macro average under three adaptation protocols}
 \label{fig:clinix-resilience-calibration-all}
 % 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/resilience_calibration.pdf
 \end{figure}
@@ -442,7 +442,7 @@ RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的�
 全量微调下，只有28幅训练影像时，七个VLP模型的AUC跨度达38.7个百分点，由CheXzero的86.42\%到MedKLIP的47.71\%，后者在三分类任务上接近甚至低于随机水平；随着标注量增加，跨度单调收缩为16.3、10.3和4.7个百分点，1,460幅时只有1.7个百分点，全部模型位于97.21\%至98.95\%之间。选择不同VLP模型带来的分类性能差异几乎全部出现在低标注阶段，若只在完整标注量下比较，会得出这些模型可以互换的结论。
 
 \paragraph{早期排名不能预测后期排名}
-领先模型变化了两次：28幅时为CheXzero，120幅时为RadZero，360幅及以上为CARZero。最小与最大标注量之间的排名相关较弱（Spearman $\rho=0.39$，$n=7$），两端的模型变化方向相反：CheXzero由第一降至第五，CARZero由第五升至第一。以28幅时的AUC相对各自1,460幅时性能的比例衡量，CheXzero为88.0\%，MedKLIP只有49.1\%。
+在7个VLP模型中，领先模型变化了两次：28幅时为CheXzero，120幅时为RadZero，360幅及以上为CARZero。若将SL与SSL模型一并比较（图\ref{fig:clinix-resilience-calibration-all}(a)），全量微调下28幅时领先的是Ark+，120幅及以上为Adam-v2；线性探测下120幅及以下领先的是Foundation X，360幅及以上为RAD-DINO。最小与最大标注量之间的排名相关较弱（Spearman $\rho=0.39$，$n=7$），两端的模型变化方向相反：CheXzero由第一降至第五，CARZero由第五升至第一。以28幅时的AUC相对各自1,460幅时性能的比例衡量，CheXzero为88.0\%，MedKLIP只有49.1\%。
 
 \paragraph{低标注下的结果波动}
 28幅时，各模型多次运行之间的标准差介于0.31（RadZero）与13.07（MAVL）个百分点之间，CARZero也达11.64，单次运行之间相差可超过20个AUC百分点，而RadZero（0.31）和CheXzero（0.98）已较稳定。随着标注增加，标准差下降约两个数量级，1,460幅时全部模型降至0.05至0.29个百分点；但下降并不同步，MedKLIP在720幅时仍为0.88，是最后收敛的模型。
@@ -457,4 +457,4 @@ RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的�
 \section{本章小结}\label{sec:clinix-summary}
 针对胸片基础模型评价中设定不统一、可靠性维度分散以及只在固定标注量下评价等问题，本章构建了多维评估基准CliniXBench。基准涵盖视觉语言、监督和自监督三类共14个公开模型、8个数据集和36类疾病，区分零样本推理、线性探测和全量微调三种迁移设定，在统一的预处理、固定的下游划分和对齐的随机种子下，从分类性能、亚组公平性、鲁棒性、空间定位、校准和标注效率六个维度进行评估，并逐模型检查了预训练数据与下游数据集的重叠。
 
-结果表明，在线性探测与全量微调下Ark+的平均AUC最高（线性探测90.8\%、全量微调91.2\%），零样本、线性探测与微调下的排序并不一致；线性探测与全量微调后DEOdds与总体分类性能强相关，亚组差异随队列和迁移设定而变化；全量微调普遍增大扰动敏感性并改变影响最大的扰动类型，空间定位的排序与分类性能排序不同，CARZero在线性探测与全量微调下定位最好；零样本VLP得分严重失校准，拟合任务头后各模型的ECE收缩到3.1\%至4.5\%；低标注阶段模型间的差异与多次运行之间的波动远大于高标注阶段，早期排名与后期排名只弱相关。全量微调既能弥补较弱的冻结表征，也可能损害原本较强的表征。模型选择应依据实际的迁移设定、标注量和优先关注的可靠性属性。
+结果表明，在线性探测与全量微调下Ark+的平均AUC最高（线性探测90.8\%、全量微调91.2\%），零样本、线性探测与微调下的排序并不一致；线性探测与全量微调后DEOdds与总体分类性能强相关，亚组差异随队列和迁移设定而变化；全量微调普遍增大扰动敏感性并改变影响最大的扰动类型，空间定位的排序与分类性能排序不同，CARZero在线性探测与全量微调下定位最好；零样本VLP得分严重失校准，拟合任务头后各模型的ECE收缩到1.9\%至3.9\%；低标注阶段模型间的差异与多次运行之间的波动远大于高标注阶段，早期排名与后期排名只弱相关。全量微调既能弥补较弱的冻结表征，也可能损害原本较强的表征。模型选择应依据实际的迁移设定、标注量和优先关注的可靠性属性。

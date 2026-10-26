@@ -323,12 +323,12 @@ RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要�
 零样本下运动模糊的影响最大（7.32\%）；线性探测与全量微调下低曝光叠加噪声的影响最大（6.01\%和7.21\%），金属伪影的影响最小（0.70\%和0.86\%）；曝光变化的影响增长最多，由线性探测的1.70\%增至全量微调的4.14\%。微调不仅改变了扰动敏感性的大小，也改变了模型最易受影响的扰动类型。因此，鲁棒性应在最终使用的迁移设定下，按实际应用中可能出现的图像退化类型分别评价；对低剂量或曝光不足的场景，应重点测试模型对噪声的敏感性。
 
 \subsection{空间定位}\label{sec:clinix-ground}
-本节检验模型的激活区域是否与病灶标注重合。图\ref{fig:clinix-pg-all}给出三种迁移设定下的逐疾病PG结果。下面依次分析零样本定位、线性探测与全量微调下的定位、微调的影响以及疾病之间的定位难度差异，最后给出Dice@opt结果与定性比较。
+本节检验模型的激活区域是否与病灶标注重合。图\ref{fig:clinix-pg-all}给出三种迁移设定下各模型的平均PG与逐疾病PG。下面依次分析零样本定位、线性探测与全量微调下的定位、微调的影响以及疾病之间的定位难度差异，最后给出Dice@opt结果与定性比较。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.96\linewidth,height=.75\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 41.58bp 27.50bp 0.00bp},clip]{thesis/exp_clinix-pg-all.pdf}
-\bicaption{三种迁移设定下的逐疾病Pointing Game结果}{Disease-wise Pointing Game results under three adaptation protocols}
+\includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{thesis/exp_clinix-pg-v2.pdf}
+\bicaption{三种迁移设定下的Pointing Game结果：(a) 各模型在23类疾病上的等权平均PG；(b) 逐疾病PG}{Pointing Game results under three adaptation protocols: (a) equal-weight mean over 23 disease categories; (b) disease-wise results}
 \label{fig:clinix-pg-all}
 % 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/pointing_game_heatmap.pdf
 \end{figure}
@@ -347,65 +347,58 @@ RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要�
 心影增大在各模型和迁移设定下都最容易定位，肺部阴影和浸润等大范围异常次之。钙化和胸膜增厚分别有194和169例带标注的阳性样本，定位仍然较差，说明定位难度不能只用样本量解释，病变的形态和空间范围是主要因素；肋骨骨折、锁骨骨折和肺囊肿等罕见的局灶性病变的标注很少，结果不稳定。
 
 \paragraph{Dice@opt结果}
-图\ref{fig:clinix-dice-zs}至图\ref{fig:clinix-dice-ft}给出全部23类疾病的Dice@opt。零样本下，CheXzero的平均Dice@opt最高（0.210），在各疾病上的平均名次为2.15，MAVL次之（0.168和2.93）；心影增大的重合度最高，CheXzero和DeViDe分别达到0.594和0.560。两项定位指标提供的信息不同：CheXzero在COVID-19上的PG仅为0.010，Dice@opt却为0.231，响应最大值落在标注区域之外，而按阈值得到的激活区域仍与病灶有部分重合；该疾病上Dice@opt最高的是MedKLIP（0.306），PG最高的却是MAVL。
+图\ref{fig:clinix-dice}给出三种迁移设定下全部23类疾病的Dice@opt。零样本下，CheXzero的平均Dice@opt最高（0.210），在各疾病上的平均名次为2.15，MAVL次之（0.168和2.93）；心影增大的重合度最高，CheXzero和DeViDe分别达到0.594和0.560。线性探测与全量微调下，CARZero的平均Dice@opt最高（约0.27和0.28），与PG给出的结论一致。两项定位指标提供的信息也有不同：CheXzero在COVID-19上的PG仅为0.010，Dice@opt却为0.231，响应最大值落在标注区域之外，而按阈值得到的激活区域仍与病灶有部分重合；该疾病上Dice@opt最高的是MedKLIP（0.306），PG最高的却是MAVL。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.99\linewidth,height=.72\textheight,keepaspectratio]{thesis/exp_clinix-dice-zs.pdf}
-\bicaption{零样本下23类疾病的Dice@opt结果}{Disease-wise Dice@opt under native zero-shot inference}
-\label{fig:clinix-dice-zs}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/zeroshot_dice_heatmap.pdf
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=.99\linewidth,height=.72\textheight,keepaspectratio ,pagebox=mediabox,trim={4.12bp 2.23bp 3.91bp 6.36bp},clip]{thesis/exp_clinix-dice-lp.pdf}
-\bicaption{线性探测下23类疾病的Dice@opt结果}{Disease-wise Dice@opt under linear probing}
-\label{fig:clinix-dice-lp}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/linearprob_dice_heatmap.pdf
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=.99\linewidth,height=.72\textheight,keepaspectratio ,pagebox=mediabox,trim={4.12bp 1.23bp 3.92bp 6.58bp},clip]{thesis/exp_clinix-dice-ft.pdf}
-\bicaption{全量微调下23类疾病的Dice@opt结果}{Disease-wise Dice@opt under full fine-tuning}
-\label{fig:clinix-dice-ft}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/finetune_dice_heatmap.pdf
+\includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{thesis/exp_clinix-dice-v2.pdf}
+\bicaption{三种迁移设定下的Dice@opt结果：(a) 各模型在23类疾病上的等权平均Dice@opt；(b) 逐疾病Dice@opt}{Dice@opt results under three adaptation protocols: (a) equal-weight mean over 23 disease categories; (b) disease-wise results}
+\label{fig:clinix-dice}
 \end{figure}
 
 \paragraph{定性比较}
-图\ref{fig:clinix-maps-linearprob1}至图\ref{fig:clinix-maps-finetune2}给出14个模型在两种迁移设定下覆盖23类疾病的Grad-CAM对照。同一迁移设定下每个疾病列固定使用同一幅阳性影像，同一列的差异只由模型不同引起；白色矩形为专家框标注，白色轮廓为分割掩码。疾病按带标注阳性样本的数量分为两组：第1组为肺部阴影、COVID-19、心影增大、气胸、结节／肿块、肺不张、胸腔积液、间质性肺病、主动脉增宽、肺纤维化、钙化和浸润；第2组为胸膜增厚、肺炎、实变、其他病变、纵隔移位、肋骨骨折、肺空洞、肺动脉增宽、肺气肿、锁骨骨折和肺囊肿。例图取自第1次运行，定量结果则在全部运行上汇总。
+图\ref{fig:clinix-maps-zeroshot1}至图\ref{fig:clinix-maps-finetune2}给出各模型在三种迁移设定下覆盖23类疾病的空间响应对照：零样本下为7个VLP模型按官方推理流程给出的空间响应，线性探测与全量微调下为14个模型的Grad-CAM。同一迁移设定下每个疾病列固定使用同一幅阳性影像，同一列的差异只由模型不同引起；不同迁移设定分别选取例图，所用影像可能不同。白色矩形为专家框标注，白色轮廓为分割掩码。疾病按带标注阳性样本的数量分为两组：第1组为肺部阴影、COVID-19、心影增大、气胸、结节／肿块、肺不张、胸腔积液、间质性肺病、主动脉增宽、肺纤维化、钙化和浸润；第2组为胸膜增厚、肺炎、实变、其他病变、纵隔移位、肋骨骨折、肺空洞、肺动脉增宽、肺气肿、锁骨骨折和肺囊肿。线性探测与全量微调的例图取自第1次运行，定量结果则在全部运行上汇总。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=1\linewidth,height=.76\textheight,keepaspectratio ,pagebox=mediabox,trim={1.15bp 2.02bp 5.74bp 0.88bp},clip]{thesis/exp_clinix-maps-linearprob1.pdf}
-\bicaption{线性探测下14个模型的空间响应：第1组疾病}{Spatial evidence from all fourteen models under linear probing: disease group 1}
+\includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{thesis/exp_clinix-maps-zeroshot1-v2.pdf}
+\bicaption{零样本下7个VLP模型的空间响应：第1组疾病}{Spatial responses of the seven VLP models under zero-shot inference: disease group 1}
+\label{fig:clinix-maps-zeroshot1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{thesis/exp_clinix-maps-zeroshot2-v2.pdf}
+\bicaption{零样本下7个VLP模型的空间响应：第2组疾病}{Spatial responses of the seven VLP models under zero-shot inference: disease group 2}
+\label{fig:clinix-maps-zeroshot2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{thesis/exp_clinix-maps-linearprob1-v2.pdf}
+\bicaption{线性探测下14个模型的Grad-CAM：第1组疾病}{Grad-CAM of all fourteen models under linear probing: disease group 1}
 \label{fig:clinix-maps-linearprob1}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/grounding_vis_all_group1_linearprob.pdf
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=1\linewidth,height=.76\textheight,keepaspectratio ,pagebox=mediabox,trim={1.15bp 2.02bp 7.74bp 0.00bp},clip]{thesis/exp_clinix-maps-linearprob2.pdf}
-\bicaption{线性探测下14个模型的空间响应：第2组疾病}{Spatial evidence from all fourteen models under linear probing: disease group 2}
+\includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{thesis/exp_clinix-maps-linearprob2-v2.pdf}
+\bicaption{线性探测下14个模型的Grad-CAM：第2组疾病}{Grad-CAM of all fourteen models under linear probing: disease group 2}
 \label{fig:clinix-maps-linearprob2}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/grounding_vis_all_group2_linearprob.pdf
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=1\linewidth,height=.76\textheight,keepaspectratio ,pagebox=mediabox,trim={1.15bp 2.02bp 6.74bp 0.88bp},clip]{thesis/exp_clinix-maps-finetune1.pdf}
-\bicaption{全量微调下14个模型的空间响应：第1组疾病}{Spatial evidence from all fourteen models under full fine-tuning: disease group 1}
+\includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{thesis/exp_clinix-maps-finetune1-v2.pdf}
+\bicaption{全量微调下14个模型的Grad-CAM：第1组疾病}{Grad-CAM of all fourteen models under full fine-tuning: disease group 1}
 \label{fig:clinix-maps-finetune1}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/grounding_vis_all_group1_finetune.pdf
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=1\linewidth,height=.76\textheight,keepaspectratio ,pagebox=mediabox,trim={1.15bp 2.02bp 7.74bp 0.00bp},clip]{thesis/exp_clinix-maps-finetune2.pdf}
-\bicaption{全量微调下14个模型的空间响应：第2组疾病}{Spatial evidence from all fourteen models under full fine-tuning: disease group 2}
+\includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{thesis/exp_clinix-maps-finetune2-v2.pdf}
+\bicaption{全量微调下14个模型的Grad-CAM：第2组疾病}{Grad-CAM of all fourteen models under full fine-tuning: disease group 2}
 \label{fig:clinix-maps-finetune2}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/grounding_vis_all_group2_finetune.pdf
 \end{figure}
 
 定性结果与定量指标一致。CARZero在两种迁移设定下的响应都较为集中，与标注吻合，在肺部阴影、心影增大、胸腔积液、浸润和实变等常见病变上尤为明显；Foundation X等模型在较大范围的异常上也具有竞争力，但激活常覆盖更宽的解剖区域。微调使部分编码器的响应更集中，也使另一些编码器的响应更弥散或发生偏移；钙化、肋骨骨折、锁骨骨折和肺囊肿等小病灶的重合在各模型上都较弱且不稳定。

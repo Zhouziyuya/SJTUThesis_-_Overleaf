@@ -584,12 +584,12 @@ EVA-X & \second{83.21$\pm$0.14} & 91.91$\pm$0.07 & \second{80.01$\pm$0.14} \\
 \end{table}
 
 \paragraph{少样本迁移}
-少样本实验对整个网络进行微调：JSRT心脏分割分别使用2、5和10个标注样本，SIIM气胸分类（由分割掩码转为图像级标签，以AUC评价）分别使用1\%、10\%和50\%的标注数据。如图\ref{fig:acev2-fewshot-full}所示，在各标注预算下ACE-v2均优于POPAR、DINO和Adam-v2；在心脏分割中，ACE-v2仅用2个标注样本即达到全量数据性能的93\%以上。标注越少，ACE-v2的优势越明显。ACE在相同设置下，2个样本时达到全量数据性能的91\%以上。
+少样本实验对整个网络进行微调：JSRT心脏分割分别使用2、5和10个标注样本，SIIM气胸分类（由分割掩码转为图像级标签，以AUC评价）分别使用1\%、10\%和50\%的标注数据。如图\ref{fig:acev2-fewshot-full}所示，在各标注量下ACE-v2均优于POPAR、DINO和Adam-v2；在心脏分割中，ACE-v2仅用2个标注样本即达到全量数据性能的93\%以上。标注越少，ACE-v2的优势越明显。ACE在相同设置下，2个样本时达到全量数据性能的91\%以上。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=.96\linewidth,height=.42\textheight,keepaspectratio ,pagebox=mediabox,trim={3.53bp 6.16bp 6.38bp 3.81bp},clip]{thesis/exp_acev2-fewshot-full.pdf}
-\bicaption{不同标注预算下的心脏分割与气胸识别}{Heart segmentation and pneumothorax recognition under different annotation budgets}
+\bicaption{不同标注量下的心脏分割与气胸识别}{Heart segmentation and pneumothorax recognition under different annotation budgets}
 \label{fig:acev2-fewshot-full}
 \end{figure}
 

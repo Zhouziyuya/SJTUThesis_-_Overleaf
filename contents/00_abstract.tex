@@ -1,7 +1,7 @@
 % !TEX root = ../main.tex
 % 摘要数值取自各章本章小结（2026-10-21更新）。
 \begin{abstract}[lang=zh]
-医学影像智能分析依赖兼顾全局上下文、局部解剖结构与疾病语义的可迁移表征。然而，精细标注获取成本高，多来源数据在采集条件与标注规范上存在差异，基础模型的评价又多局限于单一指标和特定适配方式。本文以胸部X射线影像为对象，围绕解剖结构知识学习、多源信息整合和临床相关多维评估开展研究。
+医学影像智能分析依赖兼顾全局上下文、局部解剖结构与疾病语义的可迁移表征。然而，精细标注获取成本高，多来源数据在采集条件与标注规范上存在差异，基础模型的评价又多局限于单一指标和特定的下游迁移设定。本文以胸部X射线影像为对象，围绕解剖结构知识学习、多源信息整合和临床相关多维评估开展研究。
 
 第一，针对局部对应依赖特征相似度而不可靠的问题，提出PEAC，通过网格对齐裁剪由裁剪几何建立同一影像两个视图之间的精确图像块对应，并在教师—学生框架中联合学习全局与局部嵌入一致性。在四个分类任务上，PEAC相对ImageNet-21K全监督初始化提高0.87至3.16个百分点，局部一致性明显提高了图像块嵌入的解剖区分度。
 
@@ -11,7 +11,7 @@
 
 第四，构建多维评估基准CliniXBench，在零样本推理、线性探测和全量微调三种迁移设定下，从分类性能、亚组公平性、鲁棒性、空间定位、校准和标注效率六个维度评测14个胸片基础模型。结果表明，不同迁移设定下的模型排序并不一致，全量微调普遍增大扰动敏感性，零样本得分校准偏差明显，低标注阶段的排名难以由高标注阶段推断。
 
-研究表明，解剖结构先验与多源监督能够支持可迁移的医学影像表征，但模型在不同任务和可靠性维度上的表现并不必然同向变化。因此，比较预训练方法时应统一适配方式，并同时报告分类性能、校准、鲁棒性等多项指标。
+研究表明，解剖结构先验与多源监督能够支持可迁移的医学影像表征，但模型在不同任务和可靠性维度上的表现并不必然同向变化。因此，比较预训练方法时应统一下游迁移设定，并同时报告分类性能、校准、鲁棒性等多项指标。
 \end{abstract}
 \begin{abstract}[lang=en]
 Transferable representations for medical image analysis must capture global context, local anatomy, and disease semantics. Fine-grained annotations such as organ contours and lesion locations are costly, data from different hospitals vary in acquisition and labeling conventions, and foundation models are often evaluated with a single metric under a single adaptation setting. This dissertation addresses these challenges in chest radiography through anatomical representation learning, multi-source integration, and multidimensional reliability evaluation.

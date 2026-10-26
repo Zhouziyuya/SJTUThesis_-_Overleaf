@@ -194,7 +194,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 本节给出六个评价维度的定义与计算方式，依次为分类性能、亚组公平性、鲁棒性、空间定位、校准和标注效率。各维度使用的数据集见表\ref{tab:clinix-datasets}，适用的迁移设定随维度而定。
 
 \paragraph{分类性能}
-对每个疾病分别计算AUC，再按疾病等权取宏平均（macro-average）。零样本指标由VLP模型直接输出的得分计算；线性探测与全量微调对5次运行分别计算后汇总。分类性能在9个评价设置上进行。8个数据集中，VinDr-CXR同时提供两类标签：一类是6种影像级的全局诊断（如肺结核、肺炎），另一类是22种带有病灶框的局部征象（如结节、胸腔积液）。两类标签的粒度不同，因此分别作为VinDr-global与VinDr-local两个设置评价；其余7个数据集各对应一个设置。
+对每个疾病分别计算AUC，再对各疾病取等权平均。零样本指标由VLP模型直接输出的得分计算；线性探测与全量微调对5次运行分别计算后汇总。分类性能在9个评价设置上进行。8个数据集中，VinDr-CXR同时提供两类标签：一类是6种影像级的全局诊断（如肺结核、肺炎），另一类是22种带有病灶框的局部征象（如结节、胸腔积液）。两类标签的粒度不同，因此分别作为VinDr-global与VinDr-local两个设置评价；其余7个数据集各对应一个设置。
 
 \paragraph{亚组公平性}
 公平性在提供人口学信息的三个数据集上评价：CheXpert按性别、年龄和种族分组，ChestX-ray14与BRAX按性别和年龄分组。年龄按预先设定的区间离散化，CheXpert与BRAX为20--40、40--60、60--80和80岁以上，ChestX-ray14另设0--20岁组。亚组差异采用均衡几率差异（difference in equalized odds，DEOdds）\cite{agarwal2018reductions}衡量，它比较各组在阈值$t$下的真阳性率与假阳性率：
@@ -233,10 +233,10 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
  \left|\frac1{|B_m|}\sum_{i\in B_m}p_i-\frac1{|B_m|}\sum_{i\in B_m}y_i\right|,
  \label{eq:clinix-ece}
 \end{equation}
-其中$p_i$为预测概率，$y_i$为真实标签。汇总时，各指标先在每个数据集内部计算，再在数据集之间等权平均，最后对各疾病等权取宏平均。误差的方向根据可靠性图（reliability diagram）判断：曲线位于对角线下方，表示预测概率高于实际阳性比例，即过度自信（overconfidence）；位于对角线上方则表示置信不足（underconfidence）。零样本推理的概率直接取各VLP模型官方推理流程的输出：KAD、DeViDe、MedKLIP与MAVL对每个疾病查询输出“存在／不存在”两路logit，取softmax后“存在”一路的概率；CARZero与RadZero对图像与疾病提示（“There is \{疾病\}.”）的匹配得分取sigmoid；CheXzero计算图像与正提示（疾病名）、负提示（“no＋疾病名”）的余弦相似度，对二者做softmax后取正提示一路。各疾病的概率彼此独立给出，不在类别之间归一化；多分类数据集也将每个类别作为独立的二分类问题计算。线性探测与全量微调的概率为分类头输出的sigmoid，先将5次运行的概率逐图平均，再计算校准指标。
+其中$p_i$为预测概率，$y_i$为真实标签。汇总时，各指标先在每个数据集内部计算，再在数据集之间等权平均，最后对各疾病取等权平均。误差的方向根据可靠性图（reliability diagram）判断：曲线位于对角线下方，表示预测概率高于实际阳性比例，即过度自信（overconfidence）；位于对角线上方则表示置信不足（underconfidence）。零样本推理的概率直接取各VLP模型官方推理流程的输出：KAD、DeViDe、MedKLIP与MAVL对每个疾病查询输出“存在／不存在”两路logit，取softmax后“存在”一路的概率；CARZero与RadZero对图像与疾病提示（“There is \{疾病\}.”）的匹配得分取sigmoid；CheXzero计算图像与正提示（疾病名）、负提示（“no＋疾病名”）的余弦相似度，对二者做softmax后取正提示一路。各疾病的概率彼此独立给出，不在类别之间归一化；多分类数据集也将每个类别作为独立的二分类问题计算。线性探测与全量微调的概率为分类头输出的sigmoid，先将5次运行的概率逐图平均，再计算校准指标。
 
 \paragraph{标注效率}
-新疾病出现初期，可用的带标注影像往往数量少、来源分散\cite{roberts2021common}。标注效率衡量带标注病例逐步积累时，预训练模型能多快、多稳定地达到准确的性能。实验在COVID-QU-Ex上进行：从训练集中构造含28、120、360、720和1,460幅影像的嵌套子集（nested subsets），较大的子集包含较小子集的全部样本，因而不同标注量之间的差异只来自监督量；测试集为完整的干净三分类测试集（$n=6{,}788$）。每档标注量分别进行线性探测与全量微调，优化器、学习率调度、数据增强和输入分辨率与相应迁移设定一致，每档标注量用5个随机种子各运行一次，报告测试集宏平均AUC在这几次运行上的均值和标准差，并以Spearman相关衡量早期与后期排名的一致性。为了直观理解这些标注量，参照新冠疫情早期公开胸片数据的累积速度（首个公开COVID-19胸片数据集在约4个月内累积了数百幅影像\cite{cohen2020covid}），假设每天能新增约4幅带标注的影像，则5档标注量大致对应1周、1个月、3个月、6个月和1年的积累时间。
+新疾病出现初期，可用的带标注影像往往数量少、来源分散\cite{roberts2021common}。标注效率衡量带标注病例逐步积累时，预训练模型能多快、多稳定地达到准确的性能。实验在COVID-QU-Ex上进行：从训练集中构造含28、120、360、720和1,460幅影像的嵌套子集（nested subsets），较大的子集包含较小子集的全部样本，因而不同标注量之间的差异只来自监督量；测试集为完整的干净三分类测试集（$n=6{,}788$）。每档标注量分别进行线性探测与全量微调，优化器、学习率调度、数据增强和输入分辨率与相应迁移设定一致，每档标注量用5个随机种子各运行一次，报告测试集平均AUC在这几次运行上的均值和标准差，并以Spearman相关衡量早期与后期排名的一致性。为了直观理解这些标注量，参照新冠疫情早期公开胸片数据的累积速度（首个公开COVID-19胸片数据集在约4个月内累积了数百幅影像\cite{cohen2020covid}），假设每天能新增约4幅带标注的影像，则5档标注量大致对应1周、1个月、3个月、6个月和1年的积累时间。
 
 \subsection{统计分析}
 线性探测、全量微调和标注效率实验均使用5个对齐的随机种子；零样本预测是确定性的，多次运行结果相同。各模型共享划分与种子。秩关联采用Spearman $\rho$\cite{spearman1904proof}。多次运行之间的标准差主要反映训练过程的随机性，不反映测试样本抽样带来的不确定性。
@@ -260,7 +260,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 （7）各维度之间存在怎样的权衡（第\ref{sec:clinix-tradeoff}节）？
 
 \subsection{分类性能与迁移设定差异}\label{sec:clinix-disc}
-本节比较各模型在9个评价设置上的宏平均AUC，并考察模型排序是否随迁移设定改变。图\ref{fig:clinix-discrimination-all}给出各模型在三种迁移设定下的分类结果。下面先分析零样本推理，再分析线性探测与全量微调。
+本节比较各模型在9个评价设置上的平均AUC，并考察模型排序是否随迁移设定改变。图\ref{fig:clinix-discrimination-all}给出各模型在三种迁移设定下的分类结果。下面先分析零样本推理，再分析线性探测与全量微调。
 
 \begin{figure}[htbp]
 \centering
@@ -409,16 +409,16 @@ RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要�
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{thesis/clinix_calibration_reliability-v2.pdf}
-\bicaption{三种迁移设定下14类疾病及宏平均的可靠性图：自上而下依次为零样本、线性探测和全量微调；曲线为各预训练范式的中位数，阴影为四分位距，虚线为理想校准}{Disease-level reliability diagrams across adaptation protocols: zero-shot inference, linear probing and full fine-tuning (top to bottom); curves show the median within each pretraining paradigm and shaded regions the interquartile range}
+\bicaption{三种迁移设定下14类疾病及其平均的可靠性图：自上而下依次为零样本、线性探测和全量微调；曲线为各预训练范式的中位数，阴影为四分位距，虚线为理想校准}{Disease-level reliability diagrams across adaptation protocols: zero-shot inference, linear probing and full fine-tuning (top to bottom); curves show the median within each pretraining paradigm and shaded regions the interquartile range}
 \label{fig:clinix-calibration}
 \end{figure}
 
 
 \paragraph{零样本分类性能几乎不提供校准信息}
-零样本下，VLP模型的宏平均ECE由DeViDe的10.3\%到MAVL的79.4\%，相差七倍以上（图\ref{fig:clinix-resilience-calibration-all}(b)）。误差方向也因模型而异：CARZero、RadZero、MAVL、MedKLIP和CheXzero以过度自信为主，KAD与DeViDe则偏向置信不足。零样本AUC与ECE排名的Spearman相关仅为$-0.14$，零样本AUC高，并不意味着其输出概率与实际阳性率相符。
+零样本下，VLP模型的平均ECE由DeViDe的10.3\%到MAVL的79.4\%，相差七倍以上（图\ref{fig:clinix-resilience-calibration-all}(b)）。误差方向也因模型而异：CARZero、RadZero、MAVL、MedKLIP和CheXzero以过度自信为主，KAD与DeViDe则偏向置信不足。零样本AUC与ECE排名的Spearman相关仅为$-0.14$，零样本AUC高，并不意味着其输出概率与实际阳性率相符。
 
 \paragraph{线性探测与全量微调后模型间的校准差异明显缩小}
-线性探测后，14个模型的宏平均ECE收缩到1.9\%至3.9\%；全量微调后，除RadZero（5.5\%）外均在2.0\%至3.0\%之间。各预训练范式的均值以SL最低（线性探测与全量微调下均约为2.1\%），SSL（约2.3\%）次之，VLP最高（3.4\%和3.2\%），预训练范式间的差距不足1.5个百分点，远小于零样本下数十个百分点的跨度（图\ref{fig:clinix-calibration}）。校准主要由迁移设定决定，与预训练范式关系不大。
+线性探测后，14个模型的平均ECE收缩到1.9\%至3.9\%；全量微调后，除RadZero（5.5\%）外均在2.0\%至3.0\%之间。各预训练范式的均值以SL最低（线性探测与全量微调下均约为2.1\%），SSL（约2.3\%）次之，VLP最高（3.4\%和3.2\%），预训练范式间的差距不足1.5个百分点，远小于零样本下数十个百分点的跨度（图\ref{fig:clinix-calibration}）。校准主要由迁移设定决定，与预训练范式关系不大。
 
 \paragraph{全量微调不保证校准改善}
 RadZero的ECE由线性探测的3.5\%升至全量微调后的5.5\%，是唯一明显变差的模型，Adam-v2也由2.7\%略升至2.8\%；其余模型在两种迁移设定下的ECE排名大体一致。RadZero在分类性能和鲁棒性上也出现了微调后的反转，说明全量微调可能同时影响多个评价维度。
@@ -432,7 +432,7 @@ RadZero的ECE由线性探测的3.5\%升至全量微调后的5.5\%，是唯一明
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{thesis/exp_clinix-resilience-calibration-v2.pdf}
-\bicaption{标注效率与校准结果：(a) COVID-QU-Ex上各模型的宏平均AUC随标注量的变化，上行为全量微调、下行为线性探测；(b) 三种迁移设定下14类疾病及宏平均的ECE}{Data-accrual resilience and calibration: (a) macro AUC on COVID-QU-Ex as the number of labeled images increases, under full fine-tuning (top) and linear probing (bottom); (b) ECE for 14 diseases and the macro average under three adaptation protocols}
+\bicaption{标注效率与校准结果：(a) COVID-QU-Ex上各模型的平均AUC随标注量的变化，上行为全量微调、下行为线性探测；(b) 三种迁移设定下14类疾病及其平均的ECE}{Data-accrual resilience and calibration: (a) macro AUC on COVID-QU-Ex as the number of labeled images increases, under full fine-tuning (top) and linear probing (bottom); (b) ECE for 14 diseases and the macro average under three adaptation protocols}
 \label{fig:clinix-resilience-calibration-all}
 % 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/resilience_calibration.pdf
 \end{figure}
@@ -465,4 +465,4 @@ RadZero的ECE由线性探测的3.5\%升至全量微调后的5.5\%，是唯一明
 \section{本章小结}\label{sec:clinix-summary}
 针对胸片基础模型评价中设定不统一、可靠性维度分散以及只在固定标注量下评价等问题，本章构建了多维评估基准CliniXBench。基准涵盖视觉语言、监督和自监督三类共14个公开模型、8个数据集和36类疾病，区分零样本推理、线性探测和全量微调三种迁移设定，在统一的预处理、固定的下游划分和对齐的随机种子下，从分类性能、亚组公平性、鲁棒性、空间定位、校准和标注效率六个维度进行评估，并逐模型检查了预训练数据与下游数据集的重叠。
 
-结果表明，在线性探测与全量微调下Ark+的平均AUC最高（线性探测90.8\%、全量微调91.2\%），零样本、线性探测与微调下的排序并不一致；线性探测与全量微调后DEOdds与总体分类性能强相关，亚组差异随队列和迁移设定而变化；全量微调普遍增大扰动敏感性并改变影响最大的扰动类型，空间定位的排序与分类性能排序不同，CARZero在线性探测与全量微调下定位最好；零样本下VLP模型输出的概率与实际阳性比例偏差很大，宏平均ECE为10.3\%至79.4\%；线性探测后各模型的ECE收缩到1.9\%至3.9\%；低标注阶段模型间的差异与多次运行之间的波动远大于高标注阶段，早期排名与后期排名只弱相关。全量微调既能弥补较弱的冻结表征，也可能损害原本较强的表征。模型选择应依据实际的迁移设定、标注量和优先关注的可靠性属性。
+结果表明，在线性探测与全量微调下Ark+的平均AUC最高（线性探测90.8\%、全量微调91.2\%），零样本、线性探测与微调下的排序并不一致；线性探测与全量微调后DEOdds与总体分类性能强相关，亚组差异随队列和迁移设定而变化；全量微调普遍增大扰动敏感性并改变影响最大的扰动类型，空间定位的排序与分类性能排序不同，CARZero在线性探测与全量微调下定位最好；零样本下VLP模型输出的概率与实际阳性比例偏差很大，平均ECE为10.3\%至79.4\%；线性探测后各模型的ECE收缩到1.9\%至3.9\%；低标注阶段模型间的差异与多次运行之间的波动远大于高标注阶段，早期排名与后期排名只弱相关。全量微调既能弥补较弱的冻结表征，也可能损害原本较强的表征。模型选择应依据实际的迁移设定、标注量和优先关注的可靠性属性。

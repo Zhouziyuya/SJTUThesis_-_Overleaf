@@ -151,18 +151,10 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 \toprule
 \textbf{数据集} & \textbf{任务} & \textbf{规模} & \textbf{划分} & \textbf{指标} \\
 \midrule
-ChestX-ray14 & 14类疾病\newline 多标签分类 & 约11.2万张，\newline 30,805名患者 & 官方训练集约8.6万张，按9:1划分训练集与验证集；官方测试集约2.5万张 & AUC \\
-\addlinespace[4pt] % 增加行与行之间的空白，区分不同数据集
-
-CheXpert & 多标签分类\newline （训练14类，\newline 测试5类） & 约22.4万张，\newline 65,240名患者 & 官方训练集用于训练，不另设验证集；官方验证集（234张）用作测试集 & AUC \\
-\addlinespace[4pt]
-
-NIH Shenzhen & 结核病二分类 & 662张\newline （正常326张，\newline 结核病336张） & 按7:1:2划分，与文献\cite{ma2022benchmarking}一致 & AUC \\
-\addlinespace[4pt]
-
-RSNA Pneumonia & 正常、肺部阴影、\newline 其他异常三分类 & 约2.67万张 & 按8:1:1划分 & 准确率 \\
-\addlinespace[4pt]
-
+ChestX-ray14 & 14类疾病\newline 多标签分类 & 约11.2万张，\newline 30,805名患者 & 官方训练集约8.6万张，按9:1划分训练集与验证集；官方测试集约2.5万张 & AUC \\ \rowline
+CheXpert & 多标签分类\newline （训练14类，\newline 测试5类） & 约22.4万张，\newline 65,240名患者 & 官方训练集用于训练，不另设验证集；官方验证集（234张）用作测试集 & AUC \\ \rowline
+NIH Shenzhen & 结核病二分类 & 662张\newline （正常326张，\newline 结核病336张） & 按7:1:2划分，与文献\cite{ma2022benchmarking}一致 & AUC \\ \rowline
+RSNA Pneumonia & 正常、肺部阴影、\newline 其他异常三分类 & 约2.67万张 & 按8:1:1划分 & 准确率 \\ \rowline
 JSRT & 肺、心脏、\newline 锁骨分割 & 247张，\newline $2048\times2048$，\newline 12位灰度 & 训练173张，验证25张，测试49张 & Dice \\
 \bottomrule
 \end{tabularx}

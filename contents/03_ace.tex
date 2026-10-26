@@ -154,7 +154,7 @@ ACE取$n=14$，输入分辨率为$448\times448$，其中ViT-B采用32像素的�
 \end{figure}
 
 \subsection{独特性目标}\label{sec:ace-uniq}
-独特性目标旨在使同一解剖结构在不同尺度和不同患者之间获得相近的嵌入，不同结构的嵌入则彼此分离（图\ref{fig:acev2-uniqueness-arch}）。从原图$I$中随机取出边长为影像短边$r$倍的锚定区域（anchor region）$P$。裁剪比例$r$取自预设的粗细交替序列（$1,0.75,0.5,0.25,0.125,0.375,\dots$），每30轮切换一次，使锚定区域在粗细两种尺度之间交替。在$P$内以中心对齐的方式生成2个全局裁剪（global crops，面积为$P$的80\%～100\%）和4个局部裁剪（local crops，面积为$P$的40\%～100\%），均缩放至网络输入尺寸，组成同心多尺度裁剪集合$\mathcal C$（$|\mathcal C|=6$）。$\mathcal C$中的各裁剪经随机增强$\tau(\cdot)$后输入学生，锚定区域$P$本身输入教师。映射头$g$将图像块嵌入聚合为全局嵌入（Swin backbone将最后一级的全部图像块嵌入展平后经线性层与ReLU映射，ViT backbone直接取[CLS] token），三层MLP构成的投影头（projection head）$h$再将其投影为输出$z$：
+独特性目标旨在使同一解剖结构在不同尺度和不同患者之间获得相近的嵌入，不同结构的嵌入则彼此分离（图\ref{fig:acev2-uniqueness-arch}）。从原图$I$中随机取出边长为影像短边$r$倍的锚定区域（anchor region）$P$。裁剪比例$r$取自预设的粗细交替序列（$1,0.75,0.5,0.25,0.125,0.375,\dots$），每30轮切换一次，使锚定区域在粗细两种尺度之间交替。在$P$内以中心对齐的方式生成2个全局裁剪（global crops，面积为$P$的80\%$\sim$100\%）和4个局部裁剪（local crops，面积为$P$的40\%$\sim$100\%），均缩放至网络输入尺寸，组成同心多尺度裁剪集合$\mathcal C$（$|\mathcal C|=6$）。$\mathcal C$中的各裁剪经随机增强$\tau(\cdot)$后输入学生，锚定区域$P$本身输入教师。映射头$g$将图像块嵌入聚合为全局嵌入（Swin backbone将最后一级的全部图像块嵌入展平后经线性层与ReLU映射，ViT backbone直接取[CLS] token），三层MLP构成的投影头（projection head）$h$再将其投影为输出$z$：
 \begin{equation}
  z_s(c)=h_{\theta_s}\bigl(g_{\theta_s}(f_{\theta_s}(\tau(c)))\bigr),\quad c\in\mathcal C;\qquad
  z_t=h_{\theta_t}\bigl(g_{\theta_t}(f_{\theta_t}(P))\bigr).
@@ -327,7 +327,7 @@ ChestX-ray14 & 弱监督病灶定位 & 测试集中880张带边界框（bounding
 \end{figure}
 
 % \paragraph{会议版ACE的分解性与检索}
-% 会议版ACE另以两个实验检验分解性与语义完整性\cite{zhou2025ace}。分解性实验将ChestX-ray14测试集按每批32张分组，从每张影像中裁去一个占原图30\%～60\%的区域$C_j$，检验整图嵌入与去除该区域后的嵌入之差是否与$C_j$的嵌入在批内最相似：ACE的匹配准确率为89.01\%，DINO、PEAC、SelfPatch、DropPos、POPAR和BYOL分别为58.88\%、12.71\%、18.90\%、13.07\%、15.38\%和3.12\%。检索实验以随机裁取的局部区域为查询，在同批32张整图中检索其来源影像，ACE的准确率为94.37\%，高于对比的自监督方法。
+% 会议版ACE另以两个实验检验分解性与语义完整性\cite{zhou2025ace}。分解性实验将ChestX-ray14测试集按每批32张分组，从每张影像中裁去一个占原图30\%$\sim$60\%的区域$C_j$，检验整图嵌入与去除该区域后的嵌入之差是否与$C_j$的嵌入在批内最相似：ACE的匹配准确率为89.01\%，DINO、PEAC、SelfPatch、DropPos、POPAR和BYOL分别为58.88\%、12.71\%、18.90\%、13.07\%、15.38\%和3.12\%。检索实验以随机裁取的局部区域为查询，在同批32张整图中检索其来源影像，ACE的准确率为94.37\%，高于对比的自监督方法。
 
 \FloatBarrier
 \subsection{涌现的解剖属性}\label{sec:ace-emergent}
@@ -612,7 +612,7 @@ EVA-X & \second{83.21$\pm$0.14} & 91.91$\pm$0.07 & \second{80.01$\pm$0.14} \\
 \FloatBarrier
 \subsection{弱监督病灶定位}\label{sec:ace-weak}
 \paragraph{实验设置}
-病灶定位实验遵循文献\cite{wang2017chestx}的协议：仅以图像级疾病标签在ChestX-ray14上全监督微调多标签分类模型，再对每类疾病的阳性样本用Grad-CAM\cite{selvaraju2017grad}生成激活图。激活图经最小—最大归一化后，以$\{60,180\}$双阈值二值化，去除少于10个像素的连通域，取最大连通域的边界框作为预测框。Grad-CAM不给出框的置信度，因此以对应疾病的预测概率作为预测框的置信度，舍弃低于0.01的预测。评价在880张带边界框标注的测试影像上进行，涉及肺不张、心影增大、积液、浸润、肿块、结节、肺炎和气胸8类疾病。指标包括：IoU阈值$T$为0.1～0.5时的精确率与召回率，预测框与标注框的IoU超过$T$即记为真阳性；平均精度（AP）；$T=0.1$下的FROC曲线；以及Pointing Game（PG）准确率\cite{wang2017chestx,luo2025xbench}，即激活最大值落入标注框的比例。POPAR、DINO、BYOL与ACE-v2$_{\text{SwinV1-B}}$均以SwinV1-B在ChestX-ray14上预训练，ACE-v2主模型则与RAD-DINO、Adam-v2两个基础模型比较。
+病灶定位实验遵循文献\cite{wang2017chestx}的协议：仅以图像级疾病标签在ChestX-ray14上全监督微调多标签分类模型，再对每类疾病的阳性样本用Grad-CAM\cite{selvaraju2017grad}生成激活图。激活图经最小—最大归一化后，以$\{60,180\}$双阈值二值化，去除少于10个像素的连通域，取最大连通域的边界框作为预测框。Grad-CAM不给出框的置信度，因此以对应疾病的预测概率作为预测框的置信度，舍弃低于0.01的预测。评价在880张带边界框标注的测试影像上进行，涉及肺不张、心影增大、积液、浸润、肿块、结节、肺炎和气胸8类疾病。指标包括：IoU阈值$T$为0.1$\sim$0.5时的精确率与召回率，预测框与标注框的IoU超过$T$即记为真阳性；平均精度（AP）；$T=0.1$下的FROC曲线；以及Pointing Game（PG）准确率\cite{wang2017chestx,luo2025xbench}，即激活最大值落入标注框的比例。POPAR、DINO、BYOL与ACE-v2$_{\text{SwinV1-B}}$均以SwinV1-B在ChestX-ray14上预训练，ACE-v2主模型则与RAD-DINO、Adam-v2两个基础模型比较。
 
 \begin{figure}[htbp]
 \centering

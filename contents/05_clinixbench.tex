@@ -219,7 +219,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 其中$A_{\mathrm{clean}}$与$A_{\mathrm{pert}}$分别为干净与扰动影像上的AUC。结果对五类扰动和14类疾病等权平均，越小表示越稳定。先取绝对值再平均，可避免某一扰动下的性能上升抵消另一扰动下的下降。零样本结果为一次确定性推理，线性探测与全量微调的结果为多次运行的平均。
 
 \paragraph{空间定位}
-空间定位在带有框或掩码标注的五个数据集上评价：ChestX-ray14、RSNA Pneumonia、SIIM-ACR、COVID-QU-Ex和VinDr-local。对每个阳性影像—疾病对，线性探测与全量微调下由结构上兼容的较深特征层（Swin与ViT类骨干网络（backbone）取最后一个Transformer块的归一化层，ResNet-50取最后一个残差块，ConvNeXt取最后一个深度卷积层）生成类别相关的Grad-CAM图\cite{selvaraju2017grad}，并逐图做最小—最大归一化，零样本推理使用VLP模型官方推理流程给出的对应疾病空间响应。对仅提供边界框的数据集，将框内像素置为1、框外置为0，转换为二值掩码；SIIM-ACR与COVID-QU-Ex直接使用原始的分割掩码。Pointing Game（PG）检查响应最大值是否落入标注区域：若最大值在多个像素上并列，记落入标注区域的比例；响应图为常数或含非有限值时记为未命中。Dice@opt在最优激活阈值下衡量响应区域$S$与标注区域$G$的重合\cite{luo2025xbench}：对每个模型和疾病，在$[0,0.99]$内以0.01为步长遍历阈值，取使该疾病全部阳性测试影像平均Dice最大的阈值。阈值直接在测试集上选择，因此Dice@opt是各模型可达到的上界式诊断指标，不对应部署时可预先确定的工作点（operating point）。
+空间定位在带有框或掩码标注的五个数据集上评价：ChestX-ray14、RSNA Pneumonia、SIIM-ACR、COVID-QU-Ex和VinDr-local。对每个阳性影像—疾病对，线性探测与全量微调下由结构上兼容的较深特征层（Swin与ViT类骨干网络（backbone）取最后一个Transformer块的归一化层，ResNet-50取最后一个残差块，ConvNeXt取最后一个深度卷积层）生成类别相关的Grad-CAM图\cite{selvaraju2017grad}，并逐图做最小—最大归一化，零样本推理使用VLP模型官方推理流程给出的对应疾病空间响应。对仅提供边界框的数据集，将框内像素置为1、框外置为0，转换为二值掩码；SIIM-ACR与COVID-QU-Ex直接使用原始的分割掩码。Pointing Game（PG）检查响应最大值是否落入标注区域：若最大值在多个像素上并列，记落入标注区域的比例；响应图为常数或含非有限值时记为未命中。Dice@opt在最优激活阈值下衡量响应区域$S$与标注区域$G$的重合\cite{luo2025xbench}：对每个模型和疾病，在$[0,0.99]$内以0.01为步长遍历阈值，取使该疾病全部阳性测试影像平均Dice最大的阈值。阈值直接在测试集上选择，因此Dice@opt是各模型可达到的上界式诊断指标。
 \begin{equation}
  \mathrm{Dice}(S,G)=\frac{2|S\cap G|}{|S|+|G|}.
  \label{eq:clinix-dice}

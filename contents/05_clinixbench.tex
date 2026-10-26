@@ -32,7 +32,7 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 \end{figure}
 
 \subsection{评测模型}\label{sec:clinix-models}
-模型的选择依据三条标准：与胸片表征学习直接相关；预训练权重（checkpoint）公开且实现可复现；覆盖常用或性能领先的方法，并在架构、训练目标和预训练规模上具有多样性。入选的14个模型见表\ref{tab:clinix-models}。视觉语言预训练（vision--language pretraining，VLP）组包括RadZero\cite{park2025radzero}、CARZero\cite{lai2024carzero}、MAVL\cite{phan2024decomposing}、KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、DeViDe\cite{luo2024devide}和CheXzero\cite{tiu2022expert}，涵盖图文对比对齐、疾病知识监督和多属性学习；监督学习（supervised learning，SL）组包括Ark+\cite{ma2025fully}和Foundation X\cite{islam2025foundation}，采用大规模多任务监督与教师—学生训练；自监督学习（self-supervised learning，SSL）组包括RAD-DINO\cite{perez2025exploring}、EVA-X\cite{yao2025eva}、Lamps\cite{zhou2025lamps}、Adam-v2\cite{expand-adam}和CheXWorld\cite{yue2025chexworld}，分别采用DINOv2自蒸馏（self-distillation）\cite{oquab2023dinov2}、掩码图像建模（masked image modeling，MIM）、循环自监督、层级表征学习和JEPA式表征预测\cite{assran2023self}。所有模型均使用公开发布的预训练权重及其推荐的预处理。另以ImageNet预训练和随机初始化的ViT-B\cite{dosovitskiy2020image}、SwinV1-B\cite{liu2021swin}与ResNet-50\cite{he2016deep}作为与范式无关的分类性能参考，不计入基础模型的排名。
+模型的选择依据三条标准：与胸片表征学习直接相关；预训练权重（checkpoint）公开且实现可复现；覆盖常用或性能领先的方法，并在架构、训练目标和预训练规模上具有多样性。入选的14个模型见表\ref{tab:clinix-models}。视觉语言预训练（vision--language pretraining，VLP）组包括RadZero\cite{park2025radzero}、CARZero\cite{lai2024carzero}、MAVL\cite{phan2024decomposing}、KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、DeViDe\cite{luo2024devide}和CheXzero\cite{tiu2022expert}，涵盖图文对比对齐、疾病知识监督和多属性学习；监督学习（supervised learning，SL）组包括Ark+\cite{ma2025fully}和Foundation X\cite{islam2025foundation}，采用大规模多任务监督与教师—学生训练；自监督学习（self-supervised learning，SSL）组包括RAD-DINO\cite{perez2025exploring}、EVA-X\cite{yao2025eva}、Lamps\cite{zhou2025lamps}、Adam-v2\cite{expand-adam}和CheXWorld\cite{yue2025chexworld}，分别采用DINOv2自蒸馏（self-distillation）\cite{oquab2023dinov2}、掩码图像建模（masked image modeling，MIM）、循环自监督、层级表征学习和JEPA式表征预测\cite{assran2023self}。所有模型均使用公开发布的预训练权重及其推荐的预处理。另以ImageNet预训练和随机初始化的ViT-B\cite{dosovitskiy2020image}、SwinV1-B\cite{liu2021swin}与ResNet-50\cite{he2016deep}作为与预训练范式无关的分类性能参考，不计入基础模型的排名。
 
 \begin{table}[htbp]
 \centering
@@ -43,7 +43,7 @@ CliniXBench的组成如图\ref{fig:clinix-overview}所示：14个基础模型（
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llllccl}
 \toprule
-范式 & 模型 & 预训练目标 & 输入分辨率 & 预训练规模 & 参数量（M） & 视觉Backbone \\
+预训练范式 & 模型 & 预训练目标 & 输入分辨率 & 预训练规模 & 参数量（M） & 视觉Backbone \\
 \midrule
 \multirow{7}{*}{VLP}
 & RadZero & 对比学习＋监督 & 224 & 377K & 209.4 & ViT-B \\
@@ -121,7 +121,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llccccccccc}
 \toprule
-范式 & 模型 & 规模 & CheXpert & CXR14 & COVID-QU-Ex & RSNA & SIIM-ACR & ChestDR & VinDr-CXR & BRAX \\
+预训练范式 & 模型 & 规模 & CheXpert & CXR14 & COVID-QU-Ex & RSNA & SIIM-ACR & ChestDR & VinDr-CXR & BRAX \\
 \midrule
 \multirow{7}{*}{VLP}
 & RadZero & 377K & -- & -- & -- & -- & -- & -- & -- & -- \\
@@ -279,7 +279,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 全量微调对不同模型的作用有三种情形。Ark+和CARZero等冻结表征已较强的模型增益有限；Lamps和Adam-v2等冻结表征较弱的模型明显改善；部分模型反而退化，最明显的是RadZero，它在线性探测下于COVID-QU-Ex上领先，微调后在ChestX-ray14和SIIM-ACR上明显下降或不稳定。微调同时压缩了模型之间的差距：COVID-QU-Ex上线性探测结果分布较宽，微调后14个模型中有11个超过99.4\%。ImageNet初始化的编码器微调后也缩小了与胸片专用模型的大部分差距，随机初始化的模型则明显较弱。在目标任务标注较少或编码器基本不更新时，胸片领域预训练的优势最明显。
 
 \subsection{亚组公平性}\label{sec:clinix-fair}
-本节在CheXpert、ChestX-ray14和BRAX三个提供人口学信息的数据集上，分析各模型在不同人口亚组之间的差异。图\ref{fig:clinix-fairness-all}给出各模型在三种迁移设定下的DEOdds。下面从DEOdds与总体分类性能的关系、迁移设定对范式排序的影响以及不同人口属性三个方面展开。
+本节在CheXpert、ChestX-ray14和BRAX三个提供人口学信息的数据集上，分析各模型在不同人口亚组之间的差异。图\ref{fig:clinix-fairness-all}给出各模型在三种迁移设定下的DEOdds。下面从DEOdds与总体分类性能的关系、下游迁移设定对预训练范式间DEOdds排序的影响以及不同人口属性三个方面展开。
 
 \begin{figure}[htbp]
 \centering
@@ -292,8 +292,8 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 \paragraph{DEOdds与总体分类性能强相关}
 线性探测与全量微调后，总体AUC越高的模型平均DEOdds越大。微调后二者在CheXpert、ChestX-ray14和BRAX上的Spearman相关分别为0.63、0.91和0.92，线性探测下在ChestX-ray14和BRAX上也已达到0.89和0.76。因此，部分低性能模型DEOdds较小，主要反映的是其总体分类性能较弱，而不一定说明其更公平。
 
-\paragraph{下游迁移设定改变范式间的排序}
-CheXpert上，线性探测时SSL的平均DEOdds最低，微调后VLP最低；SL在线性探测与全量微调下的DEOdds均最差。同一范式内部的差异也很大：RadZero的CheXpert DEOdds在线性探测下较差，微调后变为最低，同时分类性能下降；线性探测下，SSL组中CheXWorld的性别DEOdds和Adam-v2的年龄DEOdds分别最优。
+\paragraph{下游迁移设定改变预训练范式间的DEOdds排序}
+CheXpert上，线性探测时SSL的平均DEOdds最低，微调后VLP最低；SL在线性探测与全量微调下的DEOdds均最差。同一预训练范式内部的差异也很大：RadZero的CheXpert DEOdds在线性探测下较差，微调后变为最低，同时分类性能下降；线性探测下，SSL组中CheXWorld的性别DEOdds和Adam-v2的年龄DEOdds分别最优。
 
 \paragraph{人口属性的影响}
 年龄在各队列中产生的差异最大，线性探测与全量微调后依然存在；性别差异相对较小；CheXpert上还存在明显的种族差异。三个队列给出的结论并不一致，在一个人群中得到的公平性结论不能直接推广到另一人群。
@@ -314,7 +314,7 @@ CheXpert上，线性探测时SSL的平均DEOdds最低，微调后VLP最低；SL�
 七个VLP模型在零样本推理下的平均绝对相对变化为3.46\%，其中CARZero最稳定（1.94\%），CheXzero（2.27\%）和RadZero（2.45\%）次之，MedKLIP最敏感（6.79\%）。同属VLP的模型鲁棒性差异明显，不能仅凭其属于哪一类预训练范式来推断。
 
 \paragraph{全量微调增大扰动敏感性}
-在范式层面，SL在线性探测和微调下均最稳健（2.68\%和2.99\%），SSL由2.98\%增至3.42\%，VLP由3.15\%增至4.83\%，增幅最大。更新整个编码器提高了许多模型的分类性能，却没有保持鲁棒性，VLP表征在全量微调后变化尤为明显。
+在预训练范式层面，SL在线性探测和微调下均最稳健（2.68\%和2.99\%），SSL由2.98\%增至3.42\%，VLP由3.15\%增至4.83\%，增幅最大。更新整个编码器提高了许多模型的分类性能，却没有保持鲁棒性，VLP表征在全量微调后变化尤为明显。
 
 \paragraph{鲁棒性排序在微调后反转}
 RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要源于对曝光和对比度变化的敏感；RAD-DINO（0.89\%$\rightarrow$1.40\%）和Ark+（1.58\%$\rightarrow$1.55\%）在两种迁移设定下均保持稳定。线性探测下的鲁棒性排名在微调后发生了明显变化。
@@ -341,7 +341,7 @@ RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要�
 线性探测下CARZero的平均PG最高（0.361），微调后仍居首位（0.348）。SSL模型的空间定位整体较弱：线性探测下五个SSL模型的平均PG均低于0.15，领先的是CARZero、Foundation X（0.276）和CheXzero（0.266）；微调后Lamps明显改善，其余SSL模型仍处于下半区。本章评测的SSL模型虽然分类性能和鲁棒性较好，但Grad-CAM激活区域与病灶的重合较差。
 
 \paragraph{微调对空间定位的影响}
-14个模型中有8个在微调后PG提高，增幅最大的是Lamps（0.043$\rightarrow$0.220）、MedKLIP（0.113$\rightarrow$0.215）、KAD（0.160$\rightarrow$0.243）和Ark+（0.219$\rightarrow$0.288）；RadZero（0.229$\rightarrow$0.146）、EVA-X（0.149$\rightarrow$0.068）、CheXzero（0.266$\rightarrow$0.209）和Foundation X（0.276$\rightarrow$0.235）则下降。同一范式内的变化方向不一致；微调提高分类性能的同时，定位性能可能下降。
+14个模型中有8个在微调后PG提高，增幅最大的是Lamps（0.043$\rightarrow$0.220）、MedKLIP（0.113$\rightarrow$0.215）、KAD（0.160$\rightarrow$0.243）和Ark+（0.219$\rightarrow$0.288）；RadZero（0.229$\rightarrow$0.146）、EVA-X（0.149$\rightarrow$0.068）、CheXzero（0.266$\rightarrow$0.209）和Foundation X（0.276$\rightarrow$0.235）则下降。同一预训练范式内的变化方向不一致；微调提高分类性能的同时，定位性能可能下降。
 
 \paragraph{定位难度依赖疾病}
 心影增大在各模型和迁移设定下都最容易定位，肺部阴影和浸润等大范围异常次之。钙化和胸膜增厚分别有194和169例带标注的阳性样本，定位仍然较差，说明定位难度不能只用样本量解释，病变的形态和空间范围是主要因素；肋骨骨折、锁骨骨折和肺囊肿等罕见的局灶性病变的标注很少，结果不稳定。
@@ -425,7 +425,7 @@ RadZero在线性探测下最稳定（0.63\%），微调后升至7.06\%，主要�
 零样本下，VLP模型的宏平均ECE由DeViDe的10.9\%到MAVL的79.3\%，相差七倍以上。误差方向也因模型而异（图\ref{fig:clinix-calibration}）：CARZero、RadZero、MAVL、MedKLIP和CheXzero以过度自信为主，KAD与DeViDe则偏向置信不足。零样本AUC与ECE排名的Spearman相关仅为$-0.14$，零样本AUC高，并不意味着其输出概率与实际阳性率相符。
 
 \paragraph{拟合任务头基本消除模型间的校准差异}
-线性探测后，14个模型的宏平均ECE收缩到3.1\%至4.5\%，微调后多数模型为2.7\%至4.2\%。范式均值以SL最低（3.28\%和2.87\%），SSL（3.64\%和3.22\%）与VLP（3.89\%和3.67\%）次之，范式间的差距不足1个百分点，远小于零样本下数十个百分点的跨度。校准主要由迁移设定决定，与预训练范式关系不大。
+线性探测后，14个模型的宏平均ECE收缩到3.1\%至4.5\%，微调后多数模型为2.7\%至4.2\%。各预训练范式的均值以SL最低（3.28\%和2.87\%），SSL（3.64\%和3.22\%）与VLP（3.89\%和3.67\%）次之，预训练范式间的差距不足1个百分点，远小于零样本下数十个百分点的跨度。校准主要由迁移设定决定，与预训练范式关系不大。
 
 \paragraph{全量微调不保证校准改善}
 RadZero的ECE由线性探测的3.79\%升至微调后的7.63\%，成为明显的离群值，Adam-v2也由4.05\%变为4.17\%；两种迁移设定下校准排名的Spearman相关仅为0.28。RadZero在分类性能和鲁棒性上也出现了微调后的反转，说明全量微调可能同时影响多个评价维度。

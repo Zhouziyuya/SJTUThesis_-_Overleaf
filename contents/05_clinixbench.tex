@@ -224,7 +224,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
  \mathrm{Dice}(S,G)=\frac{2|S\cap G|}{|S|+|G|}.
  \label{eq:clinix-dice}
 \end{equation}
-结果先在运行与数据集—疾病观测上平均，再将语义等价的标签合并为23类，各疾病等权汇总。两项指标衡量的都是“模型—解释方法”整体与专家标注的空间对应\cite{saporta2022benchmarking}。
+结果先对多次运行以及不同数据集中的同一疾病取平均，再将含义相同的标签合并为23类，最后对各疾病等权平均。PG和Dice@opt衡量的是热图与专家标注的重合程度。热图既取决于模型本身，也取决于生成热图的方法（Grad-CAM或VLP模型官方推理流程给出的响应图），因此这两项指标反映的是模型与热图生成方法的组合表现\cite{saporta2022benchmarking}。
 
 \paragraph{校准}
 校准在14类统一疾病上评价，采用期望校准误差（expected calibration error，ECE）、有符号校准误差（signed calibration error）和Brier分数（Brier score）\cite{hwang2020recalibration,rajaraman2022calibration,sambyal2023calibration}。对每个模型、来源数据集和疾病按one-vs-rest方式计算，并在各来源测试集内部分别计算，以免混合不同患病率机构的概率。将$N$个预测$p_i$按置信度分入$M=15$个等宽区间$B_1,\dots,B_M$，ECE为

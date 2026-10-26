@@ -198,7 +198,7 @@ PEAC$^{-3}$ & ViT-B & 224 & 224 & 16 & $14\times14$ & 196 & ViT backbone比较 \
 预训练时，图像块顺序预测头设为线性分类层，外观恢复头采用单个卷积块（由$1\times1$卷积与Pixel Shuffle组成），全局与局部投影头均为三层MLP。实验基于4张NVIDIA RTX 3090显卡，采用SGD优化器，初始学习率为0.1，动量为0.9，包含5轮Warm-up，单卡Batch size为8（4卡合计为32）；在$448\times448$与$224\times224$分辨率配置下，分别训练150轮与300轮。
 
 
-迁移时对编码器做全量微调（full fine-tuning，FT）。分类任务中，ViT-B在[CLS] token的输出后接随机初始化的线性层，SwinV1-B对最后一级特征图平均池化后接线性层。分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化，肺、心脏和锁骨各训练一个分割模型。微调采用AdamW\cite{loshchilov2017decoupled}优化器与cosine学习率调度，linear warmup 20轮，最大学习率$5\times10^{-4}$；分类训练150轮，分割训练500轮；输入为$448\times448$与$224\times224$时batch size分别为32和128，每组实验使用1张RTX 3090显卡。结果以5次独立运行的“均值$\pm$标准差”报告。
+迁移时对编码器做全量微调（full fine-tuning，FT）。分类任务中，ViT-B在[CLS] token的输出后接随机初始化的线性层，SwinV1-B对最后一级特征图平均池化后接线性层。分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化，肺、心脏和锁骨各训练一个分割模型。微调采用AdamW\cite{loshchilov2017decoupled}优化器与cosine学习率调度，linear warmup 20轮，最大学习率$5\times10^{-4}$；分类训练150轮，分割训练500轮；输入为$448\times448$与$224\times224$时batch size分别为32和128，每组实验使用1张RTX 3090显卡。结果以5次独立实验的“均值$\pm$标准差”报告。
 
 \paragraph{对比方法}
 对比的初始化方式包括：随机初始化；ImageNet-1K/21K\cite{deng2009imagenet}与ChestX-ray14上的全监督预训练；在ImageNet上预训练的MoCo~v3\cite{chen2021empirical}、SimMIM\cite{xie2022simmim}、DINO\cite{caron2021emerging}、BEiT\cite{bao2021beit}与MAE\cite{he2022masked}；在ChestX-ray14上预训练的SimSiam\cite{chen2021exploring}、MoCo~v2\cite{chen2020improved}、Barlow Twins\cite{zbontar2021barlow}、SimMIM和POPAR。比较在同一backbone内进行。表中青色底表示：经独立双样本$t$检验，该结果与最优结果无显著差异（显著性水平0.05）。

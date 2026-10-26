@@ -12,9 +12,9 @@
 \label{fig:peac-motivation}
 \end{figure}
 
-现有自监督方法大多在图像层面定义训练目标。BYOL\cite{grill2020bootstrap}、DINO\cite{caron2021emerging}等方法使同一影像两个视图的全局表征保持一致，但全局表征通常由局部特征池化得到，池化结果相同的两组局部特征在空间组织上仍可能差别很大，局部结构因而得不到直接约束。VICRegL\cite{expand-vicregl}、DenseCL\cite{wang2021dense}等局部自监督方法把一致性目标下沉到特征图或图像块（patch）层面，这时需要先确定两个视图中哪些位置相互对应。依据特征相似度或空间近邻确定的对应会随训练变化，在表征尚未稳定的训练初期，外观相近而位置不同的图像块容易被配成正样本对，误配又会被一致性损失进一步强化。
+现有自监督方法大多在图像层面定义训练目标。BYOL\cite{grill2020bootstrap}、DINO\cite{caron2021emerging}等方法使同一影像两个视图的全局表征保持一致，但全局表征通常由局部特征池化得到，池化结果相同的两组局部特征在空间组织上仍可能差别很大，局部结构因而得不到直接约束。VICRegL\cite{expand-vicregl}、DenseCL\cite{wang2021dense}等局部自监督方法将一致性约束施加到特征图或图像块（patch）层面，这时需要先确定两个视图中哪些位置相互对应。依据特征相似度或空间近邻确定的对应会随训练变化，在表征尚未稳定的训练初期，外观相近而位置不同的图像块容易被配成正样本对，误配又会被一致性损失进一步强化。
 
-两个视图取自同一张影像，它们的相对位置在裁剪时就已确定，这一几何信息可以直接作为局部对应的依据。基于这一观察，本章提出PEAC（patch embedding of anatomical consistency）。PEAC先将影像划分为图像块网格，并令两个视图的起点落在网格节点上，重叠区域内的图像块即可按网格索引一一对应，本章称之为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC以POPAR\cite{pang2025popar}作为学生分支，保留其图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项代理任务（pretext task），并引入以指数移动平均（exponential moving average，EMA）更新的教师分支，同时学习两个视图之间的全局嵌入一致性（global embedding consistency）和重叠图像块之间的局部嵌入一致性（local embedding consistency）。
+两个视图取自同一张影像，它们的相对位置在裁剪时就已确定，这一几何信息可以直接作为局部对应的依据。基于这一观察，本章提出PEAC（patch embedding of anatomical consistency）。PEAC先将影像划分为图像块网格，并令两个视图的起点落在网格节点上，重叠区域内的图像块即可按网格索引一一对应，本章称之为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC以POPAR\cite{pang2025popar}作为学生分支，保留其图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项代理任务（pretext task），并引入以指数移动平均（exponential moving average，EMA）更新的教师分支。借助教师分支，PEAC同时对两个视图之间施加全局嵌入一致性（global embedding consistency）约束，对重叠图像块之间施加局部嵌入一致性（local embedding consistency）约束。
 
 本章的主要工作如下：
 
@@ -22,14 +22,14 @@
 
 （2）构建结合图像块顺序预测、外观恢复、全局嵌入一致性与局部嵌入一致性的教师—学生预训练框架；
 
-（3）在四个胸部疾病分类任务和JSRT器官分割任务上评估迁移性能，通过消融实验检验网格匹配与两类一致性的作用，并通过跨患者解剖对应、解剖标志点（landmark）嵌入分布和零样本（zero-shot）共同分割分析所学表征。
+（3）在四个胸部疾病分类任务和JSRT器官分割任务上评估迁移性能，通过消融实验检验网格匹配与两类一致性的作用，并通过跨患者解剖对应、解剖标志点（landmark）嵌入分布和零样本（zero-shot）协同分割分析所学表征。
 
 本章其余部分安排如下：第\ref{sec:peac-method}节介绍PEAC方法；第\ref{sec:peac-exp}节给出实验设置与结果；第\ref{sec:peac-summary}节总结本章。
 
 \FloatBarrier
 \section{方法}\label{sec:peac-method}
 \subsection{总体框架}
-PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片，首先通过网格对齐裁剪得到两个部分重叠的视图$x$和$x'$（第\ref{sec:peac-grid}节）。学生编码器$f_{\theta_s}$与教师编码器$f_{\theta_t}$结构相同。学生输入以各50\%的概率施加图像块顺序打乱（order distortion，OD）或外观扰动（appearance distortion，AD），记为$\tilde x$；教师输入不施加扰动。编码器将输入划分为$k\times k$个互不重叠的图像块，输出局部特征$F=[F_1,\ldots,F_{k^2}]$，其中$F_i\in\mathbb R^d$对应第$i$个图像块。
+PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片，首先通过网格对齐裁剪得到两个部分重叠的视图$x$和$x'$（第\ref{sec:peac-grid}节）。学生编码器$f_{\theta_s}$与教师编码器$f_{\theta_t}$结构相同。对学生输入以各50\%的概率施加图像块顺序打乱（order distortion，OD）或外观扰动（appearance distortion，AD），得到$\tilde x$；教师输入不施加扰动。编码器将输入划分为$k\times k$个互不重叠的图像块，输出局部特征$F=[F_1,\ldots,F_{k^2}]$，其中$F_i\in\mathbb R^d$对应第$i$个图像块。
 
 预训练目标由四项组成。图像块顺序预测要求学生判断每个图像块在打乱前的位置，外观恢复要求学生重建图像块的原始像素，这两项在学生分支内部计算，沿用POPAR的设计。另外两项作用于嵌入（embedding）：编码器输出的特征经投影头（projection head）映射到低维空间，得到用于计算一致性损失的向量，称为嵌入。全局嵌入一致性约束两个视图池化后的整体嵌入，局部嵌入一致性约束重叠区域内对应图像块的嵌入，这两项在学生与教师之间计算，是PEAC新增的部分。投影头、图像块顺序预测头和外观恢复头只用于预训练，迁移到下游任务时仅保留编码器权重。
 
@@ -45,7 +45,7 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 
 （1）将原始影像$I$裁剪并缩放为边长$N\times m$像素的影像$I'$，使其恰好划分为$N\times N$个图像块；
 
-（2）从$I'$中随机裁取边长为$(N-1)\times m$的区域$I''$，偏移量为$0$至$m-1$像素之间的任意整数，不与图像块网格对齐，从而使图像块边界相对于解剖结构的位置在不同迭代之间发生变化；
+（2）从$I'$中随机裁取边长为$(N-1)\times m$的区域$I''$，偏移量为$0$至$m-1$像素之间的任意整数，因此$I''$一般不与$I'$的图像块网格对齐，从而使图像块边界相对于解剖结构的位置在不同迭代之间发生变化；
 
 （3）以$I''$的左上角为原点建立图像块网格，在网格节点中随机选取两个起点，各裁取$k\times k$个图像块的视图$x$和$x'$。
 
@@ -70,7 +70,7 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 \end{equation}
 集合$\mathcal O$完全由两个起点决定，构造过程不涉及特征计算。例如，当$x'$的起点相对$x$在行、列方向分别偏移2和1个图像块时，$x$中第$(u,v)$个图像块对应$x'$中第$(u-2,v-1)$个图像块，重叠区域共有$12\times13=156$个图像块对。重叠区域之外的图像块只出现在一个视图中，不参与局部一致性计算。
 
-在默认设置下，两个起点在每个方向上最多相差$(N-1)-k=4$个图像块，两个视图的重叠率因此介于$(10/14)^2\approx51\%$与100\%之间。重叠率越低，可用的图像块对越少；重叠率越高，两个视图的内容越接近，这一范围由$N$与$k$共同决定，。
+在默认设置下，两个起点在每个方向上最多相差$(N-1)-k=4$个图像块，两个视图的重叠率因此介于$(10/14)^2\approx51\%$与100\%之间。重叠率越低，可用的图像块对越少；重叠率越高，两个视图的内容越接近。重叠率的范围由$N$与$k$共同决定。
 
 \subsection{全局嵌入一致性}
 学生参数$\theta_s$由梯度下降更新；教师分支不参与反向传播，其参数$\theta_t$按EMA方式由学生参数更新\cite{tarvainen2017mean}：
@@ -80,13 +80,13 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 \end{equation}
 其中$\mu$为动量系数，本章取0.999；$\theta_t$包括教师编码器及其全局、局部投影头的参数。
 
-对学生输出的局部特征做平均池化，再经由三层多层感知机（multilayer perceptron，MLP）构成的全局投影头，得到全局嵌入$y_s$；教师分支以同样方式得到$y_t$。全局嵌入一致性损失定义为两个$\ell_2$归一化嵌入之间的平方误差：
+对学生输出的局部特征做平均池化，再经过由三层多层感知机（multilayer perceptron，MLP）构成的全局投影头，得到全局嵌入$y_s$；教师分支以同样方式得到$y_t$。全局嵌入一致性损失定义为两个$\ell_2$归一化嵌入之间的平方误差：
 \begin{equation}
  \ell_G(x,x')=\Bigl\|\frac{y_s}{\|y_s\|_2}-\frac{y_t}{\|y_t\|_2}\Bigr\|_2^2
  =2-2\frac{\langle y_s,y_t\rangle}{\|y_s\|_2\,\|y_t\|_2},
  \label{eq:peac-global}
 \end{equation}
-其中$y_s$由学生输入$\tilde x$计算，$y_t$由教师输入$x'$计算。该损失与BYOL所用的回归损失形式相同\cite{grill2020bootstrap}，归一化后只约束嵌入的方向。交换两个视图在学生与教师中的位置得到$\ell_G(x',x)$，对称化的全局损失为$\mathcal L_G=\ell_G(x,x')+\ell_G(x',x)$。
+其中$y_s$由学生输入$\tilde x$计算，$y_t$由教师输入$x'$计算。该损失与BYOL所用的回归损失形式相同\cite{grill2020bootstrap}，归一化后只约束嵌入的方向。交换两个视图在学生与教师中的角色得到$\ell_G(x',x)$，对称化的全局损失为$\mathcal L_G=\ell_G(x,x')+\ell_G(x',x)$。
 
 \subsection{局部嵌入一致性}
 对重叠图像块对$(i,j)\in\mathcal O$，学生特征$F^s_i$与教师特征$F^t_j$分别经过由三层MLP构成的局部投影头，得到局部嵌入$z^s_i$与$z^t_j$，记$\bar z=z/\|z\|_2$。局部嵌入一致性损失为
@@ -135,7 +135,7 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 
 \subsection{实验设置}
 \paragraph{数据集与评价指标}
-预训练阶段仅采用ChestX-ray14\cite{wang2017chestx}官方训练集与验证集的影像进行无监督学习，全程不引入任何标签信息，不触及官方测试集。下游评估涵盖四个胸部疾病分类任务与一个解剖结构分割任务，各数据集的详细配置见表\ref{tab:peac-datasets}。在评价指标方面，ChestX-ray14、CheXpert\cite{irvin2019chexpert}和NIH Shenzhen\cite{jaeger2014two}采用AUC（\%）；RSNA Pneumonia\cite{rsna}三分类任务采用准确率（\%）；JSRT\cite{shiraishi2000development}的肺、心脏及锁骨分割任务则采用Dice系数（\%）。此外，针对CheXpert数据集，本文遵循常规实验设定，在全部14类疾病上进行训练，并选取肺不张、心脏扩大、实变、水肿和胸腔积液5类代表性疾病进行测试评估。
+预训练阶段仅采用ChestX-ray14\cite{wang2017chestx}官方训练集与验证集的影像进行自监督预训练，不使用任何标签，也不使用官方测试集。下游评估涵盖四个胸部疾病分类任务与一个解剖结构分割任务，各数据集的详细配置见表\ref{tab:peac-datasets}。在评价指标方面，ChestX-ray14、CheXpert\cite{irvin2019chexpert}和NIH Shenzhen\cite{jaeger2014two}采用AUC（\%）；RSNA Pneumonia\cite{rsna}三分类任务采用准确率（\%）；JSRT\cite{shiraishi2000development}的肺、心脏及锁骨分割任务则采用Dice系数（\%）。此外，CheXpert按常规设定在全部14类疾病上训练，在肺不张、心脏扩大、实变、水肿和胸腔积液5类上测试。
 
 
 \begin{table}[htbp]
@@ -198,14 +198,14 @@ PEAC$^{-3}$ & ViT-B & 224 & 224 & 16 & $14\times14$ & 196 & ViT backbone比较 \
 预训练时，图像块顺序预测头设为线性分类层，外观恢复头采用单个卷积块（由$1\times1$卷积与Pixel Shuffle组成），全局与局部投影头均为三层MLP。实验基于4张NVIDIA RTX 3090显卡，采用SGD优化器，初始学习率为0.1，动量为0.9，包含5轮Warm-up，单卡Batch size为8（4卡合计为32）；在$448\times448$与$224\times224$分辨率配置下，分别训练150轮与300轮。
 
 
-迁移时对编码器全部参数进行全量微调（full fine-tuning，FT）。分类任务中，ViT-B在[CLS] token的输出后接随机初始化的线性层，SwinV1-B对最后一级特征图平均池化后接线性层。分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化，肺、心脏和锁骨分别训练模型。微调采用AdamW\cite{loshchilov2017decoupled}优化器与cosine学习率调度，linear warmup 20轮，最大学习率$5\times10^{-4}$；分类训练150轮，分割训练500轮；输入为$448\times448$与$224\times224$时batch size分别为32和128，每组实验使用1张RTX 3090显卡。结果以5次独立运行的“均值$\pm$标准差”报告。
+迁移时对编码器做全量微调（full fine-tuning，FT）。分类任务中，ViT-B在[CLS] token的输出后接随机初始化的线性层，SwinV1-B对最后一级特征图平均池化后接线性层。分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化，肺、心脏和锁骨各训练一个分割模型。微调采用AdamW\cite{loshchilov2017decoupled}优化器与cosine学习率调度，linear warmup 20轮，最大学习率$5\times10^{-4}$；分类训练150轮，分割训练500轮；输入为$448\times448$与$224\times224$时batch size分别为32和128，每组实验使用1张RTX 3090显卡。结果以5次独立运行的“均值$\pm$标准差”报告。
 
 \paragraph{对比方法}
-对比的初始化方式包括：随机初始化；ImageNet-1K/21K\cite{deng2009imagenet}与ChestX-ray14上的全监督预训练；在ImageNet上预训练的MoCo~v3\cite{chen2021empirical}、SimMIM\cite{xie2022simmim}、DINO\cite{caron2021emerging}、BEiT\cite{bao2021beit}与MAE\cite{he2022masked}；在ChestX-ray14上预训练的SimSiam\cite{chen2021exploring}、MoCo~v2\cite{chen2020improved}、Barlow Twins\cite{zbontar2021barlow}、SimMIM和POPAR。比较在同一backbone内进行。表中以青色底标出经独立双样本$t$检验、与最优结果在0.05水平上无显著差异的条目。
+对比的初始化方式包括：随机初始化；ImageNet-1K/21K\cite{deng2009imagenet}与ChestX-ray14上的全监督预训练；在ImageNet上预训练的MoCo~v3\cite{chen2021empirical}、SimMIM\cite{xie2022simmim}、DINO\cite{caron2021emerging}、BEiT\cite{bao2021beit}与MAE\cite{he2022masked}；在ChestX-ray14上预训练的SimSiam\cite{chen2021exploring}、MoCo~v2\cite{chen2020improved}、Barlow Twins\cite{zbontar2021barlow}、SimMIM和POPAR。比较在同一backbone内进行。表中青色底表示：经独立双样本$t$检验，该结果与最优结果无显著差异（显著性水平0.05）。
 
 \subsection{与现有预训练方法的比较}\label{sec:peac-transfer}
 \paragraph{与全监督预训练的比较}
-在SwinV1-B backbone上，PEAC在四个分类任务上均取得最高结果（表\ref{tab:peac-classification}），相对ImageNet-21K全监督初始化分别提高1.46、0.87、3.16和1.24个百分点，差异均具有统计显著性（$p<0.05$）；以$224\times224$微调的PEAC$^{-1}$在ChestX-ray14、CheXpert和Shenzhen上位列第二。在ViT-B backbone上，PEAC$^{-3}$在四个任务上均高于ImageNet-21K与ChestX-ray14全监督初始化，其中Shenzhen AUC由91.85提高到96.69。另外，ChestX-ray14全监督预训练迁移到Shenzhen与RSNA Pneumonia时，在两种Transformer backbone上均低于ImageNet-21K初始化。这说明以14类疾病标签监督得到的特征未必适用于其他胸片任务；PEAC使用同一批影像而不使用其标签，迁移效果反而更好。
+在SwinV1-B backbone上，PEAC在四个分类任务上均取得最高结果（表\ref{tab:peac-classification}），相对ImageNet-21K全监督初始化分别提高1.46、0.87、3.16和1.24个百分点，差异均具有统计显著性（$p<0.05$）；以$224\times224$微调的PEAC$^{-1}$在ChestX-ray14、CheXpert和Shenzhen上位列第二。在ViT-B backbone上，PEAC$^{-3}$在四个任务上均高于ImageNet-21K与ChestX-ray14全监督初始化，其中Shenzhen AUC由91.85提高到96.69。另外，ChestX-ray14全监督预训练迁移到Shenzhen与RSNA Pneumonia时，在两种Transformer backbone上均低于ImageNet-21K初始化。以14类疾病标签监督得到的特征未必适用于其他胸片任务；PEAC使用同一批影像而不使用其标签，迁移效果反而更好。
 
 \begin{table}[htbp]
 \centering
@@ -236,11 +236,11 @@ Backbone & 预训练数据 & 预训练方法 & ChestX-ray14 & CheXpert & Shenzhe
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{ChestX-ray14、CheXpert和Shenzhen为AUC（\%），RSNA Pneumonia为准确率（\%）。青色底表示与最优结果无显著差异（$p=0.05$）。预训练数据与目标任务相同时不属于迁移学习，以“--”表示。PEAC相对ImageNet-21K初始化在四个任务上的$t$检验$p$值依次为$3.2\times10^{-9}$、$4.0\times10^{-10}$、$5.9\times10^{-5}$和0.018，PEAC$^{-1}$依次为$2.9\times10^{-4}$、$4.2\times10^{-8}$、0.033和0.027。}
+\tablenote{ChestX-ray14、CheXpert和Shenzhen为AUC（\%），RSNA Pneumonia为准确率（\%）。青色底表示与最优结果无显著差异（显著性水平0.05）。预训练数据与目标任务相同时不属于迁移学习，以“--”表示。PEAC相对ImageNet-21K初始化在四个任务上的$t$检验$p$值依次为$3.2\times10^{-9}$、$4.0\times10^{-10}$、$5.9\times10^{-5}$和0.018，PEAC$^{-1}$依次为$2.9\times10^{-4}$、$4.2\times10^{-8}$、0.033和0.027。}
 \end{table}
 
 \paragraph{与ImageNet自监督预训练的比较}
-表\ref{tab:peac-natural}将PEAC与在ImageNet上自监督预训练的Transformer模型比较。在ViT-B backbone上，PEAC$^{-3}$在四个任务上均高于MoCo~v3、SimMIM、DINO、BEiT和MAE；相对各任务上表现最好的对比方法，ChestX-ray14上由SimMIM的79.55提高到80.04，Shenzhen上由MAE的93.58提高到96.69。在SwinV1-B backbone上，PEAC与PEAC$^{-1}$在四个任务上均高于ImageNet预训练的SimMIM。这一比较同时改变了预训练数据与预训练方法，所得增益包含数据域与方法两方面的贡献；它说明在约11万张无标注胸片上预训练，可以优于在规模更大的自然图像上自监督预训练。
+表\ref{tab:peac-natural}将PEAC与在ImageNet上自监督预训练的Transformer模型比较。在ViT-B backbone上，PEAC$^{-3}$在四个任务上均高于MoCo~v3、SimMIM、DINO、BEiT和MAE；相对各任务上表现最好的对比方法，ChestX-ray14上由SimMIM的79.55提高到80.04，Shenzhen上由MAE的93.58提高到96.69。在SwinV1-B backbone上，PEAC与PEAC$^{-1}$在四个任务上均高于ImageNet预训练的SimMIM。这一比较同时改变了预训练数据与预训练方法，所得增益包含数据域与方法两方面的贡献；它说明在约8.6万张无标注胸片上预训练，可以优于在规模更大的自然图像上自监督预训练。
 
 \begin{table}[htbp]
 \centering
@@ -269,7 +269,7 @@ Backbone & 预训练数据 & 预训练方法 & ChestX-ray14 & CheXpert & Shenzhe
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{指标同表\ref{tab:peac-classification}；青色底表示与最优结果无显著差异（$p=0.05$）。}
+\tablenote{指标同表\ref{tab:peac-classification}；青色底表示与最优结果无显著差异（显著性水平0.05）。}
 \end{table}
 
 \paragraph{与胸片自监督预训练的比较}
@@ -300,7 +300,7 @@ Backbone & 预训练方法 & ChestX-ray14 & CheXpert & Shenzhen & RSNA Pneumonia
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{全部模型均在ChestX-ray14上预训练，并以$224\times224$分辨率微调；指标同表\ref{tab:peac-classification}。青色底表示与最优结果无显著差异（$p=0.05$）。}
+\tablenote{全部模型均在ChestX-ray14上预训练，并以$224\times224$分辨率微调；指标同表\ref{tab:peac-classification}。青色底表示与最优结果无显著差异（显著性水平0.05）。}
 \end{table}
 
 \paragraph{下游微调分辨率的影响}
@@ -308,7 +308,7 @@ PEAC与PEAC$^{-1}$使用同一预训练模型，仅下游微调分辨率不同�
 
 \subsection{有限标注与器官分割}\label{sec:peac-limited}
 \paragraph{有限标注条件下的分类}
-固定预训练模型，在ChestX-ray14训练集中随机抽取25\%、50\%和100\%的标注进行微调，结果见表\ref{tab:peac-labelbudget}。PEAC在三个标注比例下的AUC分别为77.78\%、79.29\%和82.78\%，均高于对比方法，相对DiRA$_{\text{MoCo-v2}}$分别提高0.23、0.55和1.66个百分点。标注比例由100\%降到25\%时，PEAC下降5.00个百分点，DiRA$_{\text{MoCo-v2}}$下降3.57个百分点；PEAC的优势随标注减少而缩小，说明下游标签仍提供了预训练未能直接获得的类别信息。
+使用同一预训练模型，在ChestX-ray14训练集上分别以25\%、50\%和全部标注微调，结果见表\ref{tab:peac-labelbudget}。PEAC在三个标注比例下的AUC分别为77.78\%、79.29\%和82.78\%，均高于对比方法，相对DiRA$_{\text{MoCo-v2}}$分别提高0.23、0.55和1.66个百分点。标注比例由100\%降到25\%时，PEAC下降5.00个百分点，DiRA$_{\text{MoCo-v2}}$下降3.57个百分点；PEAC的优势随标注减少而缩小。
 
 \begin{table}[htbp]
 \centering
@@ -332,7 +332,7 @@ DiRA$_{\text{MoCo-v2}}$ & ResNet-50 & \second{77.55} & \second{78.74} & \second{
 \end{table}
 
 \paragraph{器官分割}
-分类任务主要检验图像级的类别信息，JSRT器官分割则要求模型给出精确的器官边界。表\ref{tab:peac-jsrt}中，PEAC在心脏和锁骨分割上取得最高Dice（95.21\%和92.19\%），在三个器官上均高于同样以ChestX-ray14预训练的POPAR，其中心脏分割提高1.54个百分点。与ImageNet-1K全监督预训练相比，PEAC在三个器官上均无显著差异。肺分割对初始化不敏感，随机初始化已达到97.48；心脏和锁骨分割则对初始化更敏感，PEAC相对随机初始化分别提高2.34和4.67个百分点。
+分类任务主要依赖图像级的类别信息，JSRT器官分割则要求模型给出精确的器官边界。表\ref{tab:peac-jsrt}中，PEAC在心脏和锁骨分割上取得最高Dice（95.21\%和92.19\%），在三个器官上均高于同样以ChestX-ray14预训练的POPAR，其中心脏分割提高1.54个百分点。与ImageNet-1K全监督预训练相比，PEAC在三个器官上均无显著差异。肺分割对初始化不敏感，随机初始化已达到97.48\%；心脏和锁骨分割则对初始化更敏感，PEAC相对随机初始化分别提高2.34和4.67个百分点。
 
 \begin{table}[htbp]
 \centering
@@ -351,7 +351,7 @@ POPAR & ChestX-ray14 & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
 \bottomrule
 \end{tabular}
 \endgroup
-\tablenote{分割网络为UperNet，编码器为SwinV1-B；青色底表示与最优结果无显著差异（$p=0.05$）。}
+\tablenote{分割网络为UperNet，编码器为SwinV1-B；青色底表示与最优结果无显著差异（显著性水平0.05）。}
 \end{table}
 % 原附录图（PEAC_seg_pvalue.png）与表\ref{tab:peac-jsrt}内容重复，暂不放入正文；如需恢复，取消以下注释。
 % \begin{figure}[htbp]
@@ -364,7 +364,7 @@ POPAR & ChestX-ray14 & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
 \FloatBarrier
 \subsection{消融实验}\label{sec:peac-ablation}
 \paragraph{网格匹配与非精确匹配}
-为检验网格匹配的作用，将VICRegL\cite{expand-vicregl}中依据空间近邻与特征相似度确定的局部对应（uncertain matching，下文称非精确匹配）替换为网格匹配，backbone为ConvNeXt-B\cite{liu2022convnet}，其余设置不变。如图\ref{fig:peac-grid-stability}所示，替换后三个下游任务分别提高0.26、0.92和0.59个百分点，训练过程中的全局一致性损失也下降得更快、更平稳；使用非精确匹配时，该损失在训练中期出现明显回升。网格匹配把图像块对应从训练中估计的量变为由裁剪几何给定的量，减少了错误的正样本对，这可能是训练更平稳的原因。
+为检验网格匹配的作用，将VICRegL\cite{expand-vicregl}中依据空间近邻与特征相似度确定的局部对应（uncertain matching，下文称非精确匹配）替换为网格匹配，backbone为ConvNeXt-B\cite{liu2022convnet}，其余设置不变。如图\ref{fig:peac-grid-stability}所示，替换后三个下游任务分别提高0.26、0.92和0.59个百分点，训练过程中的全局一致性损失也下降得更快、更平稳；使用非精确匹配时，该损失在训练中期出现明显回升。采用网格匹配后，图像块对应不再依赖训练中的估计，而由裁剪位置直接给定，减少了错误的正样本对，这可能是训练更平稳的原因。
 
 \begin{figure}[htbp]
 \centering
@@ -378,7 +378,7 @@ POPAR & ChestX-ray14 & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
 表\ref{tab:peac-increment}的前三组比较在不同基础方法上加入教师分支与全局嵌入一致性的效果。三种基础方法在三个下游任务上的结果均有提高，幅度为1.60至4.08个百分点：SimMIM分别提高2.33、4.08和1.96个百分点；仅含图像块顺序预测的POPAR$_{od}^{-2}$在ChestX-ray14上由78.58提高到81.13；完整的POPAR$^{-2}$分别提高1.81、1.81和1.60个百分点。由于全局嵌入一致性需要教师分支才能计算，表中未将二者的作用分开。
 
 \paragraph{局部嵌入一致性}
-局部嵌入一致性同样带来正向变化，但幅度明显小于全局嵌入一致性（表\ref{tab:peac-increment}后三组）。在VICRegL上采用网格匹配的局部一致性，三个任务分别提高0.26、0.92和0.59个百分点（与图\ref{fig:peac-grid-stability}为同一组实验）；在SimMIM$_{(g)}$基础上加入局部嵌入一致性，分别提高0.25、0.75和0.30个百分点；从完整PEAC中去掉局部嵌入一致性，分别下降0.11、0.24和0.21个百分点。最后一组的差值均小于对应的标准差，在5次重复下难以认定为显著差异。此外，SimMIM$_{(g,l)}$在Shenzhen上的AUC（97.86\%）高于完整PEAC（97.39\%），二者的预训练与微调分辨率均为$448\times448$。综合来看，局部嵌入一致性对图像级分类的直接贡献有限，其作用在第\ref{sec:peac-vis}节的表征分析中体现得更为明显。
+局部嵌入一致性同样带来提升，但幅度明显小于全局嵌入一致性（表\ref{tab:peac-increment}后三组）。在VICRegL上采用网格匹配的局部一致性，三个任务分别提高0.26、0.92和0.59个百分点（与图\ref{fig:peac-grid-stability}为同一组实验）；在SimMIM$_{(g)}$基础上加入局部嵌入一致性，分别提高0.25、0.75和0.30个百分点；从完整PEAC中去掉局部嵌入一致性，分别下降0.11、0.24和0.21个百分点。最后一组的差值均小于对应的标准差，在5次重复下难以认定为显著差异。此外，SimMIM$_{(g,l)}$在Shenzhen上的AUC（97.86\%）高于完整PEAC（97.39\%），二者的预训练与微调分辨率均为$448\times448$。综合来看，局部嵌入一致性对图像级分类的直接贡献有限，其作用在第\ref{sec:peac-vis}节的表征分析中体现得更为明显。
 
 \begin{table}[htbp]
 \centering
@@ -416,14 +416,14 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{OD与AD分别表示图像块顺序打乱与外观扰动；下标$g$、$l$表示加入全局、局部嵌入一致性，$o$、$a$表示图像块顺序预测与外观恢复。上标$-2$表示$224\times224$预训练与微调（49个可打乱图像块）；PEAC$_{(o,a,g)}$与PEAC为$448\times448$预训练与微调。VICRegL$_{(l)}$表示以网格匹配的局部嵌入一致性替换VICRegL原有的局部匹配。ChestX-ray14和Shenzhen为AUC（\%），RSNA为准确率（\%）。$t$检验显示，ChestX-ray14上SimMIM$_{(g)}$与PEAC$_{(o,a,g)}^{-2}$无显著差异（$p=0.05$）。}
+\tablenote{OD与AD分别表示图像块顺序打乱与外观扰动；下标$g$、$l$表示加入全局、局部嵌入一致性，$o$、$a$表示图像块顺序预测与外观恢复。上标$-2$表示$224\times224$预训练与微调（49个可打乱图像块）；PEAC$_{(o,a,g)}$与PEAC为$448\times448$预训练与微调。VICRegL$_{(l)}$表示以网格匹配的局部嵌入一致性替换VICRegL原有的局部匹配。ChestX-ray14和Shenzhen为AUC（\%），RSNA为准确率（\%）。$t$检验显示，ChestX-ray14上SimMIM$_{(g)}$与PEAC$_{(o,a,g)}^{-2}$无显著差异（显著性水平0.05）。}
 \end{table}
 
 \subsection{表征分析}\label{sec:peac-vis}
-前述迁移实验从下游性能上验证了PEAC的有效性，但下游性能同时受微调过程的影响，不能直接反映预训练表征本身学到了什么。为此，本节直接使用冻结的预训练编码器，不经过下游微调，通过跨患者解剖对应、解剖标志点嵌入分布和零样本共同分割三项分析考察所学表征。
+前述迁移实验从下游性能上验证了PEAC的有效性，但下游性能同时受微调过程的影响，不能直接反映预训练表征本身的性质。为此，本节直接使用冻结的预训练编码器，不经过下游微调，通过跨患者解剖对应、解剖标志点嵌入分布和零样本协同分割三项分析考察所学表征。
 
 \paragraph{跨患者与跨视图解剖对应}
-在参照胸片上选取若干位置，提取这些位置所在图像块的特征，再在另一患者的胸片或同一胸片的另一视图中，找出与之最相似的图像块。图\ref{fig:peac-correspondence}显示，PEAC能在不同性别、体型的患者之间，以及同一胸片的不同视图之间找到对应的解剖位置。图\ref{fig:peac-correspond-more}在5张参照胸片（第(a)列）上选取查询点，分别在同一胸片的另一视图、不同体重的患者、不同性别的患者，以及患有肺不张、浸润、肺气肿、胸膜增厚和结节的患者胸片中，检索与之对应的位置。在体型和病变带来的形态差异下，多数查询点仍落在相应的解剖结构上。
+在参照胸片上选取若干位置，提取这些位置所在图像块的特征，再在另一患者的胸片或同一胸片的另一视图中，找出与之最相似的图像块。图\ref{fig:peac-correspondence}显示，PEAC能在不同性别、体型的患者之间，以及同一胸片的不同视图之间找到对应的解剖位置。图\ref{fig:peac-correspond-more}在5张参照胸片（第(a)列）上选取查询点，分别在同一胸片的另一视图、不同体重的患者、不同性别的患者，以及患有肺不张、浸润、肺气肿、胸膜增厚和结节的患者胸片中，检索与之对应的位置。在体型和病变带来的形态差异下，多数检索到的对应点仍落在相应的解剖结构上。
 
 \begin{figure}[htbp]
 \centering
@@ -441,7 +441,7 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 \end{figure}
 
 \paragraph{解剖标志点嵌入分布}
-从ChestLandmarks（1000张胸片，每张标注54个解剖标志点，见第\ref{sec:ace-exp}节）中选取7个标志点，提取各标志点所在图像块的嵌入并用t-SNE降维，结果如图\ref{fig:peac-tsne-full}所示。PEAC的7类标志点各自形成边界清晰的簇；SimMIM与POPAR中不同标志点大面积重叠，DINO的簇之间也存在明显交叠。去掉局部嵌入一致性的PEAC$_{(o,a,g)}$虽然仍能形成若干簇，但簇边界模糊，部分标志点相互渗入。结合消融结果可以看到，局部嵌入一致性对分类指标的提升虽小，却明显提高了图像块嵌入对不同解剖结构的区分度。
+从ChestLandmarks（1000张胸片，每张标注54个解剖标志点，见第\ref{sec:ace-exp}节）中选取7个标志点，提取各标志点所在图像块的嵌入并用t-SNE降维，结果如图\ref{fig:peac-tsne-full}所示。PEAC的7类标志点各自形成边界清晰的簇；SimMIM与POPAR中不同标志点大面积重叠，DINO的簇之间也存在明显交叠。去掉局部嵌入一致性的PEAC$_{(o,a,g)}$虽然仍能形成若干簇，但簇边界模糊，部分标志点相互混杂。结合消融结果可以看到，局部嵌入一致性对分类指标的提升虽小，却明显提高了图像块嵌入对不同解剖结构的区分度。
 
 \begin{figure}[htbp]
 \centering
@@ -451,19 +451,19 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 % 实验来源：PEAC_arXiv_BMVC/images/tsne.pdf
 \end{figure}
 
-\paragraph{零样本共同分割}
-采用Amir等提出的基于Transformer稠密特征的共同分割方法\cite{amir2021deep}，在不使用任何标注、不经微调的条件下，对一组胸片中共有的结构进行联合分割，结果如图\ref{fig:peac-coseg-full}所示。颈肩区域、上肺野、下肺野、纵隔和腹部被分离为不同的成分，且同一成分在不同胸片中对应相同的解剖区域，说明PEAC的图像块特征能够区分这些区域。
+\paragraph{零样本协同分割}
+采用Amir等提出的基于Transformer稠密特征的协同分割方法\cite{amir2021deep}，在不使用任何标注、不经微调的条件下，对一组胸片中共有的结构进行联合分割，结果如图\ref{fig:peac-coseg-full}所示。颈肩区域、上肺野、下肺野、纵隔和腹部被划分为不同的区域，且同一区域在不同胸片中对应相同的解剖区域，说明PEAC的图像块特征能够区分这些区域。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=.96\linewidth,height=.40\textheight,keepaspectratio ,pagebox=mediabox,trim={11.64bp 21.24bp 10.20bp 13.60bp},clip]{thesis/exp_peac-coseg-full.pdf}
-\bicaption{基于PEAC预训练特征的零样本共同分割}{Zero-shot co-segmentation using pretrained PEAC features}
+\bicaption{基于PEAC预训练特征的零样本协同分割}{Zero-shot co-segmentation using pretrained PEAC features}
 \label{fig:peac-coseg-full}
 % 实验来源：PEAC_arXiv_BMVC/images/Seg.pdf
 \end{figure}
 
 \FloatBarrier
 \section{本章小结}\label{sec:peac-summary}
-针对胸片自监督预训练中全局表征难以约束局部结构、依据特征相似度确定的局部对应不可靠这两个问题，本章提出了PEAC。PEAC通过网格对齐裁剪使两个视图的起点落在同一图像块网格上，由裁剪几何直接得到重叠图像块之间的精确对应；在POPAR的图像块顺序预测与外观恢复基础上，PEAC利用教师—学生框架联合学习全局与局部嵌入一致性。在ChestX-ray14、CheXpert、Shenzhen和RSNA Pneumonia四个分类任务上，SwinV1-B backbone的PEAC相对ImageNet-21K全监督初始化分别提高1.46、0.87、3.16和1.24个百分点，也优于同backbone的ImageNet自监督模型和POPAR；在JSRT器官分割上，PEAC与ImageNet-1K全监督预训练相当，并在心脏分割上比POPAR高1.54个百分点。消融实验表明，网格匹配使局部一致性训练更稳定，全局嵌入一致性在多种基础方法上带来1.60至4.08个百分点的提升；局部嵌入一致性对分类指标的增益较小，但明显提高了图像块嵌入对不同解剖结构的区分度。
+胸片自监督预训练面临两个问题：一是全局表征难以约束局部结构，二是依据特征相似度确定的局部对应不可靠。针对这两个问题，本章提出了PEAC。PEAC通过网格对齐裁剪使两个视图的起点落在同一图像块网格上，由裁剪几何直接得到重叠图像块之间的精确对应；在POPAR的图像块顺序预测与外观恢复基础上，PEAC利用教师—学生框架联合施加全局与局部嵌入一致性约束。在ChestX-ray14、CheXpert、Shenzhen和RSNA Pneumonia四个分类任务上，SwinV1-B backbone的PEAC相对ImageNet-21K全监督初始化分别提高1.46、0.87、3.16和1.24个百分点，也优于同backbone的ImageNet自监督模型和POPAR；在JSRT器官分割上，PEAC与ImageNet-1K全监督预训练相当，并在心脏分割上比POPAR高1.54个百分点。消融实验表明，网格匹配使局部一致性训练更稳定，全局嵌入一致性在多种基础方法上带来1.60至4.08个百分点的提升；局部嵌入一致性对分类指标的增益较小，但明显提高了图像块嵌入对不同解剖结构的区分度。
 
-PEAC约束的是同一位置在不同视图下的嵌入一致，尚未涉及部分与整体之间的关系。下一章将在此基础上研究跨尺度图像块嵌入的组合与分解，使模型学习解剖结构的层级组织。
+PEAC约束的是同一位置在不同视图下嵌入的一致性，尚未涉及部分与整体之间的关系。下一章将在此基础上研究跨尺度图像块嵌入的组合与分解，使模型学习解剖结构的层级组织。

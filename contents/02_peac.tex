@@ -14,7 +14,7 @@
 
 现有自监督方法大多在图像层面定义训练目标。BYOL\cite{grill2020bootstrap}、DINO\cite{caron2021emerging}等方法使同一影像两个视图的全局表征保持一致，但全局表征通常由局部特征池化得到，池化结果相同的两组局部特征在空间组织上仍可能差别很大，局部结构因而得不到直接约束。VICRegL\cite{expand-vicregl}、DenseCL\cite{wang2021dense}等局部自监督方法将一致性约束施加到特征图或图像块（patch）层面，这时需要先确定两个视图中哪些位置相互对应。依据特征相似度或空间近邻确定的对应会随训练变化，在表征尚未稳定的训练初期，外观相近而位置不同的图像块容易被配成正样本对，误配又会被一致性损失进一步强化。
 
-两个视图取自同一张影像，它们的相对位置在裁剪时就已确定，这一几何信息可以直接作为局部对应的依据。基于这一观察，本章提出PEAC（patch embedding of anatomical consistency）。PEAC先将影像划分为图像块网格，并令两个视图的起点落在网格节点上，重叠区域内的图像块即可按网格索引一一对应，本章称之为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC以POPAR\cite{pang2025popar}作为学生分支，保留其图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项代理任务（pretext task），并引入以指数移动平均（exponential moving average，EMA）更新的教师分支。借助教师分支，PEAC同时对两个视图之间施加全局嵌入一致性（global embedding consistency）约束，对重叠图像块之间施加局部嵌入一致性（local embedding consistency）约束。
+两个视图取自同一张影像，它们的相对位置在裁剪时就已确定，这一几何信息可以直接作为局部对应的依据。基于这一观察，本章提出PEAC（patch embedding of anatomical consistency）。PEAC先将影像划分为图像块网格，并令两个视图的起点落在网格节点上，重叠区域内的图像块即可按网格索引一一对应，本章称之为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC的学生分支采用图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项代理任务（pretext task）\cite{pang2025popar}；同时，PEAC引入以指数移动平均（exponential moving average，EMA）更新的教师分支。借助教师分支，PEAC同时对两个视图之间施加全局嵌入一致性（global embedding consistency）约束，对重叠图像块之间施加局部嵌入一致性（local embedding consistency）约束。
 
 本章的主要工作如下：
 
@@ -31,7 +31,7 @@
 \subsection{总体框架}
 PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片，首先通过网格对齐裁剪得到两个部分重叠的视图$x$和$x'$（第\ref{sec:peac-grid}节）。学生编码器$f_{\theta_s}$与教师编码器$f_{\theta_t}$结构相同。对学生输入以各50\%的概率施加图像块顺序打乱（order distortion，OD）或外观扰动（appearance distortion，AD），得到$\tilde x$；教师输入不施加扰动。编码器将输入划分为$k\times k$个互不重叠的图像块，输出局部特征$F=[F_1,\ldots,F_{k^2}]$，其中$F_i\in\mathbb R^d$对应第$i$个图像块。
 
-预训练目标由四项组成。图像块顺序预测要求学生判断每个图像块在打乱前的位置，外观恢复要求学生重建图像块的原始像素，这两项在学生分支内部计算，沿用POPAR的设计。另外两项作用于嵌入（embedding）：编码器输出的特征经投影头（projection head）映射到低维空间，得到用于计算一致性损失的向量，称为嵌入。全局嵌入一致性约束两个视图池化后的整体嵌入，局部嵌入一致性约束重叠区域内对应图像块的嵌入，这两项在学生与教师之间计算，是PEAC新增的部分。投影头、图像块顺序预测头和外观恢复头只用于预训练，迁移到下游任务时仅保留编码器权重。
+预训练目标由四项组成。图像块顺序预测要求学生判断每个图像块在打乱前的位置，外观恢复要求学生重建图像块的原始像素，这两项在学生分支内部计算，具体设定与文献\cite{pang2025popar}一致。另外两项作用于嵌入（embedding）：编码器输出的特征经投影头（projection head）映射到低维空间，得到用于计算一致性损失的向量，称为嵌入。全局嵌入一致性约束两个视图池化后的整体嵌入，局部嵌入一致性约束重叠区域内对应图像块的嵌入，这两项在学生与教师之间计算，是PEAC新增的部分。投影头、图像块顺序预测头和外观恢复头只用于预训练，迁移到下游任务时仅保留编码器权重。
 
 \begin{figure}[htbp]
 \centering
@@ -99,7 +99,7 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 指示变量$\mathbb I_b$决定第$b$个样本是否计算局部损失。AD不改变图像块的位置，学生特征仍可按原索引与教师特征对应，此时$\mathbb I_b=1$。OD所用的置换虽然已知，可以把学生输出重新排回原位置，但编码器中的自注意力已在打乱后的邻接关系上完成计算，排回原位的特征所依据的上下文与教师特征不同，二者无法对齐，因此令$\mathbb I_b=0$；初步实验中也观察到，若在打乱的视图上强行计算局部损失，该损失难以收敛。由于学生以50\%的概率施加OD，每次迭代约有一半样本参与局部损失计算。交换视图后得到对称的局部损失$\mathcal L_L=\ell_L(x,x')+\ell_L(x',x)$。
 
 \subsection{结构代理任务与总体目标}
-图像块顺序预测与外观恢复依旧沿用POPAR\cite{pang2025popar}的设定。设学生视图第$b$个样本第$q$个位置上的图像块原本位于$\pi_b(q)$，图像块顺序预测头对每个位置输出$k^2$类的概率分布$P_{b,q}$；外观恢复头输出重建图像块 $\hat x_{b,q}$，其目标$x_{b,q}$为该位置上的图像块在AD前的原始像素。两项损失分别为
+图像块顺序预测与外观恢复的具体设定与文献\cite{pang2025popar}一致。设学生视图第$b$个样本第$q$个位置上的图像块原本位于$\pi_b(q)$，图像块顺序预测头对每个位置输出$k^2$类的概率分布$P_{b,q}$；外观恢复头输出重建图像块 $\hat x_{b,q}$，其目标$x_{b,q}$为该位置上的图像块在AD前的原始像素。两项损失分别为
 \begin{equation}
  \mathcal L_{\mathrm{oc}}=-\frac1B\sum_{b=1}^{B}\sum_{q=1}^{k^2}\log P_{b,q}\bigl(\pi_b(q)\bigr),\qquad
  \mathcal L_{\mathrm{ar}}=\frac1B\sum_{b=1}^{B}\sum_{q=1}^{k^2}\bigl\|x_{b,q}-\hat x_{b,q}\bigr\|_2^2 .
@@ -464,6 +464,6 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 
 \FloatBarrier
 \section{本章小结}\label{sec:peac-summary}
-胸片自监督预训练面临两个问题：一是全局表征难以约束局部结构，二是依据特征相似度确定的局部对应不可靠。针对这两个问题，本章提出了PEAC。PEAC通过网格对齐裁剪使两个视图的起点落在同一图像块网格上，根据两个视图的裁剪位置直接得到重叠图像块之间的精确对应；在POPAR的图像块顺序预测与外观恢复基础上，PEAC利用教师—学生框架联合施加全局与局部嵌入一致性约束。在ChestX-ray14、CheXpert、Shenzhen和RSNA Pneumonia四个分类任务上，SwinV1-B backbone的PEAC相对ImageNet-21K全监督初始化分别提高1.46、0.87、3.16和1.24个百分点，也优于同backbone的ImageNet自监督模型和POPAR；在JSRT器官分割上，PEAC与ImageNet-1K全监督预训练相当，并在心脏分割上比POPAR高1.54个百分点。消融实验表明，网格匹配使局部一致性训练更稳定，全局嵌入一致性在多种基础方法上带来1.60至4.08个百分点的提升；局部嵌入一致性对分类指标的增益较小，但明显提高了图像块嵌入对不同解剖结构的区分度。
+胸片自监督预训练面临两个问题：一是全局表征难以约束局部结构，二是依据特征相似度确定的局部对应不可靠。针对这两个问题，本章提出了PEAC。PEAC通过网格对齐裁剪使两个视图的起点落在同一图像块网格上，根据两个视图的裁剪位置直接得到重叠图像块之间的精确对应；在图像块顺序预测与外观恢复的基础上，PEAC利用教师—学生框架联合施加全局与局部嵌入一致性约束。在ChestX-ray14、CheXpert、Shenzhen和RSNA Pneumonia四个分类任务上，SwinV1-B backbone的PEAC相对ImageNet-21K全监督初始化分别提高1.46、0.87、3.16和1.24个百分点，也优于同backbone的ImageNet自监督模型和POPAR；在JSRT器官分割上，PEAC与ImageNet-1K全监督预训练相当，并在心脏分割上比POPAR高1.54个百分点。消融实验表明，网格匹配使局部一致性训练更稳定，全局嵌入一致性在多种基础方法上带来1.60至4.08个百分点的提升；局部嵌入一致性对分类指标的增益较小，但明显提高了图像块嵌入对不同解剖结构的区分度。
 
 PEAC约束的是同一位置在不同视图下嵌入的一致性，尚未涉及部分与整体之间的关系。下一章将在此基础上研究跨尺度图像块嵌入的组合与分解，使模型学习解剖结构的层级组织。

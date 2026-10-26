@@ -227,7 +227,7 @@ VLP模型不经任何目标任务训练，直接衡量文本引导的迁移能�
 结果先对多次运行以及不同数据集中的同一疾病取平均，再将含义相同的标签合并为23类，最后对各疾病等权平均。PG和Dice@opt衡量的是热图与专家标注的重合程度。热图既取决于模型本身，也取决于生成热图的方法（Grad-CAM或VLP模型官方推理流程给出的响应图），因此这两项指标反映的是模型与热图生成方法的组合表现\cite{saporta2022benchmarking}。
 
 \paragraph{校准}
-校准在14类统一疾病上评价，采用期望校准误差（expected calibration error，ECE）、有符号校准误差（signed calibration error）和Brier分数（Brier score）\cite{hwang2020recalibration,rajaraman2022calibration,sambyal2023calibration}。对每个模型、来源数据集和疾病按one-vs-rest方式计算，并在各来源测试集内部分别计算，以免混合不同患病率机构的概率。将$N$个预测$p_i$按置信度分入$M=15$个等宽区间$B_1,\dots,B_M$，ECE为
+校准在14类统一疾病上评价，采用期望校准误差（expected calibration error，ECE）、有符号校准误差（signed calibration error）和Brier分数（Brier score）\cite{hwang2020recalibration,rajaraman2022calibration,sambyal2023calibration}。校准指标对每个模型、每个数据集和每种疾病分别计算，每种疾病单独作为一个二分类问题处理。不同数据集来自不同机构，疾病患病率差异较大，若将它们的预测合并后再计算，会掩盖各数据集各自的校准偏差，因此校准只在各数据集的测试集内部计算。将$N$个预测$p_i$按置信度分入$M=15$个等宽区间$B_1,\dots,B_M$，ECE为
 \begin{equation}
  \mathrm{ECE}=\sum_{m=1}^{M}\frac{|B_m|}{N}
  \left|\frac1{|B_m|}\sum_{i\in B_m}p_i-\frac1{|B_m|}\sum_{i\in B_m}y_i\right|,

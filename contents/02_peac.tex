@@ -337,12 +337,12 @@ ResNet-50 & DiRA$_{\text{MoCo-v2}}$ & \second{77.55} & \second{78.74} & \second{
 \begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{llccc}
 \toprule
-预训练方法 & 预训练数据 & 肺 & 心脏 & 锁骨 \\
+预训练数据 & 预训练方法 & 肺 & 心脏 & 锁骨 \\
 \midrule
-随机初始化 & -- & 97.48$\pm$0.08 & 92.87$\pm$1.31 & 87.52$\pm$1.78 \\
-全监督 & ImageNet-1K & \nsig\best{97.99$\pm$0.01} & \nsig\second{95.12$\pm$0.08} & \nsig\second{92.18$\pm$0.02} \\
-POPAR & ChestX-ray14 & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
-\oursrow PEAC & ChestX-ray14 & \nsig\second{97.97$\pm$0.01} & \nsig\best{95.21$\pm$0.02} & \nsig\best{92.19$\pm$0.04} \\
+-- & 随机初始化 & 97.48$\pm$0.08 & 92.87$\pm$1.31 & 87.52$\pm$1.78 \\
+ImageNet-1K & 全监督 & \nsig\best{97.99$\pm$0.01} & \nsig\second{95.12$\pm$0.08} & \nsig\second{92.18$\pm$0.02} \\
+ChestX-ray14 & POPAR & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
+\oursrow ChestX-ray14 & PEAC & \nsig\second{97.97$\pm$0.01} & \nsig\best{95.21$\pm$0.02} & \nsig\best{92.19$\pm$0.04} \\
 \bottomrule
 \end{tabular}
 \endgroup

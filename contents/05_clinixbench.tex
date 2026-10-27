@@ -7,7 +7,7 @@
 
 现有的胸片基础模型（foundation model）评价在三个方面存在不足。其一，评价设定不统一。视觉语言模型（vision-language model，VLM）通常直接以零样本（zero-shot）推理评价，监督与自监督（self-supervised learning，SSL）编码器则通常在训练线性分类头或微调整个网络后再评价。三种评价方式衡量的能力不同，把不同方式下的结果直接放在一起比较，就无法区分性能差异是由预训练表征造成的，还是由下游迁移设定造成的。其二，公平性、鲁棒性（robustness）、空间定位（visual grounding）和校准（calibration）等属性多被分别研究，很少在相同的模型和迁移设定下一并评价。其三，常规基准通常在固定且较大的标注量下评价模型，难以反映在新疾病刚出现、本地标注逐步积累的早期，模型能多快、多稳定地达到可用水平。
 
-本章关注的问题是：同一预训练模型在不同的下游迁移设定（adaptation protocol）和标注量下，各维度上的表现与排序如何变化。据此，本章构建胸片基础模型多维评估基准CliniXBench，在视觉语言、监督和自监督三类共14个公开模型、8个公开数据集和36类疾病上，区分零样本推理（zero-shot inference）、线性探测（linear probing，LP）和全量微调（full fine-tuning，FT）三种迁移设定，并从分类性能（discrimination）、亚组公平性（subgroup fairness）、鲁棒性、空间定位、校准和标注效率（data-accrual resilience，即随标注量逐步增加时，模型性能提升的速度与稳定性）六个维度进行统一评估。所有模型使用相同的预处理流程、固定的下游划分和相同的随机种子（random seed）。
+本章关注的问题是：同一预训练模型在不同的下游迁移设定（adaptation protocol）和标注量下，各维度上的表现与排序如何变化。据此，本章构建面向临床可靠性的胸片基础模型评估基准（Clinical X-ray Benchmark，CliniXBench），在视觉语言、监督和自监督三类共14个公开模型、8个公开数据集和36类疾病上，区分零样本推理（zero-shot inference）、线性探测（linear probing，LP）和全量微调（full fine-tuning，FT）三种迁移设定，并从分类性能（discrimination）、亚组公平性（subgroup fairness）、鲁棒性、空间定位、校准和标注效率（data-accrual resilience，即随标注量逐步增加时，模型性能提升的速度与稳定性）六个维度进行统一评估。所有模型使用相同的预处理流程、固定的下游划分和相同的随机种子（random seed）。
 
 本章的主要工作如下：
 

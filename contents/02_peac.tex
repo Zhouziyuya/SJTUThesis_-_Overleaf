@@ -14,7 +14,7 @@
 
 现有自监督方法大多在图像层面定义训练目标。BYOL\cite{grill2020bootstrap}、DINO\cite{caron2021emerging}等方法使同一影像两个视图的全局表征保持一致，但全局表征通常由局部特征池化得到，池化结果相同的两组局部特征在空间组织上仍可能差别很大，局部结构因而得不到直接约束。VICRegL\cite{expand-vicregl}、DenseCL\cite{wang2021dense}等局部自监督方法将一致性约束施加到特征图或图像块（patch）层面，这时需要先确定两个视图中哪些位置相互对应。依据特征相似度或空间近邻确定的对应会随训练变化，在表征尚未稳定的训练初期，外观相近而位置不同的图像块容易被配成正样本对，误配又会被一致性损失进一步强化。
 
-两个视图取自同一张影像，它们的相对位置在裁剪时就已确定，这一几何信息可以直接作为局部对应的依据。基于这一观察，本章提出PEAC（patch embedding of anatomical consistency）。PEAC先将影像划分为图像块网格，并令两个视图的起点落在网格节点上，重叠区域内的图像块即可按网格索引一一对应，本章称之为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC的学生分支采用图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项代理任务（pretext task）\cite{pang2025popar}；同时，PEAC引入以指数移动平均（exponential moving average，EMA）更新的教师分支。借助教师分支，PEAC同时对两个视图之间施加全局嵌入一致性（global embedding consistency）约束，对重叠图像块之间施加局部嵌入一致性（local embedding consistency）约束。
+两个视图取自同一张影像，它们的相对位置在裁剪时就已确定，这一几何信息可以直接作为局部对应的依据。基于这一观察，本章提出全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency，PEAC）。PEAC先将影像划分为图像块网格，并令两个视图的起点落在网格节点上，重叠区域内的图像块即可按网格索引一一对应，本章称之为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC的学生分支采用图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项代理任务（pretext task）\cite{pang2025popar}；同时，PEAC引入以指数移动平均（exponential moving average，EMA）更新的教师分支。借助教师分支，PEAC同时对两个视图之间施加全局嵌入一致性（global embedding consistency）约束，对重叠图像块之间施加局部嵌入一致性（local embedding consistency）约束。
 
 本章的主要工作如下：
 

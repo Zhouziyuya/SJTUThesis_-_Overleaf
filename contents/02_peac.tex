@@ -313,13 +313,13 @@ PEAC与PEAC$^{-1}$使用同一预训练模型，仅下游微调分辨率不同�
 \begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{llccc}
 \toprule
-预训练方法 & Backbone & 25\% & 50\% & 100\% \\
+Backbone & 预训练方法 & 25\% & 50\% & 100\% \\
 \midrule
-MoCo v2 & ResNet-50 & 74.71 & 76.89 & 80.36 \\
-Barlow Twins & ResNet-50 & 76.23 & 77.59 & 80.45 \\
-SimSiam & ResNet-50 & 73.05 & 75.20 & 79.62 \\
-DiRA$_{\text{MoCo-v2}}$ & ResNet-50 & \second{77.55} & \second{78.74} & \second{81.12} \\
-\oursrow PEAC & SwinV1-B & \best{77.78} & \best{79.29} & \best{82.78} \\
+ResNet-50 & MoCo v2 & 74.71 & 76.89 & 80.36 \\
+ResNet-50 & Barlow Twins & 76.23 & 77.59 & 80.45 \\
+ResNet-50 & SimSiam & 73.05 & 75.20 & 79.62 \\
+ResNet-50 & DiRA$_{\text{MoCo-v2}}$ & \second{77.55} & \second{78.74} & \second{81.12} \\
+\oursrow SwinV1-B & PEAC & \best{77.78} & \best{79.29} & \best{82.78} \\
 \bottomrule
 \end{tabular}
 \endgroup

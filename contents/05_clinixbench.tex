@@ -242,22 +242,26 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 线性探测、全量微调和标注效率实验均使用同一组5个随机种子；零样本预测是确定性的，重复实验的结果相同。各模型共享划分与种子。秩相关采用Spearman $\rho$\cite{spearman1904proof}。不同随机种子之间的标准差主要反映训练过程的随机性，不反映测试样本抽样带来的不确定性。
 
 \FloatBarrier
+% \section{实验结果与分析}\label{sec:clinix-exp}
+% 本节围绕以下问题展开：
+
+% （1）三种迁移设定下，模型的分类性能排序是否一致（第\ref{sec:clinix-disc}节）？
+
+% （2）亚组差异与总体分类性能之间是什么关系，是否随迁移设定改变（第\ref{sec:clinix-fair}节）？
+
+% （3）冻结表征上测得的鲁棒性在全量微调后能否保持（第\ref{sec:clinix-robust}节）？
+
+% （4）空间定位的模型排序是否与分类性能排序一致（第\ref{sec:clinix-ground}节）？
+
+% （5）线性探测与全量微调能否使模型输出的概率与实际阳性率相符（第\ref{sec:clinix-calib}节）？
+
+% （6）低标注阶段的排序与稳定性能否由高标注阶段推断（第\ref{sec:clinix-accrual}节）？
+
+% （7）各维度之间存在怎样的权衡（第\ref{sec:clinix-tradeoff}节）？
+
 \section{实验结果与分析}\label{sec:clinix-exp}
-本节围绕以下问题展开：
+为更全面地剖析视觉预训练模型在临床落地场景中的综合表现，本节突破单一精度指标的局限，从七个关键评测维度展开了系统的实证研究。在基础判别与群体公平性方面，第\ref{sec:clinix-disc}节首先考察了不同模型在三种迁移设定下的分类性能排序是否保持一致，第\ref{sec:clinix-fair}节则进一步探究了亚组间的公平性差异与总体分类性能之间的内在关联及其随迁移设定的演化规律；在模型可靠性与可解释性方面，第\ref{sec:clinix-robust}节检验了基于冻结表征测得的抗干扰鲁棒性在全量微调后能否得以维持，第\ref{sec:clinix-ground}节对比了模型的病灶空间定位能力排序与分类性能排序的一致性，第\ref{sec:clinix-calib}节则评估了线性探测与全量微调下的模型概率校准度（即预测概率与实际阳性率的吻合程度）；在此基础上，从动态数据规模与全局视角出发，第\ref{sec:clinix-accrual}节探讨了低标注数据阶段的性能排序与训练稳定性能否由高标注阶段的表现直接外推，最后第\ref{sec:clinix-tradeoff}节综合审视了上述各评测维度之间存在的内在冲突与性能权衡。
 
-（1）三种迁移设定下，模型的分类性能排序是否一致（第\ref{sec:clinix-disc}节）？
-
-（2）亚组差异与总体分类性能之间是什么关系，是否随迁移设定改变（第\ref{sec:clinix-fair}节）？
-
-（3）冻结表征上测得的鲁棒性在全量微调后能否保持（第\ref{sec:clinix-robust}节）？
-
-（4）空间定位的模型排序是否与分类性能排序一致（第\ref{sec:clinix-ground}节）？
-
-（5）线性探测与全量微调能否使模型输出的概率与实际阳性率相符（第\ref{sec:clinix-calib}节）？
-
-（6）低标注阶段的排序与稳定性能否由高标注阶段推断（第\ref{sec:clinix-accrual}节）？
-
-（7）各维度之间存在怎样的权衡（第\ref{sec:clinix-tradeoff}节）？
 
 \subsection{分类性能与迁移设定差异}\label{sec:clinix-disc}
 本节比较各模型在9个评价设置上的平均AUC，并考察模型排序是否随迁移设定改变。图\ref{fig:clinix-discrimination-all}给出各模型在三种迁移设定下的分类结果。下面先分析零样本推理，再分析线性探测与全量微调。

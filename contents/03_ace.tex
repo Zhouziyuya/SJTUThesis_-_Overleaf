@@ -228,8 +228,11 @@ ACE-v2包含三个学习目标，其输入构造与损失尺度各不相同。�
 
 
 \FloatBarrier
+% \section{实验结果与分析}\label{sec:ace-exp}
+% 实验围绕四个问题展开：（1）三个学习目标是否使表征具备了相应的属性（第\ref{sec:ace-learned}节）；（2）表征是否具备训练中未经直接监督的解剖性质（第\ref{sec:ace-emergent}节）；（3）表征在下游任务和有限标注下的迁移效果如何（第\ref{sec:ace-transfer}节、第\ref{sec:ace-weak}节）；（4）各学习目标、整合方式与高斯平滑分别起什么作用（第\ref{sec:ace-ablation}节）。
 \section{实验结果与分析}\label{sec:ace-exp}
-实验围绕四个问题展开：（1）三个学习目标是否使表征具备了相应的属性（第\ref{sec:ace-learned}节）；（2）表征是否具备训练中未经直接监督的解剖性质（第\ref{sec:ace-emergent}节）；（3）表征在下游任务和有限标注下的迁移效果如何（第\ref{sec:ace-transfer}节、第\ref{sec:ace-weak}节）；（4）各学习目标、整合方式与高斯平滑分别起什么作用（第\ref{sec:ace-ablation}节）。
+为深入检验ACE框架的表征学习能力与下游泛化价值，本节从特征属性验证、下游任务迁移及模块消融等维度展开了全面的实验评估。首先，第\ref{sec:ace-learned}节定量验证了三项预训练学习目标是否成功赋予了视觉表征预期的几何与语义属性；其次，第\ref{sec:ace-emergent}节进一步探索了表征的涌现特性（emergent properties），即模型是否自发捕获了预训练阶段未经显式监督的解剖结构性质；再次，第\ref{sec:ace-transfer}节与第\ref{sec:ace-weak}节分别在常规微调与标注受限（弱监督/少样本）设定下，广泛评估了所学表征在多项下游任务中的迁移效果；最后，第\ref{sec:ace-ablation}节通过系统的消融实验，逐一剖析了各学习目标、特征整合机制以及高斯平滑策略对模型性能的具体贡献。
+
 
 \subsection{实验设置}\label{sec:ace-setup}
 \paragraph{预训练数据与模型版本}
@@ -805,7 +808,7 @@ Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
 \begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{l|ccc}
 \toprule
-变体 & ChestX-ray14 AUC & SIIM Dice & JSRT心脏Dice \\
+不同变体 & ChestX-ray14 AUC & SIIM Dice & JSRT心脏Dice \\
 \midrule
 一致性，无高斯平滑 & 81.07$\pm$0.10 & 78.82$\pm$0.26 & 94.13$\pm$0.17 \\
 一致性 & \best{81.68$\pm$0.11} & \best{79.27$\pm$0.13} & \best{94.67$\pm$0.10} \\

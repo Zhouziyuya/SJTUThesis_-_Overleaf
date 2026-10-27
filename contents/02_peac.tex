@@ -130,8 +130,11 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 \end{algorithm}
 
 \FloatBarrier
+% \section{实验结果与分析}\label{sec:peac-exp}
+% 本节的实验围绕三个问题展开：PEAC预训练的编码器能否在胸片分类与分割任务上取得更好的迁移性能（第\ref{sec:peac-transfer}节和第\ref{sec:peac-limited}节）；网格匹配、全局嵌入一致性和局部嵌入一致性各自起什么作用（第\ref{sec:peac-ablation}节）；预训练得到的图像块嵌入是否刻画了跨患者共享的解剖结构（第\ref{sec:peac-vis}节）。
 \section{实验结果与分析}\label{sec:peac-exp}
-本节的实验围绕三个问题展开：PEAC预训练的编码器能否在胸片分类与分割任务上取得更好的迁移性能（第\ref{sec:peac-transfer}节和第\ref{sec:peac-limited}节）；网格匹配、全局嵌入一致性和局部嵌入一致性各自起什么作用（第\ref{sec:peac-ablation}节）；预训练得到的图像块嵌入是否刻画了跨患者共享的解剖结构（第\ref{sec:peac-vis}节）。
+为系统评估PEAC预训练方法的有效性，本节从表征迁移能力、模块消融以及特征可视化三个层面展开实验分析。首先，第\ref{sec:peac-transfer}节与第\ref{sec:peac-limited}节分别在全量数据微调和标注数据受限（数据高效）两种设定下，全面测试了PEAC预训练编码器在胸片疾病分类与器官分割任务上的下游迁移性能；其次，第\ref{sec:peac-ablation}节通过详尽的消融实验，定量剖析了网格匹配机制、全局嵌入一致性与局部嵌入一致性对最终性能的具体贡献；最后，第\ref{sec:peac-vis}节对预训练所得的局部图像块嵌入（patch embeddings）进行了可视化与定性分析，以验证模型是否有效刻画了跨患者共享的解剖结构规律。
+
 
 \subsection{实验设置}
 \paragraph{数据集与评价指标}
@@ -367,7 +370,7 @@ POPAR & ChestX-ray14 & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
 \end{figure}
 
 \paragraph{全局嵌入一致性}
-表\ref{tab:peac-increment}的前三组比较在不同基础方法上加入教师分支与全局嵌入一致性的效果。三种基础方法在三个下游任务上的结果均有提高，幅度为1.60$\sim$4.08个百分点：SimMIM分别提高2.33、4.08和1.96个百分点；仅含图像块顺序预测的POPAR$_{od}^{-2}$在ChestX-ray14上由78.58提高到81.13；完整的POPAR$^{-2}$分别提高1.81、1.81和1.60个百分点。由于全局嵌入一致性需要教师分支才能计算，表中未将二者的作用分开。
+表\ref{tab:peac-increment}的前三组比较在不同基础方法上加入教师分支与全局嵌入一致性的效果。三种基础方法在三个下游任务上的结果均有提高，幅度为1.60$\sim$4.08个百分点：SimMIM分别提高2.33、4.08和1.96个百分点；仅含图像块顺序预测的POPAR$_{od}^{-2}$在ChestX-ray14上由78.58\%提高到81.13\%；完整的POPAR$^{-2}$分别提高1.81、1.81和1.60个百分点。由于全局嵌入一致性需要教师分支才能计算，表中未将二者的作用分开。
 
 \paragraph{局部嵌入一致性}
 局部嵌入一致性同样带来提升，但幅度明显小于全局嵌入一致性（表\ref{tab:peac-increment}后三组）。在VICRegL上采用网格匹配的局部一致性，三个任务分别提高0.26、0.92和0.59个百分点（与图\ref{fig:peac-grid-stability}为同一组实验）；在SimMIM$_{(g)}$基础上加入局部嵌入一致性，分别提高0.25、0.75和0.30个百分点；从完整PEAC中去掉局部嵌入一致性，分别下降0.11、0.24和0.21个百分点。最后一组的差值均小于对应的标准差，在5次重复下难以认定为显著差异。此外，SimMIM$_{(g,l)}$在Shenzhen上的AUC（97.86\%）高于完整PEAC（97.39\%），二者的预训练与微调分辨率均为$448\times448$。综合来看，局部嵌入一致性对图像级分类的直接贡献有限，其作用在第\ref{sec:peac-vis}节的表征分析中体现得更为明显。
@@ -381,7 +384,7 @@ POPAR & ChestX-ray14 & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llcccccc ccc}
 \toprule
-\multirow{2}{*}{方法} & \multirow{2}{*}{Backbone} & \multicolumn{2}{c}{图像变换} & \multicolumn{2}{c}{POPAR损失} & \multicolumn{2}{c}{PEAC损失} & \multicolumn{3}{c}{下游任务} \\
+\multirow{2}{*}{预训练方法} & \multirow{2}{*}{Backbone} & \multicolumn{2}{c}{图像变换} & \multicolumn{2}{c}{POPAR损失} & \multicolumn{2}{c}{PEAC损失} & \multicolumn{3}{c}{下游任务} \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-11}
  & & OD & AD & $\mathcal L_{\mathrm{oc}}$ & $\mathcal L_{\mathrm{ar}}$ & $\mathcal L_G$ & $\mathcal L_L$ & ChestX-ray14 & Shenzhen & RSNA \\
 \midrule

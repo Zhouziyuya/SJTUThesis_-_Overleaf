@@ -75,7 +75,7 @@ HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（�
 DA-MoE解码器由$N$层级联构成，每层包含两条并行路径：共享路径学习与数据集无关的跨模态语义，来源特异专家路径（下文简称专家路径）用于刻画与来源相关的分布差异。专家路径由按数据集分配的LoRA低秩残差模块构成，下文称为LoRA专家，简称专家。
 
 \paragraph{共享路径}
-共享路径在疾病查询与视觉词元之间进行cross-attention。第1层的查询来自文本嵌入$\mathbf F_t$，之后各层的查询由上一层的共享输出更新，键和值始终为视觉词元：
+共享路径在疾病查询与视觉词元之间计算交叉注意力（cross-attention）。第1层的查询来自文本嵌入$\mathbf F_t$，之后各层的查询由上一层的共享输出更新，键和值始终为视觉词元：
 \begin{equation}
  \mathbf F_s^{(l)}=\operatorname{Attn}\bigl(\mathbf F_s^{(l-1)}\mathbf W_q,\ \mathbf F_v\mathbf W_k,\ \mathbf F_v\mathbf W_v\bigr)\mathbf W_o,
  \quad \mathbf F_s^{(0)}=\mathbf F_t,
@@ -351,7 +351,7 @@ RadZero & \second{0.572} & \second{0.392} & 0.765 & 0.446 & \second{0.210} & \be
 \tablenote{指标越大越好，取值范围为$[0,1]$。PG为Pointing Game准确率。所有方法均不使用目标数据集的像素级或框级标注进行训练。}
 \end{table}
 
-HarMoE在8项定位指标中的5项取得最优。训练中没有使用任何边界框或掩码标注，用于定位的注意力图直接取自仅以图像级疾病标签训练的cross-attention。ChestX-ray14上，HarMoE的PG由RadZero的0.572提高到0.620，Dice为0.394，与RadZero（0.392）接近；RSNA上，HarMoE的PG和Dice分别为0.847和0.521，高于次优CARZero的0.837和0.505。SIIM-ACR上，HarMoE的PG为0.221，略高于RadZero（0.210），Dice为0.156，略低于RadZero（0.163）；COVID-QU-Ex上，HarMoE的PG和Dice分别为0.647和0.422，均低于RadZero的0.688和0.458。在COVID-19感染区域的定位上，RadZero的PG与Dice仍占优；在气胸定位上，HarMoE的PG略高，RadZero仅在Dice上略占优。
+HarMoE在8项定位指标中的5项取得最优。训练中没有使用任何边界框或掩码标注，用于定位的注意力图直接取自仅以图像级疾病标签训练的交叉注意力。ChestX-ray14上，HarMoE的PG由RadZero的0.572提高到0.620，Dice为0.394，与RadZero（0.392）接近；RSNA上，HarMoE的PG和Dice分别为0.847和0.521，高于次优CARZero的0.837和0.505。SIIM-ACR上，HarMoE的PG为0.221，略高于RadZero（0.210），Dice为0.156，略低于RadZero（0.163）；COVID-QU-Ex上，HarMoE的PG和Dice分别为0.647和0.422，均低于RadZero的0.688和0.458。在COVID-19感染区域的定位上，RadZero的PG与Dice仍占优；在气胸定位上，HarMoE的PG略高，RadZero仅在Dice上略占优。
 
 图\ref{fig:harmoe-attention-full}给出四种病变的注意力图。已有方法的注意力往往弥散或落在背景区域，HarMoE的注意力更集中，与病变的解剖范围更吻合，这在肺不张、胸腔积液等弥漫性病变以及结节、气胸等较小病灶上尤为明显。
 

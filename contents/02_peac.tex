@@ -3,7 +3,7 @@
 % 数值取自PEAC论文（zzy_papers/PEAC_arXiv_BMVC/main.tex及附录）。
 \chapter{基于全局与局部一致性的解剖表征学习}\label{chap:peac}
 \section{引言}\label{sec:peac-intro}
-同一成像协议采集的胸片具有相对稳定的解剖布局。如图\ref{fig:peac-motivation}(a)所示，左右肺、心脏和膈肌等较大结构决定影像的整体形态，棘突、锁骨、主支气管和胸廓骨性结构等较小结构提供局部参照；不同性别、体型的患者之间，这些结构的相对位置大体一致，形态则存在个体差异。胸部疾病的表现同样有大有小，既有局灶性改变，也有累及较大范围的弥漫性改变，如图\ref{fig:peac-motivation}(b)中的肿块、浸润和肺不张。面向胸片的预训练表征因此需要同时刻画整体结构，并对局部区域给出可区分的描述。
+遵循同一成像协议采集的胸片具有相对稳定的解剖空间布局。如图\ref{fig:peac-motivation}(a)所示，左右肺野、心脏和膈肌等较大结构决定了影像的整体轮廓，而棘突、锁骨、主支气管及胸廓骨性结构等较小结构则提供了细粒度的局部空间参照；在不同性别与体型的患者之间，上述解剖结构的相对拓扑位置大体保持一致，但在具体形态上则呈现出个体差异。与此同时，胸部疾病在影像学上的表现同样跨越多个尺度，既包含局灶性病变，也涵盖累及广泛区域的弥漫性改变（如图\ref{fig:peac-motivation}(b)中方框所示的肿块、浸润和肺不张）。因此，面向胸片的视觉预训练表征不仅需要从宏观上刻画整体解剖布局，还必须对局部解剖区域提供具有高判别力的细粒度描述。
 
 \begin{figure}[htbp]
 \centering
@@ -12,9 +12,10 @@
 \label{fig:peac-motivation}
 \end{figure}
 
-现有自监督方法大多在图像层面定义训练目标。BYOL\cite{grill2020bootstrap}、DINO\cite{caron2021emerging}等方法使同一影像两个视图的全局表征保持一致，但全局表征通常由局部特征池化得到，池化结果相同的两组局部特征在空间组织上仍可能差别很大，局部结构因而得不到直接约束。VICRegL\cite{expand-vicregl}、DenseCL\cite{wang2021dense}等局部自监督方法将一致性约束施加到特征图或图像块（patch）层面，这时需要先确定两个视图中哪些位置相互对应。依据特征相似度或空间近邻确定的对应会随训练变化，在表征尚未稳定的训练初期，外观相近而位置不同的图像块容易被配成正样本对，误配又会被一致性损失进一步强化。
+然而，现有的自监督预训练方法大多仅在全局图像层面定义优化目标。例如，BYOL\cite{grill2020bootstrap}、DINO\cite{caron2021emerging}等方法旨在拉近同一影像两个增强视图的全局表征，但此类全局表征通常由局部特征图经空间池化（pooling）聚合而成；由于池化操作会抹平空间维度，即便两组局部特征在空间组织上存在显著差异，其池化后的全局特征仍可能高度相似，导致局部解剖结构无法得到直接且有效的约束。为弥补这一不足，VICRegL\cite{expand-vicregl}、DenseCL\cite{wang2021dense}等局部自监督方法尝试将一致性约束细化至特征图或图像块（patch）层面，但这首先需要在两个视图之间建立准确的局部位置对应关系。现有策略大多依赖特征相似度或空间近邻搜索来动态推断对应关系；然而，这种匹配结果会随训练进程剧烈波动——尤其在表征尚未收敛的训练初期，外观相似但分属不同解剖位置的图像块极易被误配为正样本对（例如左右对称的肋骨区域），而这种错误的匹配关系又会被随后的一致性损失进一步强化，从而陷入误差累积的恶性循环。
 
-两个视图取自同一张影像，它们的相对位置在裁剪时就已确定，这一几何信息可以直接作为局部对应的依据。基于这一观察，本章提出全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency，PEAC）。PEAC先将影像划分为图像块网格，并令两个视图的起点落在网格节点上，重叠区域内的图像块即可按网格索引一一对应，本章称之为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC的学生分支采用图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项代理任务（pretext task）\cite{pang2025popar}；同时，PEAC引入以指数移动平均（exponential moving average，EMA）更新的教师分支。借助教师分支，PEAC同时对两个视图之间施加全局嵌入一致性（global embedding consistency）约束，对重叠图像块之间施加局部嵌入一致性（local embedding consistency）约束。
+
+事实上，由于两个增强视图均裁剪自同一张原始影像，它们之间的相对空间位置在裁剪发生时便已完全确定；这一精确的几何先验可直接作为建立局部对应关系的可靠依据。基于这一核心洞察，本章提出全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency, PEAC）。PEAC首先将原始影像划分为规则的图像块网格，并严格约束两个视图的裁剪起点落在网格节点上；如此一来，两视图重叠区域内的图像块即可直接按照网格索引实现精确的一一对应，本章将这一机制称为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC在学生分支中引入了图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项重构类代理任务（pretext task）\cite{pang2025popar}以捕捉局部上下文；同时，构建了以指数移动平均（exponential moving average, EMA）机制更新的教师分支。借助教师—学生架构，PEAC得以在两个视图之间施加全局嵌入一致性（global embedding consistency）约束，并在重叠区域的对应图像块之间施加精确的局部嵌入一致性（local embedding consistency）约束。
 
 本章的主要工作如下：
 
@@ -24,7 +25,7 @@
 
 （3）在四个胸部疾病分类任务和JSRT器官分割任务上评估迁移性能，通过消融实验检验网格匹配与两类一致性的作用，并通过跨患者解剖对应、解剖标志点（landmark）嵌入分布和零样本（zero-shot）协同分割分析所学表征。
 
-本章其余部分安排如下：第\ref{sec:peac-method}节介绍PEAC方法；第\ref{sec:peac-exp}节给出实验设置与结果；第\ref{sec:peac-summary}节总结本章。
+本章其余部分的结构安排如下：第\ref{sec:peac-method}节详细阐述PEAC的方法设计与实现细节；第\ref{sec:peac-exp}节展示实验设置、下游迁移评估与表征分析结果；第\ref{sec:peac-summary}节对本章内容进行总结。
 
 \FloatBarrier
 \section{方法}\label{sec:peac-method}

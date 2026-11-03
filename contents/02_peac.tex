@@ -15,7 +15,7 @@
 然而，现有的自监督预训练方法大多仅在全局图像层面定义优化目标。例如，BYOL\cite{grill2020bootstrap}、DINO\cite{caron2021emerging}等方法旨在拉近同一影像两个增强视图的全局表征，但此类全局表征通常由局部特征图经空间池化（pooling）聚合而成；由于池化操作会抹平空间维度，即便两组局部特征在空间组织上存在显著差异，其池化后的全局特征仍可能高度相似，导致局部解剖结构无法得到直接且有效的约束。为弥补这一不足，VICRegL\cite{expand-vicregl}、DenseCL\cite{wang2021dense}等局部自监督方法尝试将一致性约束细化至特征图或图像块（patch）层面，但这首先需要在两个视图之间建立准确的局部位置对应关系。现有策略大多依赖特征相似度或空间近邻搜索来动态推断对应关系；然而，这种匹配结果会随训练进程剧烈波动——尤其在表征尚未收敛的训练初期，外观相似但分属不同解剖位置的图像块极易被误配为正样本对（例如左右对称的肋骨区域），而这种错误的匹配关系又会被随后的一致性损失进一步强化，从而陷入误差累积的恶性循环。
 
 
-事实上，由于两个增强视图均裁剪自同一张原始影像，它们之间的相对空间位置在裁剪发生时便已完全确定；这一精确的几何先验可直接作为建立局部对应关系的可靠依据。基于这一核心洞察，本章提出全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency, PEAC）。PEAC首先将原始影像划分为规则的图像块网格，并严格约束两个视图的裁剪起点落在网格节点上；如此一来，两视图重叠区域内的图像块即可直接按照网格索引实现精确的一一对应，本章将这一机制称为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC在学生分支中引入了图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项重构类代理任务（pretext task）\cite{pang2025popar}以捕捉局部上下文；同时，构建了以指数移动平均（exponential moving average, EMA）机制更新的教师分支。借助教师—学生架构，PEAC得以在两个视图之间施加全局嵌入一致性（global embedding consistency）约束，并在重叠区域的对应图像块之间施加精确的局部嵌入一致性（local embedding consistency）约束。
+事实上，由于两个增强视图均裁剪自同一张原始影像，它们之间的相对空间位置在裁剪发生时便已完全确定；这一精确的几何先验可直接作为建立局部对应关系的可靠依据。基于这一核心洞察，本章提出全局—局部解剖一致性预训练框架（PEAC）。PEAC首先将原始影像划分为规则的图像块网格，并严格约束两个视图的裁剪起点落在网格节点上；如此一来，两视图重叠区域内的图像块即可直接按照网格索引实现精确的一一对应，本章将这一机制称为稳定网格匹配（stable grid-based matching，下文简称网格匹配）。在此基础上，PEAC在学生分支中引入了图像块顺序预测（patch order classification）与外观恢复（patch appearance restoration）两项重构类代理任务（pretext task）\cite{pang2025popar}以捕捉局部上下文；同时，构建了以指数移动平均（exponential moving average, EMA）机制更新的教师分支。借助教师—学生架构，PEAC得以在两个视图之间施加全局嵌入一致性（global embedding consistency）约束，并在重叠区域的对应图像块之间施加精确的局部嵌入一致性（local embedding consistency）约束。
 
 本章的主要工作如下：
 

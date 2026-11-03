@@ -20,7 +20,7 @@
  \bigl[\mathcal L_{\mathrm{pre}}(I;\theta)\bigr],
  \label{eq:intro-pretrain}
 \end{equation}
-随后在目标任务数据$\mathcal D_t$上学习$h_{\phi_t}\circ f_\theta$。本文各章分别从监督目标的来源、数据的组织方式和评价条件三方面拓展式\eqref{eq:intro-pretrain}的框架：第二章的全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency，PEAC）与第三章的组合分解解剖一致性预训练框架（Anatomically Consistent Embeddings，ACE）及其扩展版本多目标循环解剖一致性预训练框架（ACE-v2）研究如何从影像自身构造$\mathcal L_{\mathrm{pre}}$；第四章的多源协调混合专家模型（Harmonized Mixture-of-Experts，HarMoE）研究来源不同且标签不完整时如何定义有效监督；第五章的面向临床可靠性的胸片基础模型评估基准（Clinical X-ray Benchmark，CliniXBench）研究在不同下游迁移设定下如何公平、全面地评价预训练模型。
+随后在目标任务数据$\mathcal D_t$上学习$h_{\phi_t}\circ f_\theta$。本文各章分别从监督目标的来源、数据的组织方式和评价条件三方面拓展式\eqref{eq:intro-pretrain}的框架：第二章的全局—局部解剖一致性预训练框架（PEAC）与第三章的组合分解解剖一致性预训练框架（ACE）及其扩展版本多目标循环解剖一致性预训练框架（ACE-v2）研究如何从影像自身构造$\mathcal L_{\mathrm{pre}}$；第四章的多源协调混合专家模型（HarMoE）研究来源不同且标签不完整时如何定义有效监督；第五章的面向临床可靠性的胸片基础模型评估基准（CliniXBench）研究在不同下游迁移设定下如何公平、全面地评价预训练模型。
 
 本文的研究意义在于：一方面，利用胸片中相对稳定的解剖结构构造自监督信号，在缺少精细标注时学习可迁移的表征，并使只有疾病标签的数据集也能用于视觉语言预训练（vision-language pre-training，VLP），扩大可用的训练数据；另一方面，在统一的迁移设定下从分类性能、公平性、鲁棒性、定位和校准等多个维度评价胸片基础模型，为实际应用中的模型选择提供参考。本文以二维胸部X射线影像为研究对象，文中的解剖先验指统计上相对稳定的空间与层级关系，临床可靠性指在公开数据上评测的分类性能、公平性、鲁棒性、定位和校准等指标。
 

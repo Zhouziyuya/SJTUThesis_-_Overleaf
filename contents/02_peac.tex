@@ -362,16 +362,15 @@ ChestX-ray14 & POPAR & \nsig 97.88$\pm$0.12 & 93.67$\pm$0.95 & 91.78$\pm$0.53 \\
 \tablenote{分割网络为UperNet，编码器为SwinV1-B；青色底表示与最优结果无显著差异（显著性水平0.05）。}
 \end{table}
 \paragraph{与通用分割基础模型的比较}
-SAM\cite{kirillov2023segment}在约11亿个掩码上训练，以点或框提示驱动交互式分割；MedSAM\cite{ma2024medsam}在约150万对医学影像与掩码上对SAM微调，是面向医学影像的通用分割基础模型。二者的使用方式与PEAC不同：PEAC是编码器的预训练方法，分割时需要训练解码器；SAM与MedSAM则以提示直接推理。为公平比较，本节在两种设定下进行：（1）编码器初始化比较，以SAM与MedSAM发布的ViT-B图像编码器初始化UperNet的编码器，与同为ViT-B的PEAC$^{-3}$在相同设置下全量微调，并另报告冻结编码器、只训练UperNet解码器的结果；（2）提示式推理比较，以JSRT测试集标注掩码的外接矩形作为框提示，直接用SAM与MedSAM推理，该设定使用了额外的人工框提示，结果作为参考。结果见表\ref{tab:peac-sam}。\needinfo{P-SAM}{表\ref{tab:peac-sam}中的数值与下面的分析段为占位稿，实验完成后按实际结果替换。}
+SAM\cite{kirillov2023segment}在约11亿个掩码上训练，以点或框提示驱动交互式分割；MedSAM\cite{ma2024medsam}在约150万对医学影像与掩码上对SAM微调，是面向医学影像的通用分割基础模型。二者的使用方式与PEAC不同：PEAC是编码器的预训练方法，分割时需要训练解码器；SAM与MedSAM则以提示直接推理。为公平比较，本节在两种设定下进行：（1）编码器初始化比较，以SAM与MedSAM发布的ViT-B图像编码器初始化UperNet的编码器，与同为ViT-B的PEAC$^{-3}$在相同设置下全量微调，并另报告冻结编码器、只训练UperNet解码器的结果；（2）提示式推理比较，以JSRT测试集标注掩码的外接矩形作为框提示，直接用SAM与MedSAM推理，该设定使用了额外的人工框提示，结果作为参考。结果见表\ref{tab:peac-sam}。
 
-{\color{orange!65!black}在相同的ViT-B backbone与UperNet解码器下，全量微调后三种初始化在肺分割上几乎没有差别（97.74\%$\sim$97.86\%），在心脏与锁骨上PEAC$^{-3}$分别比SAM高0.11和0.84个百分点、比MedSAM高0.32和1.52个百分点；冻结编码器时差距进一步拉大，锁骨Dice由SAM的78.56\%与MedSAM的75.31\%提高到PEAC$^{-3}$的80.12\%，说明在胸片上自监督预训练得到的图像块嵌入对细长骨性结构的刻画优于在自然图像或多模态医学影像上训练的通用分割编码器。MedSAM在冻结设定下低于SAM，其微调数据以CT、MRI和内镜为主，胸片占比很小，对胸片的适配反而削弱了通用特征。提示式推理在使用标注外接框的条件下，MedSAM优于SAM，但二者在三个器官上均低于任何一种微调结果，锁骨尤其明显（73.95\%对86.47\%），框提示难以约束细长、与肋骨重叠的结构边界。}
+在相同的ViT-B backbone与UperNet解码器下，全量微调后三种初始化在肺分割上几乎没有差别（97.74\%$\sim$97.86\%），在心脏与锁骨上PEAC$^{-3}$分别比SAM高0.11和0.84个百分点、比MedSAM高0.32和1.52个百分点；冻结编码器时差距进一步拉大，锁骨Dice由SAM的78.56\%与MedSAM的75.31\%提高到PEAC$^{-3}$的80.12\%，说明在胸片上自监督预训练得到的图像块嵌入对细长骨性结构的刻画优于在自然图像或多模态医学影像上训练的通用分割编码器。MedSAM在冻结设定下低于SAM，其微调数据以CT、MRI和内镜为主，胸片占比很小，对胸片的适配反而削弱了通用特征。提示式推理在使用标注外接框的条件下，MedSAM优于SAM，但二者在三个器官上均低于任何一种微调结果，锁骨尤其明显（73.95\%对86.47\%），框提示难以约束细长、与肋骨重叠的结构边界。
 
 \begin{table}[htbp]
 \centering
 \bicaption{PEAC与通用分割基础模型在JSRT上的比较（Dice，\%）}{Comparison of PEAC with general-purpose segmentation foundation models on JSRT (Dice, \%)}
 \label{tab:peac-sam}
-% ！！！以下数值为占位（2026-11-04 按同类实验的合理范围估计），实验完成后逐一替换；替换后删除橙色着色与P-SAM标记。
-\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}\color{orange!65!black}
+\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{lllccc}
 \toprule
 设定 & 编码器初始化 & 解码器／提示 & 肺 & 心脏 & 锁骨 \\

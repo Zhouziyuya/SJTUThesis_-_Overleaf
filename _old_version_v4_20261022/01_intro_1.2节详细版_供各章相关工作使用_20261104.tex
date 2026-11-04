@@ -1,0 +1,55 @@
+\section{国内外研究现状}\label{sec:intro-related}
+本节按第\ref{sec:intro-bg}节提出的三个科学问题组织：第\ref{sec:intro-ssl}节与第\ref{sec:intro-hier}节围绕结构知识的获取，分别综述自监督学习中的局部一致性与解剖层级表征；第\ref{sec:intro-multisource}节围绕异质数据的利用，综述胸片视觉语言预训练与多源监督；第\ref{sec:intro-eval}节围绕模型评价的全面性，综述胸片基础模型的评估与各项可靠性属性。每节末尾说明现有工作与相应科学问题之间的差距，以及本文对应章节的切入点。
+
+\subsection{结构知识的获取（一）：自监督学习中的局部一致性}\label{sec:intro-ssl}
+% 本节为第二章（PEAC）相关工作的完整版本，第二章引言只作简要引用。
+自监督视觉表征学习利用数据自身构造监督信号，按预训练目标大体可分为三类。第一类是对比学习，它拉近同一影像不同增强视图的表征，推远其他影像的表征。SimCLR\cite{expand-simclr}说明了数据增强组合与非线性投影头（projection head）对表征质量的影响；MoCo\cite{expand-moco}与MoCo~v2\cite{chen2020improved}使用动量更新的编码器（momentum encoder）生成负样本特征，并将历史批次的特征存入一个不断更新的特征队列，从而在不增大批量的情况下获得大量负样本；MoCo~v3\cite{chen2021empirical}将这一框架用于视觉Transformer。第二类方法不显式使用负样本，依靠网络结构或正则项避免表征坍塌（representation collapse）：BYOL\cite{grill2020bootstrap}与SimSiam\cite{chen2021exploring}采用预测头加stop-gradient的非对称结构，Barlow Twins\cite{zbontar2021barlow}使两个视图嵌入的互相关矩阵接近单位阵，DINO\cite{caron2021emerging}以教师—学生（teacher-student）自蒸馏（self-distillation）的形式匹配两个视图的输出分布。第三类是掩码图像建模（masked image modeling，MIM），要求网络恢复被遮挡的内容：BEiT\cite{bao2021beit}预测离散的视觉词元（visual token），SimMIM\cite{xie2022simmim}和MAE\cite{he2022masked}直接回归像素，iBOT\cite{expand-ibot}则在教师—学生框架中对被掩码的图像块token进行自蒸馏。这些方法主要面向以物体为中心的自然图像\cite{deng2009imagenet}，其中对比学习和教师—学生方法的目标多定义在池化后的全局表征上。全局表征一致只约束局部特征汇总后的结果，并不约束其空间排布。
+
+此外，面向检测、分割等稠密预测任务，另一些方法把一致性或对比目标细化到像素、特征图或区域层面。VADeR\cite{o2020unsupervised}与PixPro\cite{xie2021propagate}在像素层面约束对应位置的表征，DenseCL\cite{wang2021dense}在特征图层面进行稠密对比，ReSim\cite{xiao2021region}对两个视图重叠区域内的滑动窗口特征进行区域级对比，SelfPatch\cite{yun2022patch}将空间邻域中语义相近的图像块作为正样本，VICRegL\cite{expand-vicregl}则同时约束全局特征与局部特征。这类方法的关键是确定两个视图之间的局部对应，现有做法的依据可归纳为三种：已知的几何变换、图像坐标上的空间近邻，以及当前特征之间的相似度。以VICRegL为例，其局部匹配同时使用空间近邻和特征近邻。基于特征相似度的匹配依赖训练中不断变化的嵌入，在表征尚未稳定时，外观相近但位置不同的图像块容易被配为正样本对；基于空间近邻的匹配在两个视图经过不同缩放后，难以保证配对图像块覆盖相同的影像区域。
+
+医学影像标注依赖专业知识，获取成本高\cite{zhou2017fine,tajbakhsh2021guest}，自监督预训练因此在医学影像分析中受到广泛关注\cite{taleb2021multimodal}。Ma等系统比较了视觉Transformer在医学影像分类中的迁移表现，并表明在自然图像预训练模型的基础上继续在医学影像上自监督预训练，可以缩小两类图像之间的域差异\cite{ma2022benchmarking}。另一类工作利用医学影像的结构规律构造代理任务。同一成像协议采集的影像具有相似的解剖布局，Models Genesis\cite{expand-genesis}据此对三维影像子块施加多种变换，并要求网络恢复原始内容；TransVW\cite{expand-transvw}利用反复出现的解剖模式构造视觉词（visual words），结合分类与恢复任务学习可迁移表征；DiRA\cite{expand-dira}将判别、恢复和对抗学习统一在一个框架中，说明不同类型的自监督信号可以相互补充；POPAR\cite{pang2025popar}打乱输入图像块的顺序或扰动其外观，要求网络预测每个图像块的原始位置并恢复原始外观，分别学习解剖结构的空间布局与局部细节。这些方法大多在单个视图内部定义代理任务，或只在全局层面约束不同视图，没有直接要求同一解剖区域在不同视图中获得一致的局部嵌入。
+
+综上，现有自监督方法要么只在全局层面约束不同视图，要么依赖不可靠的特征相似度建立局部对应，科学问题（1）中“为局部对应提供可靠来源”的部分尚未解决。第二章的PEAC针对上述两方面的不足展开。PEAC不依据特征相似度寻找局部对应，而是令两个视图的裁剪起点落在同一图像块网格的节点上，根据两个视图的裁剪位置直接给出重叠图像块之间的精确对应；在此基础上，PEAC结合图像块顺序预测与外观恢复，在教师—学生框架中联合学习全局嵌入一致性与局部嵌入一致性。这种几何对应只存在于同一影像的两个视图之间，不同患者之间的解剖对应并不作为训练监督，而是在预训练后作为表征性质加以检验。
+
+\subsection{结构知识的获取（二）：解剖层级表征与多目标整合}\label{sec:intro-hier}
+% 本节为第三章（ACE/ACE-v2）相关工作的完整版本，第三章引言只作简要引用。
+人体解剖具有层级组织：肺由肺叶构成，肺叶又可进一步划分为更小的区域，较大的解剖实体由较小的功能单元逐级组成。Hinton提出的GLOM设想\cite{hinton2023represent}认为，神经网络应当像人理解视觉场景那样，显式表示部分与整体之间的层级关系。在医学影像自监督学习中，Adam\cite{hosseinzadeh2023towards}首先从解剖结构中学习可定位性与可组合性；Adam-v2\cite{expand-adam}进一步以可定位性、可组合性和可分解性组织自监督目标，令整幅影像的嵌入与其子区域的嵌入相互对应，学习解剖结构的部分—整体层级；Lamps\cite{zhou2025lamps}从一致性、连贯性与层级性等多个角度学习胸片解剖。这些方法的组合关系都建立在一个裁剪区域及其四个子区域的全局特征之上，每个区域只对应一个池化后的向量，难以刻画区域内部各位置之间的细粒度结构。
+
+除了部分与整体的关系之外，解剖结构还具有跨患者的一致性与器官之间的形态差异。已有工作利用解剖线索构造对比学习的正负样本\cite{jiang2023anatomical}，或依据子体积的空间位置构造对比目标\cite{wu2024voco}，SelfPatch\cite{yun2022patch}则同时约束全局与局部一致性。这类方法多采用随机裁剪构造视图\cite{islam2023self,expand-vicregl}，两个视图虽来自同一影像，却可能以不同的解剖结构为主体，强行对齐会混淆结构语义；仅以正样本对计算一致性也无法保证不对应的位置之间保持可区分。以DINO为代表的多尺度裁剪\cite{caron2021emerging}能够学习跨尺度稳定的全局语义，但裁剪中心随机，不能保证不同尺度的观察围绕同一解剖结构展开。
+
+学习目标增多后，还需要决定如何整合不同目标。知识蒸馏以教师模型的输出指导学生模型\cite{bucilua2006model}，教师网络以动量更新的教师—学生结构已广泛用于自监督学习\cite{expand-moco,grill2020bootstrap,caron2021emerging,expand-ibot}。在多目标整合上，TransVW、DiRA、DINOv2与RAD-DINO等方法将各分支损失直接相加\cite{expand-transvw,expand-dira,oquab2023dinov2,perez2025exploring}；Ark\cite{ma2023foundation}与Ark+\cite{ma2025fully}在多个有标注胸片数据集之间循环训练，以教师—学生结构累积来自不同任务的知识，Foundation X\cite{islam2025foundation}则以锁定后释放策略整合分类、定位与分割任务。直接相加需要在每次迭代中同时计算全部分支，不同目标的梯度也可能相互干扰；循环训练目前主要用于有监督的多数据集学习，尚未用于整合多种无标注的解剖学习目标。
+
+近年来还出现了一批在大规模胸片上预训练的基础模型（foundation model）。Adam-v2以ConvNeXt-B在13个公开数据集的约92.6万张胸片上自监督预训练\cite{expand-adam}，RAD-DINO以DINOv2框架在约83.8万张胸片上训练ViT-B（其中含约9万张非公开影像，公开发布的权重改用约88.3万张公开胸片）\cite{perez2025exploring}，EVA-X在约52万张胸片上以对比式图文预训练模型为教师进行MIM（特征蒸馏）\cite{yao2025eva}，CheSS\cite{cho2023chess}采用对比学习，Ark则以约70.4万张有标注胸片进行全监督预训练\cite{ma2023foundation}；KAD、CheXzero和DeViDe等视觉语言模型（vision-language model，VLM）利用放射学报告与医学知识提供语义监督\cite{zhang2023knowledge,tiu2022expert,luo2024devide}。这些模型大多以疾病分类、分割等下游指标评价；除Adam、Lamps等少数以解剖学习为目标的工作外，鲜有研究系统检验表征是否刻画了解剖结构的对应、可区分性与层级关系。
+
+综上，现有方法对部分—整体关系的建模停留在区域级全局特征，一致性目标缺少对非对应位置的区分约束，多个无标注学习目标的整合方式也缺乏研究，这对应科学问题（1）中“表达结构的可区分性与层级关系”以及“整合多个解剖学习目标”两部分。第三章的ACE与ACE-v2针对上述不足展开。ACE在网格对齐裁剪的基础上构造两个尺度不同的视图，以图像块级匹配矩阵学习部分与整体之间的组合与分解，并同时约束对应位置的相似与非对应位置的区分；ACE-v2进一步引入图像块级一致性与基于同心多尺度裁剪的结构独特性，以循环预训练（cyclic pretraining）整合三类无标注的解剖学习目标，并在约104万张胸片上预训练。
+
+\subsection{异质数据的利用：胸片视觉语言预训练与多源监督}\label{sec:intro-multisource}
+% 本节为第四章（HarMoE）相关工作的完整版本，第四章引言只作简要引用。
+VLP利用成对的图像与文本学习跨模态对齐，已成为多模态学习的重要方向\cite{zhang2022vlpsurvey,yin2023vlpsurvey}。在胸片领域，VLP以放射学报告为影像提供疾病语义，使模型能够在不使用目标数据标注的情况下完成零样本识别。ConVIRT\cite{zhang2022contrastive}以对比学习对齐胸片与报告的全局表征，GLoRIA\cite{huang2021gloria}进一步建立图像局部区域与报告词语之间的对应；BioViL\cite{boecking2022making}利用面向生物医学领域的语言模型改进文本侧表征，BioViL-T\cite{bannur2023learning}引入同一患者前后两次检查之间的时间结构；CheXzero\cite{tiu2022expert,radford2021learning}在MIMIC-CXR上以CLIP方式训练图文模型，BioMedCLIP\cite{zhang2023biomedclip}则使用约1500万对生物医学文献图文数据，M3AE\cite{chen2022multi}以多模态掩码自编码联合学习影像与文本。在自然图像领域，CLIP与ALIGN表明大规模图文数据能够带来稳健的零样本迁移\cite{radford2021learning,jia2021scaling}，对比图文学习的性能也随数据规模呈幂律增长\cite{cherti2023reproducible}，数据的规模与多样性因而是决定表征质量的重要因素。
+
+另一类工作在报告之外引入结构化的医学知识。KAD\cite{zhang2023knowledge}利用医学知识图谱和报告中抽取的实体增强文本表征，MedKLIP\cite{wu2023medklip}以三元组形式抽取报告中的实体及其状态，MAVL\cite{phan2024decomposing}将疾病描述分解为多个视觉属性，DeViDe\cite{luo2024devide}融合多方面的医学知识描述，KEPIL\cite{luo2026kepil}借助本体知识提高模型对提示措辞变化的鲁棒性。CARZero\cite{lai2024carzero}与RadZero\cite{park2025radzero}则以“There is \{疾病\}”一类的疾病级提示代替自由文本，通过提示（prompt）与图像块之间的交互注意力或相似度计算疾病得分，既获得噪声更少的监督信号，又保留了一定的空间定位（visual grounding）能力。围绕空间解释，DWARF\cite{luo2024dwarf}与混合解释引导学习\cite{shu2025hybrid}利用专家标注或自监督信号修正诊断注意力，XBench\cite{luo2025xbench}系统评测了胸片VLM的解释质量。上述方法在文本粒度、知识形式和定位能力上不断改进，但预训练几乎都依赖成对的影像与报告，数据主要来自MIMIC-CXR（约37.7万张影像，覆盖约43种病症）。ChestX-ray14（约11.2万张）、CheXpert（约22.4万张）和PadChest（约16.1万张）等大规模数据集则长期只以结构化疾病标签的形式使用：ChestX-ray14未公开报告文本，PadChest的报告为西班牙语，CheXpert的英文报告直到2024年才随CheXpert Plus发布\cite{chambon2024chexpert}。这些数据因而难以直接纳入以英文图文对为基础的对比学习流程。
+
+将多个数据集合并训练，需要面对来源之间的分布差异。不同机构的数据在采集设备、患者群体和标注规程上各不相同，同一模型在不同医院之间的性能可能明显变化\cite{zech2018variable}，在同一数据集内部也存在隐藏的亚组分层\cite{oakden2020hidden}；若阳性与阴性样本主要来自不同来源，模型会利用与来源相关的成像特征代替病理特征，形成捷径学习（shortcut learning）\cite{degrave2021ai,geirhos2020shortcut}。领域自适应与域泛化研究对此给出了多种方案：领域对抗训练（domain-adversarial training）通过对抗的域判别器去除与来源相关的信息\cite{ganin2016domain}，但通过对抗训练去除来源信息时，也可能一并去除与来源相关、却具有临床意义的差异，例如不同人群的疾病患病率；不变风险最小化（invariant risk minimization，IRM）寻找在各环境中最优预测器均相同的表征\cite{arjovsky2019invariant}；残差适配器（residual adapter）与低秩适配（low-rank adaptation，LoRA）则在共享网络中插入少量领域特定参数\cite{rebuffi2017learning,hu2022lora}。在医学影像中，人机注意力对齐也被证明同时影响域外泛化与人群公平性\cite{luo2025interplay}。
+
+合并数据集的另一困难在于标签空间不一致。每个数据集只标注全局疾病集合中的一个子集，若将其余类别视为阴性，就会在扩展后的词表中引入大量假阴性。这一问题与正例—无标注（positive-unlabeled，PU）学习中“未标注不等于阴性”的设定相近\cite{bekker2020learning}，在多源多标签学习中需要显式区分“阴性”与“未标注”。
+
+在参数组织上，混合专家（mixture of experts，MoE）模型为不同输入分配不同的子网络。Switch Transformer\cite{fedus2022switch}与V-MoE\cite{riquelme2021scaling}以可学习的路由器（router）按输入内容稀疏地激活少数专家，主要用于在控制计算量的前提下扩大模型容量。多源医学影像中的分布差异主要来自机构层面的采集与标注规程，具有系统性，按输入内容学习的路由未必能够将这类差异与病理信息区分开。
+
+综上，现有胸片VLP依赖单一来源的图文对，只有结构化标签的大规模数据集无法纳入；多源合并又面临“未标注不等于阴性”的标签问题和来源偏差问题，而现有的域自适应与MoE方法并不直接针对机构层面的系统性差异，这正是科学问题（2）所指出的空白。第四章的HarMoE针对上述不足展开。HarMoE将四个带报告或仅带疾病标签的胸片数据集统一到229类疾病词表，以三状态标签区分阳性、阴性与未标注，使只有结构化标签的数据集也能借助疾病提示参与VLP；在解码器中，以共享路径学习跨来源的病理语义，由按来源数据集固定分配的LoRA专家刻画各来源特有的差异，推理时关闭专家、仅使用共享路径。
+
+\subsection{模型评价的全面性：胸片基础模型的评估与临床可靠性}\label{sec:intro-eval}
+% 本节为第五章（CliniXBench）相关工作的完整版本，第五章引言只作简要引用。
+胸片是医学基础模型研究的主要场景之一。早期的CheXNet\cite{rajpurkar2017chexnet}以有监督训练在特定任务上取得了较高性能，近年的研究则转向可迁移的通用表征，大体形成三类预训练范式：VLP模型（如KAD、MedKLIP、DeViDe、CARZero、RadZero、MAVL和CheXzero）利用报告、疾病知识或细粒度图文对齐支持零样本与弱监督迁移\cite{zhang2023knowledge,wu2023medklip,luo2024devide,lai2024carzero,park2025radzero,phan2024decomposing,tiu2022expert}；监督预训练模型（如Ark+与Foundation X）利用大规模多任务标注与教师—学生训练\cite{ma2025fully,islam2025foundation}；自监督模型（如RAD-DINO、EVA-X、Lamps、Adam-v2和CheXWorld）分别采用自蒸馏、掩码建模、循环自监督、层级表征学习和表征预测等目标\cite{perez2025exploring,yao2025eva,zhou2025lamps,expand-adam,yue2025chexworld}。各工作报告结果时使用的数据集、预处理、标签定义、提示构造和评价设定各不相同；尤其是VLM多以零样本推理评价，监督与自监督编码器多以线性探测或微调评价，预训练目标的差异与下游迁移设定的差异因而难以分开。已有基准大多只关注部分属性：XBench\cite{luo2025xbench}系统评测了胸片VLM的视觉—语言解释与专家标注区域的一致性，并分析了其与零样本识别性能的关系，Saporta等\cite{saporta2022benchmarking}系统评价了分类模型显著图与专家标注的一致性。
+
+模型在整个测试集上的平均性能较高，并不代表它在每个人群亚组上都表现良好。研究表明，医学影像模型能够从影像中识别患者种族等敏感属性\cite{gichoya2022ai}，并可能把人口学或机构相关的信号当作捷径\cite{zech2018confounding,degrave2021ai}；同一训练流程得到的多个模型在验证集上表现相近，部署后的行为却可能明显不同\cite{d2022underspecification}。医学影像公平性的综述因而建议在总体分类性能之外同时报告亚组性能与差异指标\cite{xu2024addressing}。现有公平性研究多针对少数架构或单一迁移设定，同一预训练表征在零样本推理、线性探测和全量微调下亚组差异是否保持稳定，尚缺少系统研究。
+
+鲁棒性关注模型在采集条件变化下能否保持性能。胸片在机构、设备、采集规程、患者体位和后处理流程上差异很大，捷径学习研究表明模型可能依赖与医院或采集方式相关的特征\cite{geirhos2020shortcut,zech2018confounding,degrave2021ai}，域泛化与分布外检测的综述也指出域内性能不能保证域外可靠\cite{yoon2024domain,hong2024out}。评估鲁棒性通常有两种做法：一是在其他机构采集的数据上直接测试，二是对图像人为添加噪声、模糊、对比度变化等退化。后者可以控制退化类型和强度，从而单独考察模型对某一种采集或后处理因素的敏感程度\cite{boone2023rood}。在胸片基础模型上，很少有研究在相同迁移设定下比较不同预训练范式的鲁棒性，冻结表征上测得的鲁棒性在全量微调后能否保持，尚不清楚。
+
+空间定位关注模型的判断是否基于病灶区域。高分类性能并不保证模型依据了临床相关的区域，模型可能利用文字标记、医疗器械、图像边缘或采集伪影作出“结果正确、依据错误”的预测\cite{degrave2021ai}。定位评价通常将Grad-CAM等方法生成的热图与专家标注的边界框或掩码进行比对，已有工作据此评价了显著图和定位方法\cite{saporta2022benchmarking,luo2025xbench}。热图既取决于模型本身及其迁移设定，也取决于所用的解释方法（如Grad-CAM或模型自带的注意力图），因此定位得分反映的是模型与解释方法的组合表现，不能单独归因于预训练表征。
+
+校准（calibration）关注输出分数能否作为概率使用。分类性能与校准刻画的是不同的性质：模型可以给阳性样本更高的得分，其置信度却与实际事件频率不符，这会影响阈值选择、分诊和转诊等决策\cite{park2023clinical,faghani2023uncertainty,lambert2024trustworthy,vegalar2026uncertainty}。Hwang等人发现一个高性能的商用胸片异常检测系统明显高估了异常概率，事后再标定可在基本保持分类性能的同时改善概率可靠性\cite{hwang2020recalibration}；后续研究考察了类别不平衡和标签噪声下的校准\cite{rajaraman2022calibration,penso2024confidence}，以及基于贝叶斯和集成方法的不确定性估计\cite{whata2024uncertainty}。校准还受表征学习方式的影响：监督与自监督（旋转预测）预训练得到的模型在校准上存在系统差异，后者通常校准更好\cite{sambyal2023calibration}；CheXzero虽具有较高的分类性能，在CheXpert与PadChest上的外部评价中ECE却达0.12$\sim$0.41，校准明显不足\cite{xu2024calibration}；CLEAR\cite{han2026clear}等新近的放射学基础模型开始同时报告ECE与Brier分数，MedProbCLIP\cite{elallaf2026medprobclip}则以概率（高斯）嵌入把不确定性直接引入图文表征学习。从零样本推理到线性探测和全量微调，输出概率的校准程度如何变化，尚缺少统一评价。
+
+此外，常规基准通常只在固定且较大的标注量下评价模型。面对新发疾病，早期可用的标注很少，模型在零样本条件下识别未见病理的能力和小样本适配的效率都很重要\cite{tiu2022expert,zhou2022generalized,wang2023real,liu2025multimodal}。已有研究开始估计基础模型达到目标分类性能所需的标注数量\cite{nechaev2025samples}，但仍主要报告固定标注量下的结果，较少刻画标注逐步累积时性能与稳定性的完整变化过程。
+
+综上，现有评估或只覆盖单一预训练范式与单一迁移设定，或只考察公平性、鲁棒性、定位、校准中的某一项，难以回答科学问题（3）中“表征差异与迁移设定差异如何分开”“各属性之间是否存在取舍”“标注量变化时排序是否稳定”三个问题。第五章的CliniXBench针对上述不足展开。CliniXBench沿用本人前期工作XBench\cite{luo2025xbench}的评测思路，将评测对象由VLM扩展到视觉语言、监督和自监督三类共14个胸片基础模型，区分零样本推理、线性探测与全量微调三种迁移设定，并从分类性能、亚组公平性、鲁棒性、空间定位、校准和标注效率六个维度进行统一评估。
+

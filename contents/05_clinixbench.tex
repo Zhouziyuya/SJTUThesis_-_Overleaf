@@ -3,12 +3,61 @@
 % 数值取自CliniXBench投稿稿（zzy_papers/CliniXBench_Submitting_Nature2026/main.tex），实验细节补充自sections/*.tex与supplementary_materials.tex。
 \chapter{面向临床可靠性的胸片基础模型多维评估}\label{chap:clinixbench}
 \section{引言}\label{sec:clinix-intro}
-第\ref{chap:peac}章至第\ref{chap:harmoe}章分别从解剖结构先验与多源疾病监督出发改进了胸片表征，其模型评估主要依据特定设定下的分类、分割与定位指标。然而，第\ref{chap:harmoe}章的实验结果已经表明，AUC、MCC与空间定位指标所给出的模型优劣排序并不总是一致。面向真实的临床应用，仅考量总体分类性能是不够的：一个总体AUC较高的模型，仍可能在特定人群亚组上表现较差，在图像质量下降时出现明显的性能退化，依据与病灶无关的区域作出诊断判断，抑或输出与实际疾病阳性比例不符的预测概率\cite{geirhos2020shortcut,degrave2021ai,gichoya2022ai}。
+第\ref{chap:peac}章至第\ref{chap:harmoe}章分别从解剖结构先验与多源疾病监督出发改进了胸片表征，其模型评估主要依据特定设定下的分类、分割与定位指标。然而，第\ref{chap:harmoe}章的实验结果已经表明，AUC、MCC与空间定位指标所给出的模型优劣排序并不总是一致。面向真实的临床应用，仅考量总体分类性能是不够的：一个总体AUC较高的模型，仍可能在特定人群亚组上表现较差，在图像质量下降时出现明显的性能退化，依据与病灶无关的区域作出诊断判断，抑或输出与实际疾病阳性比例不符的预测概率\cite{geirhos2020shortcut,degrave2021ai,gichoya2022ai}。与此同时，胸片基础模型的数量快速增长，各模型以不同的数据、设定和指标报告结果，医院在选型时难以判断某个模型在本地条件下是否可靠。本章要回答三个问题：同一预训练模型在不同的下游迁移设定下，各项临床可靠性属性的绝对表现与相对排序是否变化；各项属性之间是否存在取舍；当本地标注逐步积累时，模型的相对排序是否稳定。为此，第\ref{sec:clinix-bg-models}节介绍作为评价对象的三类胸片基础模型，第\ref{sec:clinix-bg-protocol}节说明三种下游迁移设定各自衡量什么，第\ref{sec:clinix-bg-bench}节综述现有的评估基准并与本章比较，第\ref{sec:clinix-bg-dims}节介绍分类性能之外的各项可靠性属性，第\ref{sec:clinix-bg-ours}节给出本章的思路与主要工作。
 
-现有的胸片基础模型评估体系在三个方面仍存在不足。其一，评价设定不统一。视觉语言模型通常直接以零样本推理进行评测，而有监督与自监督学习编码器则往往在训练线性分类头或微调整个网络后再作评估。这三种评价方式所衡量的能力维度不同，若将不同方式下的结果直接横向比较，便无法区分性能差异究竟是源于预训练表征本身，还是归因于下游的迁移设定。其二，评价维度较为割裂。群体公平性、鲁棒性、空间定位和概率校准等关键属性在现有研究中多被分别探讨，鲜有工作在相同的模型池与统一的迁移设定下对其进行联合评估。其三，缺乏对动态标注积累过程的考察。常规基准通常仅在固定且充裕的标注数据量下评估模型，难以反映在新发疾病刚出现、临床本地标注逐步积累的早期阶段，模型能以多快的速度、多高的稳定性达到临床可用水平。
+\subsection{胸片基础模型的三类预训练范式}\label{sec:clinix-bg-models}
+胸片是医学基础模型研究的主要场景之一。早期的CheXNet\cite{rajpurkar2017chexnet}以有监督训练在特定任务上取得了较高性能，近年的研究则转向可迁移的通用表征，按预训练监督的来源大体形成三类范式。第一类是视觉语言预训练（vision--language pretraining，VLP）模型，以放射学报告、疾病知识或疾病级提示为监督学习图文对齐，代表工作包括CheXzero\cite{tiu2022expert}、KAD\cite{zhang2023knowledge}、MedKLIP\cite{wu2023medklip}、MAVL\cite{phan2024decomposing}、DeViDe\cite{luo2024devide}、CARZero\cite{lai2024carzero}和RadZero\cite{park2025radzero}，其预训练数据多为MIMIC-CXR的约37.7万张影像，模型由视觉编码器、文本编码器和可选的融合解码器组成，可通过文本提示完成零样本识别。第二类是监督预训练模型，利用多个公开数据集的大规模多任务标注训练编码器，Ark+\cite{ma2025fully}在约70.4万张有标注胸片上以教师—学生一致性循环训练，Foundation X\cite{islam2025foundation}进一步整合分类、定位与分割标注；这类模型的输出头与训练数据集绑定，迁移到新任务时需要重新训练头部或微调。第三类是自监督模型，不使用任何标注，RAD-DINO\cite{perez2025exploring}以DINOv2自蒸馏在约88.3万张胸片上训练，EVA-X\cite{yao2025eva}以对比式图文模型为教师进行掩码特征蒸馏，Lamps\cite{zhou2025lamps}以多任务循环自监督学习解剖，Adam-v2\cite{expand-adam}学习部分—整体层级表征，CheXWorld\cite{yue2025chexworld}采用JEPA式的表征预测\cite{assran2023self}；它们只提供编码器，同样需要线性探测或微调后使用。三类范式在监督来源、模型组成和使用方式上的差异，决定了它们在各自论文中被评价的方式也不同。
 
+\subsection{下游迁移设定}\label{sec:clinix-bg-protocol}
+预训练模型用于下游任务的方式称为下游迁移设定（adaptation protocol），常见的有三种。零样本推理（zero-shot）不更新任何参数，直接以文本提示与图像的相似度或融合解码器的输出作为疾病得分，只有VLP模型具备这一能力；它衡量的是预训练阶段学到的图文对齐本身能否直接用于识别。线性探测（linear probing，LP）冻结编码器，只在其输出特征上训练一个线性分类头；它衡量的是冻结表征的线性可分性，结果主要反映预训练表征的质量，受下游训练的影响最小。全量微调（full fine-tuning，FT）更新编码器的全部参数；它衡量的是预训练权重作为初始化对最终任务性能的贡献，结果同时受预训练表征、下游数据量和微调过程的影响，充足标注下不同初始化之间的差距往往被压缩。三种设定衡量的能力不同，同一模型在三种设定下的表现可能差别很大。现有工作的评价习惯与范式绑定：VLP模型多只报告零样本结果，监督与自监督编码器多只报告线性探测或微调结果，且各自使用不同的数据集、预处理、标签定义和提示构造。将这些结果直接横向比较时，无法区分性能差异究竟源于预训练表征本身，还是归因于下游的迁移设定；要公平比较不同范式的模型，必须把它们放在相同的迁移设定下，并对每种设定分别报告。
 
-基于上述审视，本章聚焦的核心科学问题是：同一预训练模型在不同的下游迁移设定与动态标注规模下，其在各个临床可靠性维度上的绝对表现与相对排序将如何演化？为此，本章构建了面向临床可靠性的胸片基础模型评估基准（CliniXBench）。该基准广泛涵盖了视觉语言、有监督与自监督三类范式下的14个公开预训练模型、8个公开数据集以及36类胸部疾病；在评测协议上，严格区分并打通了零样本推理、线性探测与全量微调三种标准迁移设定；在评价指标上，系统建立了判别性能、亚组公平性（subgroup fairness）、鲁棒性、空间定位、概率校准以及标注累积韧性（data-accrual resilience，即随标注样本量逐步扩充时，模型性能提升的效率与稳定性）六个核心维度的统一评估体系。为确保对比的绝对公平，所有待测模型均严格遵循相同的图像预处理流程、固定的数据集划分以及统一的随机种子。
+\subsection{现有的胸片基础模型评估基准}\label{sec:clinix-bg-bench}
+已有若干工作尝试统一胸片基础模型的评价，但各自只覆盖评价对象、迁移设定或评价维度中的一部分（表\ref{tab:clinix-bench-compare}）。BenchX\cite{zhou2024benchx}为胸片VLP模型建立了统一的评测流程，在分类、分割与报告生成任务上比较多个VLP模型，并统一了预处理与微调配置，但评价对象仅限VLP范式，评价维度仅为任务性能。XBench\cite{luo2025xbench}是本人前期工作，系统评测了胸片VLP模型的视觉—语言解释与专家标注区域的一致性，并分析其与零样本识别性能的关系，但只涉及零样本设定与解释质量。Saporta等\cite{saporta2022benchmarking}系统评价了有监督分类模型的显著图方法与专家标注的一致性，比较的是解释方法而非预训练模型。CheXclusion\cite{seyyed2021chexclusion}在多个公开数据集上考察有监督胸片分类器在性别、年龄、种族和保险类型等亚组上的真阳性率差异，是胸片公平性评价的代表，但只针对单一架构的有监督模型。Xu等\cite{xu2024calibration}评价了CheXzero在外部数据上的校准，发现其ECE达0.12$\sim$0.41，但只涉及单一模型与零样本设定。Nechaev等\cite{nechaev2025samples}估计基础模型达到目标分类性能所需的标注数量，涉及标注效率，但只考察固定几种标注量下的平均性能。各模型自身的论文则以不同的数据与设定报告结果，彼此不可比。
+
+\begin{table}[htbp]
+\centering
+\bicaption{CliniXBench与现有胸片基础模型评估工作的比较}{Comparison of CliniXBench with existing evaluation studies of chest X-ray foundation models}
+\label{tab:clinix-bench-compare}
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lllll}
+\toprule
+评估工作 & 评价对象 & 迁移设定 & 评价维度 & 标注量变化 \\
+\midrule
+BenchX\cite{zhou2024benchx} & VLP模型 & 线性探测、微调 & 分类、分割、报告生成性能 & 否 \\
+XBench\cite{luo2025xbench} & VLP模型 & 零样本 & 解释与专家标注的一致性 & 否 \\
+Saporta等\cite{saporta2022benchmarking} & 有监督分类模型的显著图方法 & 微调 & 显著图与专家标注的一致性 & 否 \\
+CheXclusion\cite{seyyed2021chexclusion} & 有监督分类模型 & 微调 & 亚组公平性 & 否 \\
+Xu等\cite{xu2024calibration} & CheXzero & 零样本 & 校准 & 否 \\
+Nechaev等\cite{nechaev2025samples} & 基础模型 & 微调 & 分类性能随标注量的变化 & 部分 \\
+\midrule
+CliniXBench（本章） & VLP、监督、自监督共14个模型 & 零样本、线性探测、微调 & 分类性能、公平性、鲁棒性、定位、校准、标注效率 & 嵌套标注子集 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\end{table}
+
+与这些工作相比，本章的基准有四点区别：评价对象同时覆盖三类预训练范式，并以ImageNet预训练与随机初始化为参照；对同一模型分别在零样本、线性探测与全量微调下评价，把预训练表征的差异与迁移设定的差异分开；在同一模型池、同一数据划分与随机种子下联合评价六个维度，可以直接分析维度之间的取舍；以逐级扩大的嵌套标注子集刻画标注量增加时性能与稳定性的完整变化过程，并逐模型核查预训练数据与下游数据集的重叠。
+
+\subsection{临床可靠性的评价维度}\label{sec:clinix-bg-dims}
+\paragraph{亚组公平性}
+模型在整个测试集上的平均性能较高，并不代表它在每个人群亚组上都表现良好。研究表明，医学影像模型能够从影像中识别患者种族等敏感属性\cite{gichoya2022ai}，并可能把人口学或机构相关的信号当作捷径\cite{zech2018confounding,degrave2021ai}；同一训练流程得到的多个模型在验证集上表现相近，部署后的行为却可能明显不同\cite{d2022underspecification}。医学影像公平性的综述因而建议在总体分类性能之外同时报告亚组性能与差异指标\cite{xu2024addressing}，常用指标包括亚组间的AUC差距以及真阳性率与假阳性率的最大差异（equalized odds）\cite{agarwal2018reductions}。现有公平性研究多针对少数架构或单一迁移设定，同一预训练表征在零样本、线性探测和全量微调下亚组差异是否保持稳定，尚缺少系统研究。
+
+\paragraph{扰动鲁棒性}
+鲁棒性关注模型在采集条件变化下能否保持性能。胸片在机构、设备、采集规程、患者体位和后处理流程上差异很大，捷径学习研究表明模型可能依赖与医院或采集方式相关的特征\cite{geirhos2020shortcut,zech2018confounding,degrave2021ai}，域泛化与分布外检测的综述也指出域内性能不能保证域外可靠\cite{yoon2024domain,hong2024out}。评估鲁棒性通常有两种做法：一是在其他机构采集的数据上直接测试，二是对图像人为添加噪声、模糊、对比度变化等退化；后者可以控制退化类型和强度，从而单独考察模型对某一种采集或后处理因素的敏感程度\cite{boone2023rood}。在胸片基础模型上，很少有研究在相同迁移设定下比较不同预训练范式的鲁棒性，冻结表征上测得的鲁棒性在全量微调后能否保持，尚不清楚。
+
+\paragraph{空间定位}
+空间定位关注模型的判断是否基于病灶区域。高分类性能并不保证模型依据了临床相关的区域，模型可能利用文字标记、医疗器械、图像边缘或采集伪影作出“结果正确、依据错误”的预测\cite{degrave2021ai}。定位评价通常将Grad-CAM\cite{selvaraju2017grad}等方法生成的热图与专家标注的边界框或掩码进行比对，已有工作据此评价了显著图和定位方法\cite{saporta2022benchmarking,luo2025xbench}。热图既取决于模型本身及其迁移设定，也取决于所用的解释方法，因此定位得分反映的是模型与解释方法的组合表现，不能单独归因于预训练表征。
+
+\paragraph{校准}
+校准（calibration）关注输出分数能否作为概率使用。分类性能与校准刻画的是不同的性质：模型可以给阳性样本更高的得分，其置信度却与实际事件频率不符，这会影响阈值选择、分诊和转诊等决策\cite{park2023clinical,faghani2023uncertainty,lambert2024trustworthy,vegalar2026uncertainty}。Hwang等发现一个高性能的商用胸片异常检测系统明显高估了异常概率，事后再标定可在基本保持分类性能的同时改善概率可靠性\cite{hwang2020recalibration}；后续研究考察了类别不平衡和标签噪声下的校准\cite{rajaraman2022calibration,penso2024confidence}，以及基于贝叶斯和集成方法的不确定性估计\cite{whata2024uncertainty}。校准还受表征学习方式的影响：监督与自监督预训练得到的模型在校准上存在系统差异\cite{sambyal2023calibration}；CheXzero虽具有较高的分类性能，校准却明显不足\cite{xu2024calibration}；CLEAR\cite{han2026clear}等新近的放射学基础模型开始同时报告ECE与Brier分数，MedProbCLIP\cite{elallaf2026medprobclip}则以概率嵌入把不确定性直接引入图文表征学习。从零样本推理到线性探测和全量微调，输出概率的校准程度如何变化，尚缺少统一评价。
+
+\paragraph{标注效率}
+常规基准通常只在固定且较大的标注量下评价模型。面对新发疾病，早期可用的标注很少，模型在零样本条件下识别未见病理的能力和小样本适配的效率都很重要\cite{tiu2022expert,zhou2022generalized,wang2023real,liu2025multimodal}。已有研究开始估计基础模型达到目标分类性能所需的标注数量\cite{nechaev2025samples}，但仍主要报告固定标注量下的结果，较少刻画标注逐步累积时性能与稳定性的完整变化过程，低标注阶段不同随机种子之间的波动也很少被报告。
+
+\subsection{本章思路与主要工作}\label{sec:clinix-bg-ours}
+基于上述审视，本章构建面向临床可靠性的胸片基础模型评估基准（CliniXBench）。该基准涵盖视觉语言、有监督与自监督三类范式下的14个公开预训练模型、8个公开数据集以及36类胸部疾病；在评测协议上，严格区分零样本推理、线性探测与全量微调三种标准迁移设定，对每种设定分别报告；在评价指标上，建立判别性能、亚组公平性（subgroup fairness）、鲁棒性、空间定位、概率校准以及标注累积韧性（data-accrual resilience，即随标注样本量逐步扩充时，模型性能提升的效率与稳定性）六个维度的统一评估体系。为确保对比的公平，所有待测模型均遵循相同的图像预处理流程、固定的数据集划分以及统一的随机种子，并逐模型核查预训练数据与下游数据集的重叠。
 
 本章的主要工作如下：
 

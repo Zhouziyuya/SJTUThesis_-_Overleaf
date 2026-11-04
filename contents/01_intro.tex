@@ -2,7 +2,14 @@
 % 润色版：合并小节、精简论述；数值与引用未改动。
 \chapter{绪论}\label{chap:intro}
 \section{研究背景和意义}\label{sec:intro-bg}
-胸部X射线影像（胸片）是临床上最常用的影像检查之一，具有成像快、剂量低、费用少的特点，广泛用于肺炎、结核、气胸、心脏扩大等胸部疾病的筛查、初诊与随访\cite{rajpurkar2017chexnet,wang2017chestx}。在胸片中，肺野、心脏、膈肌等与骨性结构共同构成诊断所依赖的解剖背景，病灶则通过局部密度、形态、边界或整体结构的变化表现出来。疾病分类、器官分割、关键点检测与病灶定位虽然输出形式不同，却都依赖能够兼顾整体上下文与局部细节的视觉表征。近年来，深度学习已在医学影像的分类、检测、分割与配准等任务中得到广泛应用\cite{shi2020medimg,shi2025medseg}，在胸片上也出现了CheXNet等达到放射科医生水平的疾病识别模型\cite{rajpurkar2017chexnet}。然而，从研究走向临床常规使用，胸片智能分析仍面临三方面的应用问题。
+胸部X射线影像（胸片）是临床上最常用的影像检查之一，具有成像快、剂量低、费用少的特点，广泛用于肺炎、结核、气胸、心脏扩大等胸部疾病的筛查、初诊与随访\cite{rajpurkar2017chexnet,wang2017chestx}。图\ref{fig:lung-anatomy}给出了胸部主要解剖结构的示意：胸廓包绕左右肺，右肺分为上、中、下三叶，左肺分为上、下两叶，气管在纵隔内分为左右主支气管并逐级分支至细支气管和肺泡，心脏与大血管位于两肺之间，膈肌构成胸腔的底面。胸片是这些三维结构沿前后方向的二维投影，各结构在影像中相互重叠；在胸片中，肺野、心脏、膈肌等与骨性结构共同构成诊断所依赖的解剖背景，病灶则通过局部密度、形态、边界或整体结构的变化表现出来。疾病分类、器官分割、关键点检测与病灶定位虽然输出形式不同，却都依赖能够兼顾整体上下文与局部细节的视觉表征。近年来，深度学习已在医学影像的分类、检测、分割与配准等任务中得到广泛应用\cite{shi2020medimg,shi2025medseg}，在胸片上也出现了CheXNet等达到放射科医生水平的疾病识别模型\cite{rajpurkar2017chexnet}。然而，从研究走向临床常规使用，胸片智能分析仍面临三方面的应用问题。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{thesis/lung_anatomy.png}
+\bicaption{胸部主要解剖结构示意图。左：胸廓、左右肺及其肺叶、气管、心脏与膈肌的位置关系；右上：气管—支气管—细支气管—肺泡的逐级分支；右下：心脏与肺循环的主要血管}{Schematic of major thoracic anatomy. Left: thoracic cage, lungs and their lobes, trachea, heart and diaphragm; top right: hierarchical branching from trachea to bronchi, bronchioles and alveoli; bottom right: the heart and major pulmonary vessels}
+\label{fig:lung-anatomy}
+\end{figure}
 
 第一，精细标注的获取成本高，逐任务训练难以持续。深度模型的性能在很大程度上依赖大量高质量标注，而医学影像标注依赖专业知识，获取成本远高于自然图像\cite{zhou2017fine,tajbakhsh2021guest}。大规模胸片数据集为数据驱动的影像分析提供了基础：ChestX-ray14\cite{wang2017chestx}和CheXpert\cite{irvin2019chexpert}提供影像级疾病标签，MIMIC-CXR\cite{johnson2019mimic}同时包含影像与放射学报告，PadChest\cite{bustos2020padchest}覆盖的临床疾病更丰富。但这些标签多由报告自动抽取而来，粒度停留在影像级，不能替代器官轮廓、病灶位置或跨患者解剖对应等精细标注，而后者正是分割、定位等任务所需要的。若为每个任务从头训练模型，编码器需要反复学习边缘、组织外观和空间关系等共同信息，每新增一个任务或一家医院就要重新组织标注。可迁移表征学习试图把这些共同知识的获取提前到预训练阶段，使下游任务只需少量标注即可完成适配；在胸片上，这种预训练模型通常称为胸片基础模型（foundation model）。
 

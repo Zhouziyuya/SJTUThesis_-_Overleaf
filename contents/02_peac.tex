@@ -61,24 +61,24 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 \bicaption{网格对齐裁剪与网格匹配的符号说明}{Notation for grid-aligned cropping and grid-based matching}
 \label{tab:peac-symbols}
 \begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{llc}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
-符号 & 含义 & 默认值 \\
+符号 & 含义 \\
 \midrule
-$I$ & 原始胸片，尺寸$H_0\times W_0$ & -- \\
-$m$ & 图像块边长（像素），等于编码器输出特征的空间步长 & 32（SwinV1-B）／16（ViT-B） \\
-$N$ & 影像$I'$每边的图像块数 & 19 \\
-$I'$ & 第一步得到的影像，边长$N\times m$像素，恰好划分为$N\times N$个图像块 & $608\times608$ \\
-$I''$ & 第二步从$I'$中裁取的影像，边长$(N-1)\times m$像素 & $576\times576$ \\
-$(\delta_u,\delta_v)$ & 第二步裁剪的像素偏移量，取值为$0\sim m-1$ & -- \\
-$k$ & 视图每边的图像块数 & 14 \\
-$x,x'$ & 第三步裁取的两个视图，边长$k\times m$像素 & $448\times448$ \\
-$\mathbf c=(c_u,c_v)$、$\mathbf c'=(c'_u,c'_v)$ & 视图$x$、$x'$的起点在$I''$图像块网格中的行、列坐标 & -- \\
-$(u,v)$、$(u',v')$ & 图像块在视图$x$、$x'$内部的行、列坐标 & -- \\
-$i,j$ & 图像块在视图$x$、$x'$中按行优先展开的一维索引 & -- \\
-$\mathcal O$ & 两个视图之间的重叠图像块对集合 & -- \\
+$I$ & 原始胸片，尺寸$H_0\times W_0$ \\
+$m$ & 图像块边长（像素），等于编码器输出特征的空间步长，SwinV1-B取32、ViT-B取16 \\
+$N$ & 影像$I'$每边的图像块数，默认19 \\
+$I'$ & 第一步得到的影像，边长$N\times m$像素，恰好划分为$N\times N$个图像块 \\
+$I''$ & 第二步从$I'$中裁取的影像，边长$(N-1)\times m$像素，划分为$(N-1)\times(N-1)$个图像块 \\
+$(\delta_u,\delta_v)$ & 第二步裁剪的像素偏移量，在$0\sim m-1$之间采样 \\
+$k$ & 视图每边的图像块数，默认14 \\
+$x$、$x'$ & 第三步裁取的两个视图，边长$k\times m$像素 \\
+$\mathbf c=(c_u,c_v)$、$\mathbf c'=(c'_u,c'_v)$ & 视图$x$、$x'$的起点在$I''$图像块网格中的行、列坐标 \\
+$(u,v)$、$(u',v')$ & 图像块在视图$x$、$x'$内部的行、列坐标 \\
+$i$、$j$ & 图像块在视图$x$、$x'$中按行优先展开的一维索引 \\
+$\mathcal O$ & 两个视图之间的重叠图像块对集合 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \endgroup
 \end{table}
 

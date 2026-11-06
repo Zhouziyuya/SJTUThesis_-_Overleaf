@@ -42,7 +42,7 @@
 \FloatBarrier
 \section{方法}\label{sec:peac-method}
 \subsection{总体框架}
-PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片，首先通过网格对齐裁剪得到两个部分重叠的视图$x$和$x'$（第\ref{sec:peac-grid}节）。学生编码器$f_{\theta_s}$与教师编码器$f_{\theta_t}$结构相同。对学生输入以各50\%的概率施加图像块顺序打乱（order distortion，OD）或外观扰动（appearance distortion，AD），得到$\tilde x$；教师输入不施加扰动。编码器将输入划分为$k\times k$个互不重叠的图像块，输出局部特征$F=[F_1,\ldots,F_{k^2}]$，其中$F_i\in\mathbb R^d$对应第$i$个图像块。
+PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片，首先通过网格对齐裁剪得到两个部分重叠的视图$x$和$x'$（第\ref{sec:peac-grid}节，图\ref{fig:peac-crop}）。学生编码器$f_{\theta_s}$与教师编码器$f_{\theta_t}$结构相同。对学生输入以各50\%的概率施加图像块顺序打乱（order distortion，OD）或外观扰动（appearance distortion，AD），得到$\tilde x$；教师输入不施加扰动。编码器将输入划分为$k\times k$个互不重叠的图像块，输出局部特征$F=[F_1,\ldots,F_{k^2}]$，其中$F_i\in\mathbb R^d$对应第$i$个图像块。
 
 预训练目标由四项组成。图像块顺序预测要求学生判断每个图像块在打乱前的位置，外观恢复要求学生重建图像块的原始像素，这两项在学生分支内部计算，具体设定与文献\cite{pang2025popar}一致。另外两项作用于嵌入（embedding）：编码器输出的特征经投影头（projection head）映射到低维空间，得到用于计算一致性损失的向量，称为嵌入。全局嵌入一致性约束两个视图池化后的整体嵌入，局部嵌入一致性约束重叠区域内对应图像块的嵌入，这两项在学生与教师之间计算，是PEAC新增的部分。投影头、图像块顺序预测头和外观恢复头只用于预训练，迁移到下游任务时仅保留编码器权重。
 
@@ -54,24 +54,57 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
 \end{figure}
 
 \subsection{网格对齐裁剪与稳定网格匹配}\label{sec:peac-grid}
-设图像块边长为$m$像素。$m$取编码器输出特征的空间步长，使每个图像块恰好对应一个输出单元：SwinV1-B在$448\times448$输入下最后一级特征图为$14\times14$，步长为32，故取$m=32$；ViT-B的图像块大小为16，故取$m=16$。网格对齐裁剪分为三步（图\ref{fig:peac-crop}）：
+本节的目标是：从一张原始胸片中裁取两个部分重叠的视图，并使两个视图之间的图像块对应关系由裁剪位置直接确定。整个过程分为网格对齐裁剪（三步）与网格匹配（由起点坐标计算对应）两部分，图\ref{fig:peac-crop}给出了示意，所用符号汇总于表\ref{tab:peac-symbols}。
 
-（1）将原始影像$I$裁剪并缩放为边长$N\times m$像素的影像$I'$，使其恰好划分为$N\times N$个图像块；
+\begin{table}[htbp]
+\centering
+\bicaption{网格对齐裁剪与网格匹配的符号说明}{Notation for grid-aligned cropping and grid-based matching}
+\label{tab:peac-symbols}
+\begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{llc}
+\toprule
+符号 & 含义 & 默认值 \\
+\midrule
+$I$ & 原始胸片，尺寸$H_0\times W_0$ & -- \\
+$m$ & 图像块边长（像素），等于编码器输出特征的空间步长 & 32（SwinV1-B）／16（ViT-B） \\
+$N$ & 影像$I'$每边的图像块数 & 19 \\
+$I'$ & 第一步得到的影像，边长$N\times m$像素，恰好划分为$N\times N$个图像块 & $608\times608$ \\
+$I''$ & 第二步从$I'$中裁取的影像，边长$(N-1)\times m$像素 & $576\times576$ \\
+$(\delta_u,\delta_v)$ & 第二步裁剪的像素偏移量，取值为$0\sim m-1$ & -- \\
+$k$ & 视图每边的图像块数 & 14 \\
+$x,x'$ & 第三步裁取的两个视图，边长$k\times m$像素 & $448\times448$ \\
+$\mathbf c=(c_u,c_v)$、$\mathbf c'=(c'_u,c'_v)$ & 视图$x$、$x'$的起点在$I''$图像块网格中的行、列坐标 & -- \\
+$(u,v)$、$(u',v')$ & 图像块在视图$x$、$x'$内部的行、列坐标 & -- \\
+$i,j$ & 图像块在视图$x$、$x'$中按行优先展开的一维索引 & -- \\
+$\mathcal O$ & 两个视图之间的重叠图像块对集合 & -- \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
 
-（2）从$I'$中随机裁取边长为$(N-1)\times m$的区域$I''$，偏移量为$0\sim m-1$像素之间的任意整数，因此$I''$一般不与$I'$的图像块网格对齐，从而使图像块边界相对于解剖结构的位置在不同迭代之间发生变化；
+\paragraph{图像块边长的确定}
+设图像块边长为$m$像素。$m$取编码器输出特征的空间步长，使每个图像块恰好对应输出特征图上的一个单元：SwinV1-B在$448\times448$输入下最后一级特征图为$14\times14$，步长为32，故取$m=32$；ViT-B的图像块大小为16，故取$m=16$。这样，视图中第$(u,v)$个图像块的特征就是编码器输出特征图上第$(u,v)$个位置的向量，图像块之间的对应可以直接转化为特征之间的对应。
 
-（3）以$I''$的左上角为原点建立图像块网格，在网格节点中随机选取两个起点，各裁取$k\times k$个图像块的视图$x$和$x'$。
+\paragraph{第一步：裁剪并缩放为网格影像$I'$}
+原始胸片$I$的尺寸$H_0\times W_0$因设备而异。首先从$I$中随机裁取一个区域并缩放为边长$N\times m$像素的方形影像$I'$（图\ref{fig:peac-crop}(a)），裁剪区域的面积比例与长宽比在预设范围内随机采样，缩放采用双线性插值。$I'$恰好可以划分为$N\times N$个互不重叠的图像块，后续所有网格都以这一划分为基准。默认$N=19$，即$I'$为$608\times608$像素。
 
-默认设置为$N=19$、$k=14$，PEAC中视图尺寸为$14\times32=448$像素。两个视图直接取自同一尺度的$I''$，不再单独缩放，从而保证同一网格位置在两个视图中覆盖相同的影像区域。
+\paragraph{第二步：以像素偏移裁取$I''$}
+从$I'$中裁取边长为$(N-1)\times m$的区域$I''$，其左上角相对$I'$左上角的偏移量$(\delta_u,\delta_v)$在$0\sim m-1$像素之间独立均匀采样。由于偏移量一般不是$m$的整数倍，$I''$的图像块网格不与$I'$的网格对齐，图像块边界相对于解剖结构的位置因此在不同迭代之间发生变化。若没有这一步，同一张胸片在每次迭代中都会按固定位置分块，编码器可能记住特定分块位置上的内容而非解剖结构本身；随机偏移使同一解剖结构在不同迭代中落入图像块的不同位置，起到了数据增强的作用。$I''$划分为$(N-1)\times(N-1)$个图像块，默认为$18\times18$。
+
+\paragraph{第三步：在网格节点上裁取两个视图}
+以$I''$的左上角为原点建立图像块网格，在网格节点中独立地随机选取两个起点$\mathbf c=(c_u,c_v)$与$\mathbf c'=(c'_u,c'_v)$，分别以其为左上角裁取$k\times k$个图像块的视图$x$与$x'$（图\ref{fig:peac-crop}(b)）。起点的每个坐标在$0\sim(N-1)-k$之间均匀采样，默认即$0\sim4$，共$5\times5=25$个候选节点。两个视图直接取自同一尺度的$I''$，不再单独缩放，因此同一网格位置在两个视图中覆盖相同的影像区域，这是对应关系可以由位置直接给出的前提。视图尺寸为$k\times m$像素，默认$14\times32=448$。
+
+在默认设置下，两个起点在每个方向上最多相差$(N-1)-k=4$个图像块，两个视图在每个方向上至少重叠$k-4=10$个图像块，重叠率因此介于$(10/14)^2\approx51\%$与100\%之间，无需额外施加最小重叠约束。重叠率越低，可用的图像块对越少；重叠率越高，两个视图的内容越接近，一致性约束的难度越低。重叠率的范围由$N$与$k$共同决定，增大$N-k$可以得到更多样的视图对，但重叠图像块对随之减少。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[pagebox=mediabox,width=0.8\linewidth,height=0.67\textheight,keepaspectratio,trim={24.54bp 254.67bp 327.31bp 38.52bp},clip]{thesis/peac_crop.pdf}
-\bicaption{网格对齐裁剪与图像块对应关系的构造}{Grid-wise cropping for exact patch correspondence between two views}
+\includegraphics[width=\linewidth,pagebox=cropbox]{thesis/peac_crop.pdf}
+\bicaption{网格对齐裁剪与网格匹配。(a)三步裁剪：原始胸片$I$经裁剪缩放为$N\times N$个图像块的$I'$，以$0\sim m-1$像素的偏移裁取$(N-1)\times(N-1)$个图像块的$I''$，再在$I''$的网格节点上裁取两个$k\times k$个图像块的视图$x$与$x'$；(b)网格匹配：以$I''$的网格为坐标系，视图$x$、$x'$的起点分别为$\mathbf c$、$\mathbf c'$，重叠区域内的图像块按式\eqref{eq:peac-grid}一一对应，构成集合$\mathcal O$}{Grid-aligned cropping and grid-based matching. (a) Three-step cropping: the original radiograph $I$ is cropped and resized to $I'$ with $N\times N$ patches, $I''$ with $(N-1)\times(N-1)$ patches is cropped from $I'$ with a pixel offset of $0\sim m-1$, and two views $x$ and $x'$ of $k\times k$ patches are cropped at grid nodes of $I''$; (b) grid-based matching: in the grid coordinates of $I''$, the views start at $\mathbf c$ and $\mathbf c'$, and patches in the overlap are matched one-to-one by Eq.~\eqref{eq:peac-grid}, forming the set $\mathcal O$}
 \label{fig:peac-crop}
 \end{figure}
 
-记视图$x$的起点在$I''$ 图像块网格中的坐标为$\mathbf c=(c_u,c_v)$，视图$x'$的起点为$\mathbf c'=(c'_u,c'_v)$，其中$u$、$v$分别表示行、列方向。视图$x$中第$u$行第$v$列的图像块在网格中的位置为$(c_u+u,\,c_v+v)$；若该图像块同时落在$x'$中，则它在$x'$中的行列坐标为
+\paragraph{网格匹配：由起点坐标计算对应}
+记视图$x$的起点在$I''$图像块网格中的坐标为$\mathbf c=(c_u,c_v)$，视图$x'$的起点为$\mathbf c'=(c'_u,c'_v)$，其中$u$、$v$分别表示行、列方向。视图$x$中第$u$行第$v$列的图像块在$I''$网格中的位置为$(c_u+u,\,c_v+v)$；若该图像块同时落在$x'$中，则它在$x'$中的行列坐标为
 \begin{equation}
  u'=u+c_u-c'_u,\qquad v'=v+c_v-c'_v,
  \label{eq:peac-grid}
@@ -81,9 +114,25 @@ PEAC的整体结构如图\ref{fig:peac-arch}所示。给定一张无标注胸片
  \mathcal O=\bigl\{(i,j)\;\big|\;0\le u,v<k,\ 0\le u',v'<k\bigr\}.
  \label{eq:peac-overlap}
 \end{equation}
-集合$\mathcal O$完全由两个起点决定，构造过程不涉及特征计算。例如，当$x'$的起点相对$x$在行、列方向分别偏移2和1个图像块时，$x$中第$(u,v)$个图像块对应$x'$中第$(u-2,v-1)$个图像块，重叠区域共有$12\times13=156$个图像块对。重叠区域之外的图像块只出现在一个视图中，不参与局部一致性计算。
+集合$\mathcal O$完全由两个起点决定，构造过程不涉及任何特征计算，也不随训练进程变化，这是本章称其为稳定网格匹配的原因。例如，当$x'$的起点相对$x$在行、列方向分别偏移2和1个图像块（$\mathbf c'-\mathbf c=(2,1)$）时，$x$中第$(u,v)$个图像块对应$x'$中第$(u-2,v-1)$个图像块，重叠区域为$x$中$u\ge2$、$v\ge1$的部分，共有$12\times13=156$个图像块对。重叠区域之外的图像块只出现在一个视图中，不参与局部一致性计算，但仍参与全局嵌入以及图像块顺序预测与外观恢复。算法\ref{alg:peac-grid}给出了网格对齐裁剪与网格匹配的完整流程。
 
-在默认设置下，两个起点在每个方向上最多相差$(N-1)-k=4$个图像块，两个视图的重叠率因此介于$(10/14)^2\approx51\%$与100\%之间。重叠率越低，可用的图像块对越少；重叠率越高，两个视图的内容越接近。重叠率的范围由$N$与$k$共同决定。
+\begin{algorithm}[htbp]
+\caption{网格对齐裁剪与网格匹配}\label{alg:peac-grid}
+\SetKwInput{KwIn}{输入}\SetKwInput{KwOut}{输出}\SetKwFor{ForEach}{对}{执行}{结束}\SetKwIF{If}{ElseIf}{Else}{若}{则}{否则若}{否则}{结束}
+\KwIn{原始胸片$I$；图像块边长$m$；网格参数$N$、$k$}
+\KwOut{视图$x$、$x'$；重叠图像块对集合$\mathcal O$}
+从$I$中随机裁取一个区域，以双线性插值缩放为$(N\times m)\times(N\times m)$的影像$I'$\;
+在$\{0,\ldots,m-1\}$中独立均匀采样偏移量$\delta_u$、$\delta_v$，裁取$I''=I'[\delta_u:\delta_u+(N-1)m,\ \delta_v:\delta_v+(N-1)m]$\;
+在$\{0,\ldots,(N-1)-k\}^2$中独立均匀采样起点$\mathbf c=(c_u,c_v)$与$\mathbf c'=(c'_u,c'_v)$\;
+裁取$x=I''[c_u m:(c_u+k)m,\ c_v m:(c_v+k)m]$，$x'=I''[c'_u m:(c'_u+k)m,\ c'_v m:(c'_v+k)m]$\;
+令$\mathcal O\leftarrow\varnothing$\;
+\ForEach{$u=0,\ldots,k-1$；$v=0,\ldots,k-1$}{
+  按式\eqref{eq:peac-grid}计算$u'$、$v'$\;
+  \If{$0\le u'<k$ 且 $0\le v'<k$}{
+    $i\leftarrow uk+v$，$j\leftarrow u'k+v'$，$\mathcal O\leftarrow\mathcal O\cup\{(i,j)\}$\;
+  }
+}
+\end{algorithm}
 
 \subsection{全局嵌入一致性}
 学生参数$\theta_s$由梯度下降更新；教师分支不参与反向传播，其参数$\theta_t$按EMA方式由学生参数更新\cite{tarvainen2017mean}：

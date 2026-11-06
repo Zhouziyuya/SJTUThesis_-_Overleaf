@@ -218,7 +218,14 @@ ACE-v2$_{\text{SwinV2-B}}$ & SwinV2-B／512 & ChestX-ray14 & 检验方法在另�
 \end{table}
 
 \paragraph{下游任务与评价指标}
-下游评价包括三个分类任务、四个分割任务、一个关键点检测（landmark detection）任务和弱监督病灶定位，所用数据集、划分与指标见表\ref{tab:ace-task-map}。表征属性的分析在ChestLandmarks上进行：该数据集由ChestX-ray14测试集中的1000张影像构成，每张由专家标注54个解剖标志点，各项分析分别选用其中的部分（如9个、7个）或全部标志点，用于标志点嵌入分类、跨患者对应、对称性分析和有监督关键点检测。
+下游评价包括三个分类任务、四个分割任务、一个关键点检测（landmark detection）任务和弱监督病灶定位，所用数据集、划分与指标见表\ref{tab:ace-task-map}。表征属性的分析在ChestLandmarks上进行：该数据集由ChestX-ray14测试集中的1000张影像构成，每张由专家标注54个具有明确解剖含义的标志点，图\ref{fig:chestlandmarks}给出了两个样例及各标志点的编号，覆盖气管与脊柱、两侧锁骨、各肋骨、肺门、心影边界、膈顶与肋膈角等结构。各项分析所用的标志点均为预先指定的固定子集而非随机采样：标志点嵌入分类使用9个标志点与全部54个标志点；跨患者对应使用预先指定的13个标志点；对称性分析使用4对左右对称结构（左右锁骨、第4、6、8肋）与1个中线结构（棘突）共9个标志点；有监督关键点检测使用7个标志点。第\ref{chap:peac}章表征分析所用的7个标志点亦取自该数据集。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{thesis/chestlandmarks_54.pdf}
+\bicaption{ChestLandmarks数据集的54个解剖标志点示例。两张样例胸片上标出了各标志点的位置及其编号}{Examples of the 54 anatomical landmarks in the ChestLandmarks dataset. Landmark positions and their indices are shown on two sample radiographs}
+\label{fig:chestlandmarks}
+\end{figure}
 
 \begin{table}[htbp]
 \centering
@@ -293,7 +300,7 @@ ChestX-ray14 & 弱监督病灶定位 & 测试集中880张带边界框（bounding
 ACE-v2的预训练目标仅在单张影像内部定义，训练过程中未使用任何跨患者对应、解剖标志点或配准信息。本节考察在这种条件下学到的表征能否自发形成跨患者的解剖性质。由于这些性质未被预训练目标直接监督、而是在学习单影像内目标的过程中附带获得，本章将其称为隐式习得的解剖属性，与第\ref{sec:ace-learned}节直接对应预训练目标的显式学习属性相对。所有实验均冻结编码器，对比模型为官方发布的胸片基础模型，各模型的图像裁剪尺寸与其预训练输入尺寸保持一致。
 
 \paragraph{解剖结构的可区分性}
-围绕每个标志点裁取区域并提取嵌入，在冻结嵌入上训练线性分类器识别标志点类别。表\ref{tab:ace-landmarks}中，9类标志点的分类结果已接近饱和，ACE-v2仅比次优的RAD-DINO高0.06个百分点；在54类的细粒度任务中，ACE-v2的准确率为81.14\%，比RAD-DINO高1.51个百分点，比EVA-X高7.84个百分点。54类标志点包含更多相邻结构，差距随之拉大，说明ACE-v2的嵌入能更细致地区分相邻的解剖结构。
+围绕每个标志点裁取区域并提取嵌入，在冻结嵌入上训练线性分类器识别标志点类别；9类标志点为预先指定的4对左右对称结构（左右锁骨、第4、6、8肋）与棘突，54类为全部标志点。表\ref{tab:ace-landmarks}中，9类标志点的分类结果已接近饱和，ACE-v2仅比次优的RAD-DINO高0.06个百分点；在54类的细粒度任务中，ACE-v2的准确率为81.14\%，比RAD-DINO高1.51个百分点，比EVA-X高7.84个百分点。54类标志点包含更多相邻结构，差距随之拉大，说明ACE-v2的嵌入能更细致地区分相邻的解剖结构。
 
 \begin{table}[htbp]
 \centering
@@ -315,7 +322,7 @@ ACE-v2的预训练目标仅在单张影像内部定义，训练过程中未使�
 \end{table}
 
 \paragraph{跨患者解剖对应}
-从ChestLandmarks中取100张查询影像和100张参考影像，两两配对共1万对，选取13个标志点。以查询影像中各标志点为中心裁取区域并提取嵌入；在参考影像上以16像素为步长滑动窗口提取候选嵌入，以$\ell_2$距离最近的候选位置作为预测的对应点。如图\ref{fig:acev2-correspond-eval}所示，ACE-v2在$1024\times1024$分辨率下的平均定位误差约为76像素，低于对比的基础模型。
+从ChestLandmarks中取100张查询影像和100张参考影像，两两配对共1万对，使用预先指定的13个标志点（图\ref{fig:acev2-correspond-eval}(a)），覆盖中线、两侧锁骨与肋骨、肺门和膈顶等结构。以查询影像中各标志点为中心裁取区域并提取嵌入；在参考影像上以16像素为步长滑动窗口提取候选嵌入，以$\ell_2$距离最近的候选位置作为预测的对应点。如图\ref{fig:acev2-correspond-eval}所示，ACE-v2在$1024\times1024$分辨率下的平均定位误差约为76像素，低于对比的基础模型。
 % 该误差还受候选步长的限制。会议版ACE在1000张影像上以8像素步长进行同类实验，平均误差为61像素\cite{zhou2025ace}，因协议不同，不能与上述结果直接比较。
 
 \begin{figure}[htbp]

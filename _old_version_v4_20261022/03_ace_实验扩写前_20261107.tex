@@ -1,0 +1,803 @@
+% !TEX root = ../main.tex
+% 修订稿：按“问题—方法—实验—讨论”重组；原“相关工作”一节已并入绪论第1.2.2节（\ref{sec:intro-hier}）。
+% 数值取自ACE会议论文（zzy_papers/ACE_arxiv_WACV/main.tex）与ACE-v2投稿稿（zzy_papers/ACE-v2_Submitting_MedIA/sections/*.tex）。
+\chapter{基于组合分解与结构独特性的层级解剖表征学习}\label{chap:ace}
+\section{引言}\label{sec:ace-intro}
+胸片中的解剖结构在视觉与空间分布上主要呈现出三方面的内在规律。其一是跨患者的结构一致性（图\ref{fig:acev2-motivation}(a)）：心脏、肺野和脊柱等主要解剖器官的拓扑与相对位置在不同个体之间大体保持稳定。其二是结构间的形态独特性（图\ref{fig:acev2-motivation}(b)）：肺、心脏和膈肌等不同结构各自具备特异的形态、边界与空间分布，在同一影像中彼此可分。其三是跨尺度的层级组织（图\ref{fig:acev2-motivation}(c)）：宏观的解剖实体通常由微观的局部功能单元逐级组合而成（例如左肺由左肺上叶和下叶构成）。上述三方面的解剖学规律为自监督预训练目标的设计提供了天然的归纳偏置。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{thesis/acev2_motivation.pdf}
+\bicaption{胸片解剖结构的三方面规律：(a) 跨患者的结构一致性；(b) 不同器官之间的形态独特性；(c) 跨解剖尺度的组合层级}{Three properties of chest anatomy: (a) structural consistency across patients; (b) morphological uniqueness across organs; (c) compositional hierarchy across anatomical scales}
+\label{fig:acev2-motivation}
+% 来源：papers/ACE-v2_Submitting_MedIA/figs/motivation.pdf
+\end{figure}
+
+第\ref{chap:peac}章的PEAC通过网格对齐裁剪在两个视图间建立了精确的图像块对应关系，并约束同一空间位置在不同视图下的嵌入保持一致，对应的是上述第一方面规律。然而，这一目标仅利用了对应位置构成的正样本对：既未显式约束非对应位置之间的区分度，第二方面的结构独特性因而没有得到建模；也未触及第三方面的层级关系，即多个相邻的局部图像块如何协同构成更大尺度的解剖实体，以及大尺度区域的表征是否保留了各局部子区域的信息。此外，一旦为上述三方面规律各自设计学习目标，还需要决定多个目标如何整合。本章要回答的问题是：如何在PEAC的局部一致性之外，让表征同时表达解剖结构的独特性与部分—整体层级关系，以及多个无标注的解剖学习目标应如何有效整合。为此，第\ref{sec:ace-bg-hier}节先介绍解剖结构层级表征的已有工作及其不足，第\ref{sec:ace-bg-multi}节介绍多目标自监督的整合方式，第\ref{sec:ace-bg-ours}节给出本章的思路与主要工作。
+
+\subsection{解剖结构的层级表征}\label{sec:ace-bg-hier}
+人体解剖具有层级组织：如图\ref{fig:lung-anatomy}所示，肺由肺叶构成，肺叶内的支气管逐级分支为细支气管并终止于肺泡，较大的解剖实体由较小的功能单元逐级组成。Hinton提出的GLOM设想\cite{hinton2023represent}认为，神经网络应当像人理解视觉场景那样，显式表示部分与整体之间的层级关系，即某一位置的表征应同时编码它所属的各级整体。在医学影像自监督学习中，Adam\cite{hosseinzadeh2023towards}首先从解剖结构中学习可定位性与可组合性：可定位性要求同一解剖位置在不同影像中的嵌入相近、不同位置可区分，可组合性要求一个区域的嵌入能够由其子区域的嵌入重构；Adam-v2\cite{expand-adam}进一步以可定位性、可组合性和可分解性组织自监督目标，令整幅影像的嵌入与其子区域的嵌入相互对应，并在约92.6万张胸片上预训练；Lamps\cite{zhou2025lamps}从一致性、连贯性与层级性等多个角度学习胸片解剖。这些方法的共同特点是，组合关系都建立在一个裁剪区域及其四个子区域的全局特征之上：每个区域经编码器和池化后只对应一个向量，组合即要求子区域向量的某种聚合接近整体向量。这种区域级的组合只能约束“整体等于部分之和”，无法刻画区域内部各位置之间的空间结构，也无法说明整体区域中的某个图像块具体对应哪些局部图像块。
+
+除了部分与整体的关系之外，解剖结构还具有跨患者的一致性与器官之间的形态差异。已有工作利用解剖线索构造对比学习的正负样本\cite{jiang2023anatomical}，或依据子体积的空间位置构造对比目标\cite{wu2024voco}，SelfPatch\cite{yun2022patch}则同时约束全局与局部一致性。这类方法多采用随机裁剪构造视图\cite{islam2023self,expand-vicregl}，两个视图虽来自同一影像，却可能以不同的解剖结构为主体，强行对齐会混淆结构语义；仅以正样本对计算一致性，也无法保证不对应的位置之间保持可区分。以DINO为代表的多尺度裁剪\cite{caron2021emerging}让若干小尺度局部视图的输出匹配大尺度全局视图的输出，能够学习跨尺度稳定的全局语义，但各个裁剪的中心是随机的，不能保证不同尺度的观察围绕同一解剖结构展开，所学到的尺度不变性因而不针对特定结构。
+
+上述不足提示了两个改进方向。一是把组合关系从区域级细化到图像块级：若两个尺度不同的视图都对齐到同一图像块网格，且物理边长相差一倍，则在缩放到相同输入尺寸后，大视图中的一个图像块恰好覆盖小视图中$2\times2$个相邻图像块，这一确定的几何包含关系可以直接转化为图像块级的部分—整体监督，并同时给出哪些图像块对不对应，从而约束可区分性。二是让多尺度裁剪围绕同一结构展开：以某一区域为锚定、裁取不同尺度的同心视图，要求它们共享同一结构语义，由此学习特定结构在尺度变化下的独特性。本章的组合分解目标与独特性目标分别沿这两个方向设计。
+
+\subsection{多目标自监督的整合方式}\label{sec:ace-bg-multi}
+当解剖规律被拆分为多个学习目标后，如何整合这些目标成为影响效果与效率的关键。不同目标的输入构造方式、损失函数形式与数值尺度各不相同：一致性目标使用两个同尺度的重叠视图，组合分解目标使用两个尺度不同的视图，独特性目标使用一组同心多尺度裁剪。最直接的整合方式是把各分支损失加权求和后同时优化，TransVW、DiRA、DINOv2与RAD-DINO等方法均采用这一做法\cite{expand-transvw,expand-dira,oquab2023dinov2,perez2025exploring}。直接相加有两方面代价：每次迭代都要为全部分支构造输入并完成前向与反向计算，显存与耗时随目标数量线性增长；不同目标对同一编码器参数的梯度方向可能不一致，相互干扰后各目标都难以充分优化，损失权重也需要逐一调节。
+
+另一种思路是让不同目标在时间上交替。知识蒸馏以教师模型的输出指导学生模型\cite{bucilua2006model}，以动量更新教师的教师—学生结构已广泛用于自监督学习\cite{expand-moco,grill2020bootstrap,caron2021emerging,expand-ibot}，教师参数是学生参数的时间平均，天然适合在多个任务之间累积知识。Ark\cite{ma2023foundation}与Ark+\cite{ma2025fully}据此在多个有标注胸片数据集之间循环训练：每一轮只在一个数据集上优化学生，教师以EMA累积来自不同数据集与任务的知识，从而用一个编码器吸收多个标注体系各异的数据集。Foundation X\cite{islam2025foundation}则以锁定后释放策略整合分类、定位与分割任务。这些循环或交替训练目前都面向有监督的多数据集学习，所整合的是不同数据集的标签，尚未用于整合多种无标注的解剖学习目标；而无标注目标之间不存在标签冲突，更适合以共享编码器在轮次之间交替累积。本章借鉴循环训练的思想，按轮次交替激活三个解剖学习目标，并与直接相加比较效果与开销。
+
+\subsection{本章思路与主要工作}\label{sec:ace-bg-ours}
+基于上述分析，本章提出多目标循环解剖一致性预训练框架（ACE-v2）。在其前期工作——组合分解解剖一致性预训练框架（ACE）\cite{zhou2025ace}中，模型通过跨尺度网格裁剪构建四对一的图像块对应，以图像块级匹配矩阵（patch matching matrix）学习“由部分预测整体”的组合过程与“由整体预测部分”的分解过程，并引入高斯平滑的目标矩阵（Gaussian-smoothed target）以同时约束对应位置特征相似、远距离位置特征相异。在此基础上，ACE-v2完整保留这一组合分解机制，进一步引入同尺度重叠视图上的图像块级一致性与基于同心多尺度裁剪（concentric multi-crop）的结构独特性两个互补的学习目标，分别对应前述三方面解剖规律，并通过循环预训练（cyclic pretraining）策略，在统一的教师—学生编码器架构下按轮次交替优化三个目标。
+
+本章从两个层面评价所学表征。一是显式学习的解剖属性，即一致性、独特性与组合性三项直接对应预训练目标的属性，在冻结表征上定量检验各目标是否达到了设计意图；二是隐式习得的解剖属性，即跨患者解剖对应、左右对称性以及嵌入的插值与外推等性质——预训练目标全部定义在单张影像内部，未使用任何跨患者对应、解剖标志点或配准信息，这些跨患者性质并非训练目标，而是在学习单影像内目标的过程中附带获得的，因而称为隐式习得。两类属性之外，再以下游任务的迁移性能、少样本迁移与弱监督病灶定位评价表征的实用价值。
+
+本章的主要工作如下：
+
+（1）提出跨尺度网格裁剪与图像块级组合分解目标，以匹配矩阵和高斯平滑目标学习解剖结构的部分—整体关系；
+
+（2）提出基于同尺度重叠视图的图像块级一致性与基于同心多尺度裁剪的结构独特性，并以循环预训练整合一致性、独特性与组合分解三个学习目标；
+
+（3）在ChestX-ray14和约104万张胸片构成的ChestX-ray1M上以三种Transformer骨干网络（backbone）预训练，从显式学习的属性、隐式习得的属性、八项下游任务、少样本（few-shot）迁移与弱监督病灶定位等方面评估所学表征，并通过消融实验检验各学习目标、整合方式与高斯平滑的作用。
+
+本章其余部分的结构安排如下：第\ref{sec:ace-method}节详细阐述ACE-v2的方法设计与网络实现；第\ref{sec:ace-exp}节展示实验设置、多维度评估结果及分析；第\ref{sec:ace-summary}节对本章内容进行总结。
+\FloatBarrier
+\section{方法}\label{sec:ace-method}
+\subsection{总体框架}
+本章方法以ACE-v2为主线。其前期版本ACE已发表于WACV 2025\cite{zhou2025ace}，只包含全局一致性与组合分解两个学习目标，并以损失加权求和整合。ACE-v2保留组合分解目标，以图像块级一致性代替全局一致性，新增结构独特性目标，并以循环预训练整合三个学习目标。下文实验中，ACE作为前期版本参与比较。
+
+ACE-v2采用教师—学生框架。学生编码器$f_{\theta_s}$通过反向传播更新；教师编码器$f_{\theta_t}$与学生结构相同，不接收梯度，按式\eqref{eq:ema}以学生参数的指数移动平均（exponential moving average，EMA）更新，动量系数按余弦规律由0.996增至1。Transformer输出的图像块嵌入按空间位置排列，据此构造图像块级匹配矩阵，下游迁移时使用教师编码器的权重。ACE-v2的三个学习目标共享同一编码器，各自配有任务头，并按训练轮次交替优化（图\ref{fig:acev2-arch}）。下文依次介绍跨尺度网格裁剪（第\ref{sec:ace-grid}节）、组合与分解（第\ref{sec:ace-comp}节）、一致性（第\ref{sec:ace-cons}节）、独特性（第\ref{sec:ace-uniq}节）以及循环预训练（第\ref{sec:ace-train}节）。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.85\linewidth,height=0.67\textheight,keepaspectratio,trim={1.48bp 25.69bp 4.08bp 0.00bp},clip]{thesis/acev2_arch.pdf}
+\bicaption{ACE-v2的三目标循环预训练框架}{Three-objective cyclic pretraining in ACE-v2}
+\label{fig:acev2-arch}
+\end{figure}
+
+\subsection{跨尺度网格裁剪}\label{sec:ace-grid}
+与第\ref{chap:peac}章相同，图像块对应由两个视图的裁剪位置直接确定。将$1024\times1024$的胸片划分为$32\times32$个互不重叠的网格单元，每个单元边长$m=32$像素。组合与分解使用两个尺度不同的视图：小视图$C_1$由$n\times n$个网格单元组成，大视图$C_2$由$2n\times2n$个网格单元组成，两者的起点都落在网格节点上，且$C_1$的起点位于$C_2$内部的某个节点。两个视图随后被缩放到相同的网络输入尺寸，各自输出$N=n\times n$个图像块嵌入。于是$C_1$的一个图像块对应一个网格单元，$C_2$的一个图像块覆盖$2\times2$个网格单元；在重叠区域内，$C_1$中的四个图像块$q_1,q_2,q_3,q_4$与$C_2$中的一个图像块$p$覆盖相同的影像区域，二者构成一个组合对，记为$p=\{q_1,q_2,q_3,q_4\}$。一致性目标则使用两个均由$n\times n$个网格单元组成的视图，重叠区域内的图像块一一对应。
+
+ACE-v2对ViT-B与SwinV1-B取$n=14$、输入$448\times448$，其中ViT-B采用32像素的图像块大小，使输入恰好划分为$14\times14$个图像块（在ChestX-ray14上比较的DINO等ViT-B方法采用同一配置），对SwinV2-B取$n=16$、输入$512\times512$。Swin backbone在上述输入下最后一级特征图恰为$n\times n$。
+
+\subsection{组合与分解}\label{sec:ace-comp}
+\paragraph{组合}
+组合学习由部分预测整体。将$C_1$输入学生、$C_2$输入教师，经数据增强后分别得到图像块嵌入$Y_s,Y_t\in\mathbb R^{d\times N}$。组合头$C_{\theta_s}$按固定的空间顺序将每组$2\times2$个学生嵌入拼接为$4d$维向量，再由多层感知机（multilayer perceptron，MLP）映射回$d$维，得到$C_{\theta_s}(Y_s)\in\mathbb R^{d\times N/4}$；对一个组合对，有
+\begin{equation}
+ \hat y_p=C_{\theta_s}\bigl(y_{q_1},y_{q_2},y_{q_3},y_{q_4}\bigr).
+ \label{eq:ace-comp}
+\end{equation}
+借鉴CLIP的跨模态相关矩阵\cite{radford2021learning}，将教师嵌入与组合后的学生嵌入两两内积，构造匹配矩阵
+\begin{equation}
+ M_{\mathrm{comp}}=\operatorname{sigmoid}\bigl(Y_t^{\top}C_{\theta_s}(Y_s)\bigr)\in\mathbb R^{N\times N/4}.
+ \label{eq:ace-mcomp}
+\end{equation}
+矩阵元素$M_{\mathrm{comp}}^{(i,j)}$表示教师第$i$个图像块与组合后第$j$个图像块之间的匹配程度。
+
+\paragraph{高斯平滑的目标矩阵}
+相邻图像块往往包含同一结构的连续部分，二者的相关程度应随距离增大而逐渐减弱。为此，以高斯核为匹配矩阵构造目标：将两个视图的重叠区域对齐后，记第$i$个与第$j$个图像块在网格上的位移为$(\Delta x^{(i,j)},\Delta y^{(i,j)})$，取$\sigma=1$，目标矩阵定义为
+\begin{equation}
+ T^{(i,j)}=
+ \begin{cases}
+ \exp\!\left(-\dfrac{(\Delta x^{(i,j)})^2+(\Delta y^{(i,j)})^2}{2\sigma^2}\right), & |\Delta x^{(i,j)}|\le\frac{k-1}{2}\ \text{且}\ |\Delta y^{(i,j)}|\le\frac{k-1}{2},\\[2mm]
+ 0, & \text{其他}.
+ \end{cases}
+ \label{eq:ace-target}
+\end{equation}
+精确对应的位置目标为1，水平或竖直相邻的位置为$e^{-1/2}\approx0.61$，对角相邻的位置为$e^{-1}\approx0.37$，核范围以外以及不在重叠区域内的位置为0。核尺寸$k$随学习目标与网格规模而定：ACE-v2的一致性目标取$k=5$；组合与分解在$n=14$时分别取$k=3$和$k=5$，在$n=16$时分别取$k=5$和$k=7$。图\ref{fig:ace-ladder}以两个$5\times5$视图、$3\times3$重叠区域为例给出了目标矩阵的构造方式。组合损失为匹配矩阵与目标矩阵之间的逐元素加权二元交叉熵
+\begin{gather}
+ \mathcal L_{\mathrm{comp}}=\mathrm{CE}_{\alpha_{\mathrm{c}}}\bigl(M_{\mathrm{comp}},T_{\mathrm{comp}}\bigr),
+ \label{eq:ace-lcomp}\\
+ \begin{aligned}
+ \mathrm{CE}_{\alpha}(M,T)&=-\frac{1}{|M|}\sum_{i,j}w_{\alpha}^{(i,j)}\Bigl[T^{(i,j)}\log M^{(i,j)}+\bigl(1-T^{(i,j)}\bigr)\log\bigl(1-M^{(i,j)}\bigr)\Bigr],\\
+ w_{\alpha}^{(i,j)}&=\alpha T^{(i,j)}+(1-\alpha)\bigl(1-T^{(i,j)}\bigr),
+ \end{aligned}
+ \label{eq:ace-ce}
+\end{gather}
+其中$|M|$为矩阵元素个数，权重$w_{\alpha}$按目标值在$\alpha$与$1-\alpha$之间插值，用于平衡数量悬殊的正负配对；组合取$\alpha_{\mathrm{c}}=0.9$。局部一致性只拉近正样本对，而匹配矩阵同时包含对应位置与非对应位置。sigmoid按元素输出匹配程度，不要求每行之和为1，因此匹配矩阵既能表达精确对应位置与相邻位置之间不同程度的关联，也能将远处位置的嵌入推远。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.8\linewidth,height=0.67\textheight,keepaspectratio,trim={115bp 132.21bp 341.25bp 60bp},clip]{thesis/acev2_ladder.pdf}
+\bicaption{高斯平滑目标矩阵的构造示例}{Construction of the Gaussian-smoothed target matrix}
+\label{fig:ace-ladder}
+\end{figure}
+
+\paragraph{分解}
+分解学习由整体预测部分，是组合的对称过程：将$C_2$输入学生、$C_1$输入教师。分解头$D_{\theta_s}$由MLP将每个学生嵌入扩展为$4d$维，再按空间顺序切分为$2\times2$个$d$维嵌入：
+\begin{equation}
+ \bigl(\hat y_{q_1},\hat y_{q_2},\hat y_{q_3},\hat y_{q_4}\bigr)=D_{\theta_s}(y_p),
+ \label{eq:ace-decomp}
+\end{equation}
+教师则直接给出四个部分图像块的嵌入。分解的匹配矩阵与损失为
+\begin{equation}
+ M_{\mathrm{decomp}}=\operatorname{sigmoid}\bigl(Y_t^{\top}D_{\theta_s}(Y_s)\bigr)\in\mathbb R^{N\times4N},\qquad
+ \mathcal L_{\mathrm{decomp}}=\mathrm{CE}_{\alpha_{\mathrm{d}}}\bigl(M_{\mathrm{decomp}},T_{\mathrm{decomp}}\bigr),
+\end{equation}
+目标矩阵$T_{\mathrm{decomp}}$按式\eqref{eq:ace-target}构造，$\alpha_{\mathrm{d}}=0.99$。组合分解目标的损失为
+\begin{equation}
+ \mathcal L_{\mathrm{comp\text{-}decomp}}=\mathcal L_{\mathrm{comp}}+\mathcal L_{\mathrm{decomp}}.
+ \label{eq:ace-compdecomp}
+\end{equation}
+组合与分解都由学生的预测头给出预测、由教师提供目标，两个映射不要求互为逆运算。整个过程如图\ref{fig:ace-arch}所示。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{thesis/acev2_compdecomp.pdf}
+\bicaption{组合分解目标的跨尺度图像块匹配}{Cross-scale patch matching in the composition--decomposition objective}
+\label{fig:ace-arch}
+\end{figure}
+
+\subsection{一致性目标}\label{sec:ace-cons}
+一致性目标在同一尺度上约束重叠图像块的嵌入（图\ref{fig:acev2-consistency}）。从网格中随机取两个均由$n\times n$个网格单元组成的视图$C_1$和$C_2$，分别输入学生和教师，得到$Y_s,Y_t\in\mathbb R^{d\times N}$，构造匹配矩阵
+\begin{equation}
+ M_{\mathrm{cons}}=\operatorname{sigmoid}\bigl(Y_s^{\top}Y_t\bigr)\in\mathbb R^{N\times N}.
+\end{equation}
+目标矩阵$T_{\mathrm{cons}}$同样按式\eqref{eq:ace-target}构造。由于目标值随图像块间距离逐级递减，ACE-v2将这一损失称为阶梯损失（ladder loss）：
+\begin{equation}
+ \mathcal L_{\mathrm{ladder}}=\mathrm{CE}_{\alpha_{\mathrm{s}}}\bigl(M_{\mathrm{cons}},T_{\mathrm{cons}}\bigr),
+ \label{eq:ace-ladder}
+\end{equation}
+其中$\alpha_{\mathrm{s}}=0.9$。一致性目标与组合分解目标使用相同形式的目标与损失，区别在于两个视图的尺度相同，图像块之间是一一对应而非四对一的关系。与第\ref{chap:peac}章的局部嵌入一致性相比，该目标不仅拉近对应图像块，也按距离推远不对应的图像块。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{thesis/acev2_consistency.pdf}
+\bicaption{ACE-v2通过同尺度图像块匹配学习一致性}{Learning consistency through same-scale patch matching in ACE-v2}
+\label{fig:acev2-consistency}
+\end{figure}
+
+\subsection{独特性目标}\label{sec:ace-uniq}
+独特性目标旨在使同一解剖结构在不同尺度和不同患者之间获得相近的嵌入，不同结构的嵌入则彼此分离（图\ref{fig:acev2-uniqueness-arch}）。从原图$I$中随机取出边长为影像短边$r$倍的锚定区域（anchor region）$P$。裁剪比例$r$取自预设的粗细交替序列（$1,0.75,0.5,0.25,0.125,0.375,\dots$），每30轮切换一次，使锚定区域在粗细两种尺度之间交替。在$P$内以中心对齐的方式生成2个全局裁剪（global crops，面积为$P$的80\%$\sim$100\%）和4个局部裁剪（local crops，面积为$P$的40\%$\sim$100\%），均缩放至网络输入尺寸，组成同心多尺度裁剪集合$\mathcal C$（$|\mathcal C|=6$）。$\mathcal C$中的各裁剪经随机增强$\tau(\cdot)$后输入学生，锚定区域$P$本身输入教师。映射头$g$将图像块嵌入聚合为全局嵌入（Swin backbone将最后一级的全部图像块嵌入展平后经线性层与ReLU映射，ViT backbone直接取[CLS] token），三层MLP构成的投影头（projection head）$h$再将其投影为输出$z$：
+\begin{equation}
+ z_s(c)=h_{\theta_s}\bigl(g_{\theta_s}(f_{\theta_s}(\tau(c)))\bigr),\quad c\in\mathcal C;\qquad
+ z_t=h_{\theta_t}\bigl(g_{\theta_t}(f_{\theta_t}(P))\bigr).
+\end{equation}
+以温度$\tau_t$、$\tau_s$对输出做softmax归一化，得到教师分布$p_t$与学生分布$p_s$，其第$i$维为
+\begin{equation}
+ p_t^{(i)}=\frac{\exp\bigl((z_t^{(i)}-m^{(i)})/\tau_t\bigr)}{\sum_{k=1}^{K}\exp\bigl((z_t^{(k)}-m^{(k)})/\tau_t\bigr)},\qquad
+ p_s^{(i)}(c)=\frac{\exp\bigl(z_s^{(i)}(c)/\tau_s\bigr)}{\sum_{k=1}^{K}\exp\bigl(z_s^{(k)}(c)/\tau_s\bigr)},
+\end{equation}
+其中$K=65536$为输出维数，$\tau_s=0.1$，$\tau_t=0.04$。与DINO相同，教师输出在softmax前减去中心向量$m$，$m$为教师输出批均值的EMA（动量0.9），用于防止表征坍塌（representation collapse）。独特性损失为锚定区域的教师分布与各同心裁剪的学生分布之间的交叉熵：
+\begin{equation}
+ \mathcal L_{\mathrm{uniq}}=-\frac{1}{|\mathcal C|}\sum_{c\in\mathcal C}\sum_{i=1}^{K}p_t^{(i)}\log p_s^{(i)}(c).
+\end{equation}
+同心裁剪使不同尺度的视图共享同一中心结构，周围上下文则随尺度变化；不同锚定区域的中心落在不同结构上。训练中不使用任何器官或标志点（landmark）标签，输出维度也不对应解剖类别。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{thesis/acev2_uniqueness_arch.pdf}
+\bicaption{ACE-v2通过同心多尺度裁剪学习独特性}{Learning uniqueness through concentric multi-scale crops in ACE-v2}
+\label{fig:acev2-uniqueness-arch}
+\end{figure}
+
+\subsection{循环预训练}\label{sec:ace-train}
+ACE-v2包含三个学习目标，其输入构造与损失尺度各不相同。若每次迭代同时优化全部目标，需要同时完成三个分支的前向与反向计算，不同目标的梯度方向也可能不一致。ACE-v2借鉴Ark在有监督多数据集学习中的循环预训练\cite{ma2023foundation,ma2025fully}，每轮只激活一个学习目标，按独特性、一致性、组合分解的固定顺序轮流进行。将一轮定义为完整遍历一次训练集，连续三轮构成一个循环，记训练轮次为$e$（从0开始计数），第$e$轮的损失为
+\begin{equation}
+ \mathcal L=
+ \begin{cases}
+ \mathcal L_{\mathrm{uniq}}, & e\bmod 3=0,\\
+ \mathcal L_{\mathrm{ladder}}, & e\bmod 3=1,\\
+ \mathcal L_{\mathrm{comp\text{-}decomp}}, & e\bmod 3=2.
+ \end{cases}
+ \label{eq:ace-cyclic}
+\end{equation}
+三个学习目标共享学生与教师编码器，每次学生更新后按式\eqref{eq:ema}更新教师，各目标学到的知识由此累积在同一组编码器参数中。每个目标只配有各自的任务头（一致性与组合分解的映射头、独特性的投影头），未被激活的目标其任务头在该轮不更新；学习率与权重衰减的调度按总轮次统一设定，不因目标切换而重置。循环预训练中各目标损失随轮次的变化见第\ref{sec:ace-ablation}节图\ref{fig:acev2-cyclic-loss}，与直接相加的比较同见该节。
+
+
+\FloatBarrier
+% \section{实验结果与分析}\label{sec:ace-exp}
+% 实验围绕四个问题展开：（1）三个学习目标是否使表征具备了相应的属性（第\ref{sec:ace-learned}节）；（2）表征是否具备训练中未经直接监督的解剖性质（第\ref{sec:ace-emergent}节）；（3）表征在下游任务和有限标注下的迁移效果如何（第\ref{sec:ace-transfer}节、第\ref{sec:ace-weak}节）；（4）各学习目标、整合方式与高斯平滑分别起什么作用（第\ref{sec:ace-ablation}节）。
+\section{实验结果与分析}\label{sec:ace-exp}
+为深入检验ACE-v2的表征学习能力与下游泛化价值，本节从特征属性验证、下游任务迁移及模块消融等维度展开了全面的实验评估。首先，第\ref{sec:ace-learned}节定量验证了三项预训练学习目标是否成功赋予了视觉表征预期的几何与语义属性；其次，第\ref{sec:ace-emergent}节进一步考察了表征隐式习得的解剖属性，即模型是否自发捕获了预训练阶段未经显式监督的解剖结构性质；再次，第\ref{sec:ace-transfer}节与第\ref{sec:ace-weak}节分别在常规微调与标注受限（弱监督/少样本）设定下，广泛评估了所学表征在多项下游任务中的迁移效果；最后，第\ref{sec:ace-ablation}节通过系统的消融实验，逐一剖析了各学习目标、特征整合机制以及高斯平滑策略对模型性能的具体贡献，并以前期版本ACE观察组合分解目标的作用及其在眼底影像上的推广。
+
+
+\subsection{实验设置}\label{sec:ace-setup}
+\paragraph{预训练数据与模型版本}
+预训练使用两个数据集。ChestX-ray14\cite{wang2017chestx}官方训练集约8.6万张影像，用于ACE-v2各简化版本与前期版本ACE的预训练，以便与在同一数据上预训练的自监督学习（self-supervised learning，SSL）方法比较。ChestX-ray1M用于预训练ACE-v2主模型，是本文由16个公开数据集的训练部分汇集而成的预训练集，共约104万张胸片，来源包括MIMIC-CXR\cite{johnson2019mimic}、CheXpert\cite{irvin2019chexpert}、PadChest\cite{bustos2020padchest}、PLCO\cite{nci_plco_images}、ChestX-ray14、RSNA Pneumonia\cite{rsna}、COVID-19 Radiography Database\cite{chowdhury2020ai,rahman2021image}、VinDr-CXR\cite{nguyen2022vindr}、NIH TB\cite{rosenthal2017tb}、Open-I\cite{demner2016preparing}、Mendeley-V2\cite{kermany2018labeled}、COVIDx\cite{wang2020covid}、RICORD\cite{tsai2021rsna}、Shenzhen与Montgomery\cite{jaeger2014two}以及JSRT\cite{shiraishi2000development}；各下游任务的测试划分均未进入该预训练集。各模型版本的配置与用途见表\ref{tab:ace-versions}。主模型同时改变了backbone、输入分辨率和预训练数据规模，凡涉及主模型的比较，结果反映的是三者的综合作用；方法本身的作用以同backbone、同数据的简化版本比较和消融实验为依据。
+
+\begin{table}[htbp]
+\centering
+\bicaption{ACE-v2的模型版本}{Model versions of ACE-v2}
+\label{tab:ace-versions}
+\begingroup\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l>{\centering\arraybackslash}p{2.4cm}>{\centering\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{5.6cm}}
+\toprule
+版本 & Backbone／输入 & 预训练数据 & 用途 \\
+\midrule
+ACE-v2$_{\text{ViT-B}}$ & ViT-B／448 & ChestX-ray14 & 与DINO、SelfPatch、DropPos等同backbone、同数据比较 \\ \rowline
+ACE-v2$_{\text{SwinV1-B}}$ & SwinV1-B／448 & ChestX-ray14 & 与BYOL、DINO、SimMIM、POPAR、PEAC、ACE同backbone、同数据比较；弱监督定位；消融实验 \\ \rowline
+ACE-v2$_{\text{SwinV2-B}}$ & SwinV2-B／512 & ChestX-ray14 & 检验方法在另一种Transformer backbone上的效果 \\ \rowline
+\oursrow ACE-v2 & SwinV2-B／512 & ChestX-ray1M & 主模型，用于全部评价 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{不加下标的ACE-v2均指在ChestX-ray1M上预训练的主模型。}
+\end{table}
+
+\paragraph{下游任务与评价指标}
+下游评价包括三个分类任务、四个分割任务、一个关键点检测（landmark detection）任务和弱监督病灶定位，所用数据集、划分与指标见表\ref{tab:ace-task-map}。表征属性的分析在ChestLandmarks上进行：该数据集由ChestX-ray14测试集中的1000张影像构成，每张由专家标注54个具有明确解剖含义的标志点，图\ref{fig:chestlandmarks}给出了两个样例及各标志点的编号，覆盖气管与脊柱、两侧锁骨、各肋骨、肺门、心影边界、膈顶与肋膈角等结构。各项分析所用的标志点均为预先指定的固定子集而非随机采样：标志点嵌入分类使用9个标志点与全部54个标志点；跨患者对应使用预先指定的13个标志点；对称性分析使用4对左右对称结构（左右锁骨、第4、6、8肋）与1个中线结构（棘突）共9个标志点；有监督关键点检测使用7个标志点。第\ref{chap:peac}章表征分析所用的7个标志点亦取自该数据集。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{thesis/chestlandmarks_54.pdf}
+\bicaption{ChestLandmarks数据集的54个解剖标志点示例。两张样例胸片上标出了各标志点的位置及其编号}{Examples of the 54 anatomical landmarks in the ChestLandmarks dataset. Landmark positions and their indices are shown on two sample radiographs}
+\label{fig:chestlandmarks}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\bicaption{下游任务、数据划分与评价指标}{Downstream tasks, data splits, and evaluation metrics}
+\label{tab:ace-task-map}
+\begingroup\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{6.4cm}l}
+\toprule
+数据集 & 任务 & 规模与划分 & 指标 \\
+\midrule
+ChestX-ray14\cite{wang2017chestx} & 14类疾病多标签分类 & 官方训练集8.6万张（90\%训练、10\%验证），官方测试集2.5万张 & AUC \\ \rowline
+Shenzhen\cite{jaeger2014two} & 肺结核分类 & 662张（326张正常、336张结核），按7:1:2划分\cite{ma2022benchmarking} & AUC \\ \rowline
+RSNA Pneumonia\cite{rsna} & 三类分类 & 约2.67万张，按8:1:1划分 & 准确率 \\ \rowline
+JSRT\cite{shiraishi2000development} & 心脏、锁骨分割 & 247张，173张训练、25张验证、49张测试 & Dice \\ \rowline
+COVID-QU-Ex\cite{tahir2021covidquex} & 感染区域分割 & 感染分割子集中的正常与COVID-19影像共4,369张（正常1,456张、COVID-19 2,913张），按官方划分：训练2,796张、验证699张、测试874张 & Dice \\ \rowline
+SIIM-ACR\cite{siim-acr} & 气胸分割 & 12,047张（气胸2,669张），训练9,607张、验证1,068张、测试1,372张 & Dice \\ \rowline
+ChestLandmarks & 7个关键点检测 & 1000张，按8:1:1划分训练、验证与测试集 & 像素误差 \\ \rowline
+ChestX-ray14 & 弱监督病灶定位 & 测试集中880张带边界框（bounding box）的影像，8类疾病 & 精确率、召回率、AP、PG \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{SIIM-ACR的Dice为气胸影像与非气胸影像Dice的平均值。关键点检测误差在$1024\times1024$分辨率下计算。}
+\end{table}
+
+\paragraph{对比方法}
+对比方法分为五类：（1）随机初始化，以及在ImageNet-1K\cite{deng2009imagenet}或ChestX-ray14上全监督预训练的模型；（2）以全局特征为目标的DINO\cite{caron2021emerging}和BYOL\cite{grill2020bootstrap}；（3）以局部特征为目标的SelfPatch\cite{yun2022patch}和SimMIM\cite{xie2022simmim}；（4）利用图像固有结构与解剖规律的Adam\cite{hosseinzadeh2023towards}、DropPos\cite{wang2023droppos}、POPAR\cite{pang2025popar}、PEAC\cite{zhou2023learning}和ACE\cite{zhou2025ace}；（5）在大规模胸片上预训练并公开发布的基础模型（foundation model）Adam-v2\cite{expand-adam}、RAD-DINO\cite{perez2025exploring}、Ark\cite{ma2023foundation}、EVA-X\cite{yao2025eva}和CheSS\cite{cho2023chess}，以及第\ref{sec:ace-ablation}节与ACE比较时用到的视觉—语言预训练（vision-language pre-training，VLP）模型KAD\cite{zhang2023knowledge}、CheXzero\cite{tiu2022expert}和DeViDe\cite{luo2024devide}。第（2）至（4）类除Adam外均以ViT-B或SwinV1-B在ChestX-ray14训练集上按与ACE-v2相同的设置（相同backbone、输入分辨率、训练轮次与优化器）重新预训练，不使用其官方发布的ImageNet权重，以排除预训练数据的影响，其中DINO即指这一在胸片上重新预训练的版本；Adam使用ResNet-50 backbone，同样在ChestX-ray14训练集上自监督预训练；第（5）类为在大规模胸片上预训练并公开发布的基础模型，直接加载官方权重，其中RAD-DINO是以DINOv2框架在约88.3万张胸片上训练的ViT-B，与第（2）类中在ChestX-ray14上重新预训练的DINO不是同一模型。
+
+\paragraph{实现细节}
+预训练沿用DINO的优化设置\cite{caron2021emerging}：AdamW优化器，初始学习率$5\times10^{-4}$，前10轮linear warmup，共100轮；权重衰减按余弦规律由0.04增至0.4，每卡batch size为8。ChestX-ray1M上的预训练使用4张NVIDIA A100显卡，ChestX-ray14上使用4张NVIDIA A6000显卡。下游任务以预训练的教师编码器初始化并进行全量微调：分类任务在编码器后接随机初始化的线性层；分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化；关键点检测采用相同的UperNet结构，以$11\times11$的高斯热图表示每个标志点并进行热图回归\cite{sun2019deep}。微调采用AdamW与cosine学习率调度，基础学习率$1\times10^{-4}$；分类共150轮、前20轮linear warmup，分割训练500轮；使用2张A6000显卡，每卡batch size为32。每项实验至少重复3次，以“均值$\pm$标准差”报告，并以独立双样本$t$检验比较各方法与最优方法的差异。
+
+\FloatBarrier
+\subsection{显式学习的解剖属性}\label{sec:ace-learned}
+本节在冻结的预训练编码器上直接检验三个学习目标对应的属性，不进行任何微调。三类属性的定量比较见第\ref{sec:ace-ablation}节的表\ref{tab:ace-ablation}。
+
+\paragraph{一致性}
+从ChestX-ray14测试集中取一张预训练未见过的胸片，按一致性目标的方式裁取两个部分重叠的视图，计算两组图像块嵌入的相关矩阵$E(C_1)E(C_2)^{\top}$及图像块间欧氏距离矩阵。如图\ref{fig:acev2-consistency-eval}所示，相关矩阵在重叠图像块对应的位置呈现清晰的对角结构，与预训练所用的目标矩阵高度相似；距离矩阵与相关矩阵互补，最小距离恰好出现在对应图像块上。即一致性目标使重叠区域内的对应图像块获得了相近的嵌入。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.43\textheight,keepaspectratio ,pagebox=mediabox,trim={2.56bp 6.01bp 2.04bp 0.00bp},clip]{thesis/exp_acev2-consistency-eval.pdf}
+\bicaption{重叠视图的图像块嵌入一致性。(a)两个部分重叠的视图；(b)归一化相关矩阵；(c)归一化欧氏距离矩阵；(d)预训练目标矩阵}{Patch embedding consistency between overlapping views. (a) Two partially overlapping views; (b) normalized correlation matrix; (c) normalized Euclidean distance matrix; (d) pretraining target matrix}
+\label{fig:acev2-consistency-eval}
+\end{figure}
+
+\paragraph{独特性}
+在ChestLandmarks中选取3个标志点，围绕每个标志点裁取3个尺度的同心区域，缩放到预训练输入尺寸后提取全局嵌入，将ACE-v2$_{\text{SwinV1-B}}$与ACE-v2的嵌入合并后统一做t-SNE\cite{van2008visualizing}降维，再分别绘制。如图\ref{fig:ace-uniqueness}所示，同一标志点在三个尺度、不同患者之间的嵌入聚在一起，不同标志点形成相互分离的簇；与ACE-v2$_{\text{SwinV1-B}}$相比，主模型同一结构的簇更加紧凑。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[pagebox=mediabox,width=0.95\linewidth,height=0.67\textheight,keepaspectratio,trim={0.00bp 4.79bp 0.00bp 1.78bp},clip]{thesis/acev2_uniqueness.pdf}
+\bicaption{同心多尺度区域的嵌入分布}{Embedding distributions of concentric multi-scale crops}
+\label{fig:ace-uniqueness}
+\end{figure}
+
+\paragraph{组合性}
+从ChestX-ray14测试影像中随机裁取区域，将其划分为2个或4个互不重叠的子区域，所有区域缩放到$448\times448$后提取嵌入，计算整体区域嵌入与子区域平均嵌入之间的余弦相似度\cite{hosseinzadeh2023towards}，并以核密度估计绘制分布。如图\ref{fig:acev2-composition-eval}所示，与RAD-DINO、EVA-X、Adam-v2和Ark相比，ACE-v2的相似度分布更集中、整体更靠近1，即整体区域的嵌入与其组成部分的嵌入更为一致。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.42\textheight,keepaspectratio ,pagebox=mediabox,trim={20.13bp 3.92bp 4.04bp 0.00bp},clip]{thesis/exp_acev2-composition-eval.pdf}
+\bicaption{整体区域与子区域嵌入的余弦相似度分布}{Cosine similarity between whole-region and sub-region embeddings}
+\label{fig:acev2-composition-eval}
+\end{figure}
+
+% \paragraph{会议版ACE的分解性与检索}
+% 会议版ACE另以两个实验检验分解性与语义完整性\cite{zhou2025ace}。分解性实验将ChestX-ray14测试集按每批32张分组，从每张影像中裁去一个占原图30\%$\sim$60\%的区域$C_j$，检验整图嵌入与去除该区域后的嵌入之差是否与$C_j$的嵌入在批内最相似：ACE的匹配准确率为89.01\%，DINO、PEAC、SelfPatch、DropPos、POPAR和BYOL分别为58.88\%、12.71\%、18.90\%、13.07\%、15.38\%和3.12\%。检索实验以随机裁取的局部区域为查询，在同批32张整图中检索其来源影像，ACE的准确率为94.37\%，高于对比的自监督方法。
+
+\FloatBarrier
+\subsection{隐式习得的解剖属性}\label{sec:ace-emergent}
+ACE-v2的预训练目标仅在单张影像内部定义，训练过程中未使用任何跨患者对应、解剖标志点或配准信息。本节考察在这种条件下学到的表征能否自发形成跨患者的解剖性质。由于这些性质未被预训练目标直接监督、而是在学习单影像内目标的过程中附带获得，本章将其称为隐式习得的解剖属性，与第\ref{sec:ace-learned}节直接对应预训练目标的显式学习属性相对。所有实验均冻结编码器，对比模型为官方发布的胸片基础模型，各模型的图像裁剪尺寸与其预训练输入尺寸保持一致。
+
+\paragraph{解剖结构的可区分性}
+围绕每个标志点裁取区域并提取嵌入，在冻结嵌入上训练线性分类器识别标志点类别；9类标志点为预先指定的4对左右对称结构（左右锁骨、第4、6、8肋）与棘突，54类为全部标志点。表\ref{tab:ace-landmarks}中，9类标志点的分类结果已接近饱和，ACE-v2仅比次优的RAD-DINO高0.06个百分点；在54类的细粒度任务中，ACE-v2的准确率为81.14\%，比RAD-DINO高1.51个百分点，比EVA-X高7.84个百分点。54类标志点包含更多相邻结构，差距随之拉大，说明ACE-v2的嵌入能更细致地区分相邻的解剖结构。
+
+\begin{table}[htbp]
+\centering
+\bicaption{冻结嵌入上的解剖标志点分类准确率（\%）}{Landmark classification accuracy (\%) on frozen embeddings}
+\label{tab:ace-landmarks}
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l|cccccc}
+\toprule
+标志点类别数 & ACE-v2 & RAD-DINO & EVA-X & Ark & Adam-v2 & CheSS \\
+\midrule
+9类 & \best{99.89$\pm$0.07} & \second{99.83$\pm$0.03} & 99.41$\pm$0.13 & 99.70$\pm$0.13 & 97.82$\pm$0.25 & 99.34$\pm$0.12 \\
+54类 & \best{81.14$\pm$0.60} & \second{79.63$\pm$0.32} & 73.30$\pm$0.61 & 74.81$\pm$0.40 & 76.45$\pm$0.35 & 77.22$\pm$0.46 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{最优结果加粗，次优结果加下划线。}
+\end{table}
+
+\paragraph{跨患者解剖对应}
+从ChestLandmarks中取100张查询影像和100张参考影像，两两配对共1万对，使用预先指定的13个标志点（图\ref{fig:acev2-correspond-eval}(a)），覆盖中线、两侧锁骨与肋骨、肺门和膈顶等结构。以查询影像中各标志点为中心裁取区域并提取嵌入；在参考影像上以16像素为步长滑动窗口提取候选嵌入，以$\ell_2$距离最近的候选位置作为预测的对应点。如图\ref{fig:acev2-correspond-eval}所示，ACE-v2在$1024\times1024$分辨率下的平均定位误差约为76像素，低于对比的基础模型。
+% 该误差还受候选步长的限制。会议版ACE在1000张影像上以8像素步长进行同类实验，平均误差为61像素\cite{zhou2025ace}，因协议不同，不能与上述结果直接比较。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.5\textheight,keepaspectratio ,pagebox=mediabox,trim={3.45bp 3.19bp 0.93bp 1.42bp},clip]{thesis/exp_acev2-correspond-eval.pdf}
+\bicaption{冻结表征的跨患者标志点对应。(a)预测对应点（红叉）与真实标志点（彩色圆点）；(b)各方法的定位误差分布}{Cross-patient landmark correspondence with frozen representations. (a) Predicted (red crosses) and ground-truth (colored dots) landmarks; (b) localization error of each method}
+\label{fig:acev2-correspond-eval}
+\end{figure}
+
+\paragraph{左右对称性}
+选取9个标志点，包括4对左右对称的结构（锁骨及第4、6、8肋）和1个位于中线的结构（棘突），在1000张影像上提取嵌入并以t-SNE可视化。如图\ref{fig:acev2-symmetry-eval}所示，ACE-v2将左右对称的结构映射到嵌入空间中大致对称的位置，棘突形成独立的簇并位于对称轴附近；其他基础模型中对称结构的嵌入更为分散，对称关系不明显。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.42\textheight,keepaspectratio ,pagebox=mediabox,trim={4.38bp 0.00bp 0.00bp 0.00bp},clip]{thesis/exp_acev2-symmetry-eval.pdf}
+\bicaption{不同预训练模型嵌入空间中的解剖对称性}{Anatomical symmetry in the embedding spaces of different pretrained models}
+\label{fig:acev2-symmetry-eval}
+\end{figure}
+
+\paragraph{嵌入插值与外推}
+在影像上随机取两点A、B，以及位于线段AB上（插值）或其延长线上（外推）的点P，提取三点的图像块嵌入$E_A$、$E_B$、$E_P$。按P的相对位置系数$t$，由$E_A$和$E_B$线性合成$E_P^{\mathrm{syn}}$，以其与真实嵌入$E_P$的余弦相似度为指标。评价在1000张影像上进行，取$t=0.25$、$0.5$、$0.75$（图\ref{fig:acev2-interp-eval}）。$t=0.25$时，ACE-v2在插值与外推下的相似度分别为$0.979\pm0.018$和$0.950\pm0.035$，均高于对比模型且方差更小。进一步将A、P固定在棘突与右锁骨，以$t=0.25$反推B的位置，用合成嵌入和真实嵌入分别检索P（表\ref{tab:acev2-interp-all}）：患者内检索误差由12.95像素增至28.02像素，跨患者检索误差由48.33像素增至59.89像素。合成嵌入的定位精度低于真实嵌入，但仍保留了可用于定位的解剖信息，说明ACE-v2的嵌入随空间位置较为平滑地变化。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.43\textheight,keepaspectratio ,pagebox=mediabox,trim={10.35bp 1.14bp 0.00bp 10.32bp},clip]{thesis/exp_acev2-interp-eval.pdf}
+\bicaption{嵌入插值与外推的构造方式及结果}{Construction and results of embedding interpolation and extrapolation}
+\label{fig:acev2-interp-eval}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\bicaption{真实嵌入与合成嵌入的检索定位误差（像素）}{Retrieval error (pixels) of ground-truth and synthesized embeddings}
+\label{tab:acev2-interp-all}
+\begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{l|cc}
+\toprule
+检索场景 & 真实嵌入$E_P$ & 合成嵌入$E_P^{\mathrm{syn}}$ \\
+\midrule
+患者内 & 12.95$\pm$10.20 & 28.02$\pm$15.47 \\
+跨患者 & 48.33$\pm$12.20 & 59.89$\pm$15.10 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\tablenote{在$1024\times1024$影像上评价，误差越低越好；检索步长为16像素，共100对查询影像与参考影像。}
+\end{table}
+
+\FloatBarrier
+\subsection{下游迁移}\label{sec:ace-transfer}
+\paragraph{与监督预训练初始化的比较}
+表\ref{tab:acev2-init}在三种backbone下比较ACE-v2的简化版本与随机初始化、ImageNet-1K及ChestX-ray14全监督预训练。三种backbone下，ACE-v2在八项任务上均优于两种全监督预训练，其中少数差异不显著。以ViT-B为例，相对ImageNet-1K全监督预训练，ChestX-ray14 AUC由77.55\%提高到81.67\%，锁骨Dice由88.25\%提高到91.65\%，关键点误差由51.28像素降至47.83像素。改进同时覆盖分类、分割与定位任务，且在三种backbone上均成立。
+
+\begin{table}[htbp]
+\centering
+\bicaption{ACE-v2与监督预训练初始化的比较}{Comparison of ACE-v2 with supervised initializations}
+\label{tab:acev2-init}
+\begingroup\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l|ccc|cccc|c}
+\toprule
+\multirow{2}{*}{初始化} & \multicolumn{3}{c|}{分类} & \multicolumn{4}{c|}{分割} & 关键点 \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}\cmidrule(lr){9-9}
+ & ChestX-ray14 & Shenzhen & RSNA & JSRT锁骨 & JSRT心脏 & COVID-QU-Ex & SIIM & 误差$\downarrow$ \\
+\midrule
+\multicolumn{9}{l}{\textit{ViT-B}} \\
+随机初始化 & 71.59$\pm$0.50 & 83.18$\pm$0.55 & 63.17$\pm$0.33 & 78.12$\pm$0.07 & 93.95$\pm$0.09 & 81.04$\pm$1.10 & 71.01$\pm$2.07 & 83.42$\pm$3.21 \\
+ImageNet-1K & \second{77.55$\pm$1.82} & \second{94.85$\pm$0.84} & \second{71.50$\pm$0.52} & \second{88.25$\pm$0.11} & \second{94.41$\pm$0.07} & \nsig\second{85.71$\pm$0.22} & \second{74.89$\pm$0.27} & \second{51.28$\pm$1.78} \\
+ChestX-ray14 & -- & 92.23$\pm$0.81 & 66.96$\pm$0.24 & 86.73$\pm$0.24 & 94.17$\pm$0.09 & 85.22$\pm$0.15 & 73.42$\pm$0.17 & 53.34$\pm$2.13 \\
+\oursrow ACE-v2$_{\text{ViT-B}}$ & \best{81.67$\pm$0.11} & \best{97.14$\pm$0.36} & \best{74.24$\pm$0.44} & \best{91.65$\pm$0.04} & \best{94.85$\pm$0.08} & \nsig\best{85.88$\pm$0.23} & \best{75.32$\pm$0.33} & \best{47.83$\pm$2.41} \\
+\midrule
+\multicolumn{9}{l}{\textit{SwinV1-B}} \\
+随机初始化 & 79.28$\pm$0.07 & 84.61$\pm$0.81 & 66.06$\pm$0.01 & 87.13$\pm$1.95 & 92.41$\pm$1.27 & 82.84$\pm$0.24 & 73.69$\pm$0.66 & 84.79$\pm$0.78 \\
+ImageNet-1K & \second{81.32$\pm$0.19} & \second{94.23$\pm$0.81} & \second{73.15$\pm$0.61} & \second{91.67$\pm$0.15} & \second{94.84$\pm$0.08} & \second{86.24$\pm$0.13} & \second{79.96$\pm$0.17} & \second{40.44$\pm$0.51} \\
+ChestX-ray14 & -- & 91.35$\pm$0.93 & 70.67$\pm$0.18 & 88.44$\pm$0.17 & 94.43$\pm$0.10 & 85.89$\pm$0.31 & 77.63$\pm$0.80 & 56.17$\pm$3.25 \\
+\oursrow ACE-v2$_{\text{SwinV1-B}}$ & \best{83.08$\pm$0.06} & \best{97.64$\pm$0.21} & \best{74.77$\pm$0.32} & \best{92.86$\pm$0.09} & \best{95.18$\pm$0.08} & \best{87.77$\pm$0.09} & \best{80.56$\pm$0.31} & \best{38.83$\pm$0.37} \\
+\midrule
+\multicolumn{9}{l}{\textit{SwinV2-B}} \\
+随机初始化 & 79.85$\pm$1.67 & 75.04$\pm$0.26 & 72.43$\pm$0.32 & 86.22$\pm$0.08 & 93.11$\pm$0.16 & 84.33$\pm$1.43 & 67.62$\pm$0.54 & 86.36$\pm$2.20 \\
+ImageNet-1K & \second{82.46$\pm$0.22} & \second{96.04$\pm$0.25} & \second{74.09$\pm$0.19} & \second{92.73$\pm$0.07} & \second{95.01$\pm$0.06} & \nsig\second{87.08$\pm$0.29} & \nsig\second{78.19$\pm$0.61} & \second{43.20$\pm$1.33} \\
+ChestX-ray14 & -- & 95.34$\pm$0.34 & 72.46$\pm$0.21 & 89.61$\pm$0.09 & 94.71$\pm$0.03 & 85.24$\pm$0.57 & 74.86$\pm$0.83 & 49.68$\pm$1.25 \\
+\oursrow ACE-v2$_{\text{SwinV2-B}}$ & \best{83.27$\pm$0.17} & \best{96.82$\pm$0.20} & \best{74.60$\pm$0.18} & \best{92.90$\pm$0.04} & \best{95.24$\pm$0.04} & \nsig\best{87.25$\pm$0.18} & \nsig\best{78.27$\pm$0.18} & \best{38.60$\pm$1.32} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{分类为AUC（\%，RSNA为准确率），分割为Dice（\%），关键点为ChestLandmarks上的定位误差（像素，越低越好）。在ChestX-ray14上全监督预训练的模型不再评价ChestX-ray14分类，以“--”表示。加粗、下划线与浅蓝色底纹的含义同表\ref{tab:ace-wacv}，排序不计随机初始化。}
+\end{table}
+
+\paragraph{与自监督方法的比较}
+表\ref{tab:acev2-ssl}在ChestX-ray14预训练的条件下比较ACE-v2与各自监督方法。ViT-B backbone下，ACE-v2$_{\text{ViT-B}}$在七项任务上优于DINO、SelfPatch和DropPos，仅JSRT心脏分割与DropPos接近（94.85\%对94.87\%）。SwinV1-B backbone下，ACE-v2$_{\text{SwinV1-B}}$在ChestX-ray14、RSNA、锁骨分割、SIIM和关键点检测五项上优于同backbone的BYOL、DINO、SimMIM、POPAR、PEAC和ACE，在Shenzhen（97.64\%对97.87\%）与心脏分割（95.18\%对95.35\%）上略低于ACE，在COVID-QU-Ex上略低于PEAC（87.77\%对87.84\%），其中Shenzhen与COVID-QU-Ex的差异不显著。在ChestX-ray1M上预训练的主模型在八项任务中的七项取得最优；相对ACE，其ChestX-ray14 AUC、锁骨Dice、COVID-QU-Ex Dice和SIIM Dice分别提高0.69、1.42、0.87和1.79个百分点，关键点误差由40.31像素降至37.75像素，Shenzhen AUC则由97.87\%降至97.12\%。
+
+\begin{table}[htbp]
+\centering
+\bicaption{ACE-v2与自监督方法的全量微调比较}{Full fine-tuning comparison of ACE-v2 with self-supervised methods}
+\label{tab:acev2-ssl}
+\begingroup\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll|ccc|cccc|c}
+\toprule
+\multirow{2}{*}{方法} & \multirow{2}{*}{Backbone} & \multicolumn{3}{c|}{分类} & \multicolumn{4}{c|}{分割} & 关键点 \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-9}\cmidrule(lr){10-10}
+ & & ChestX-ray14 & Shenzhen & RSNA & JSRT锁骨 & JSRT心脏 & COVID-QU-Ex & SIIM & 误差$\downarrow$ \\
+\midrule
+\multicolumn{10}{l}{\textit{全局特征}} \\
+\multirow{2}{*}{DINO} & ViT-B & 78.93$\pm$0.57 & 94.79$\pm$0.47 & 71.08$\pm$0.19 & 83.04$\pm$0.72 & 94.77$\pm$0.39 & 83.32$\pm$0.69 & 72.52$\pm$2.29 & 69.93$\pm$1.10 \\
+ & SwinV1-B & 80.48$\pm$1.13 & 95.61$\pm$0.32 & 73.44$\pm$0.38 & 91.74$\pm$0.06 & 94.90$\pm$0.11 & 87.02$\pm$0.47 & 78.89$\pm$0.50 & 42.54$\pm$0.56 \\
+BYOL & SwinV1-B & 79.44$\pm$0.55 & 89.74$\pm$2.84 & 73.43$\pm$0.20 & 90.14$\pm$0.42 & 94.80$\pm$0.11 & 83.95$\pm$0.80 & 77.04$\pm$0.69 & 49.21$\pm$5.41 \\
+\midrule
+\multicolumn{10}{l}{\textit{局部特征}} \\
+SelfPatch & ViT-B & 79.27$\pm$0.81 & 95.42$\pm$0.84 & 70.94$\pm$1.03 & 83.18$\pm$0.96 & 94.78$\pm$0.34 & 83.32$\pm$0.62 & 73.69$\pm$1.25 & 77.32$\pm$3.01 \\
+SimMIM & SwinV1-B & 83.01$\pm$0.07 & 96.95$\pm$0.25 & 73.59$\pm$0.36 & 92.58$\pm$0.02 & 95.08$\pm$0.05 & 87.16$\pm$0.57 & 78.54$\pm$0.68 & 39.68$\pm$0.71 \\
+\midrule
+\multicolumn{10}{l}{\textit{固有结构与解剖}} \\
+DropPos & ViT-B & 79.59$\pm$0.44 & 93.83$\pm$0.22 & 72.70$\pm$0.39 & 83.64$\pm$2.47 & 94.87$\pm$0.37 & 83.13$\pm$0.27 & 70.52$\pm$2.55 & 66.07$\pm$2.27 \\
+POPAR & SwinV1-B & 81.84$\pm$0.02 & 96.97$\pm$0.37 & 73.78$\pm$0.07 & 91.77$\pm$0.08 & 94.63$\pm$0.06 & 87.16$\pm$0.15 & 78.65$\pm$0.18 & 39.15$\pm$0.90 \\
+PEAC & SwinV1-B & 82.78$\pm$0.21 & 97.39$\pm$0.19 & 74.39$\pm$0.66 & 92.19$\pm$0.04 & 95.21$\pm$0.02 & \nsig\second{87.84$\pm$0.24} & 78.97$\pm$0.26 & 39.18$\pm$0.33 \\
+ACE & SwinV1-B & 82.83$\pm$0.08 & \nsig\best{97.87$\pm$0.29} & 74.31$\pm$0.16 & 91.91$\pm$0.07 & \nsig\second{95.35$\pm$0.06} & 87.22$\pm$0.31 & 79.59$\pm$0.67 & 40.31$\pm$0.79 \\
+\midrule
+\multicolumn{10}{l}{\textit{本章方法}} \\
+\oursrow ACE-v2$_{\text{ViT-B}}$ & ViT-B & 81.67$\pm$0.11 & 97.14$\pm$0.36 & 74.24$\pm$0.44 & 91.65$\pm$0.04 & 94.85$\pm$0.08 & 85.88$\pm$0.23 & 75.32$\pm$0.33 & 47.83$\pm$2.41 \\
+\oursrow ACE-v2$_{\text{SwinV1-B}}$ & SwinV1-B & \second{83.08$\pm$0.06} & \nsig\second{97.64$\pm$0.21} & \nsig\second{74.77$\pm$0.32} & \second{92.86$\pm$0.09} & 95.18$\pm$0.08 & \nsig 87.77$\pm$0.09 & \second{80.56$\pm$0.31} & \nsig\second{38.83$\pm$0.37} \\
+\oursrow ACE-v2 & SwinV2-B & \best{83.52$\pm$0.06} & 97.12$\pm$0.09 & \nsig\best{74.89$\pm$0.10} & \best{93.33$\pm$0.07} & \nsig\best{95.35$\pm$0.03} & \nsig\best{88.09$\pm$0.21} & \best{81.38$\pm$0.20} & \nsig\best{37.75$\pm$0.73} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{指标与标记同表\ref{tab:acev2-init}。除ACE-v2主模型在ChestX-ray1M上预训练外，其余方法（含DINO、BYOL、SelfPatch、SimMIM、DropPos）均在ChestX-ray14上按相同设置重新预训练，不使用官方ImageNet权重。}
+\end{table}
+
+\paragraph{与大规模胸片基础模型的比较}
+表\ref{tab:ace-transfer}将ACE-v2与官方发布的大规模胸片基础模型在三个代表性任务上比较。ACE-v2在ChestX-ray14分类、JSRT锁骨分割和SIIM气胸分割上分别达到83.52\%、93.33\%和81.38\%，比各列次优结果高0.31、0.46和1.37个百分点，在病灶分割上的差距最大。各模型的backbone、输入分辨率、预训练数据与规模见表\ref{tab:ace-fm-config}。
+
+\begin{table}[htbp]
+\centering
+\bicaption{对比的大规模胸片基础模型}{Large-scale chest radiograph foundation models used for comparison}
+\label{tab:ace-fm-config}
+\begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{llll}
+\toprule
+方法 & Backbone／输入 & 预训练方式 & 预训练影像数 \\
+\midrule
+Adam-v2\cite{expand-adam} & ConvNeXt／224 & 自监督 & 约92.6万 \\
+RAD-DINO\cite{perez2025exploring} & ViT-B／518 & 自监督 & 约88.3万 \\
+Ark\cite{ma2023foundation} & SwinV1-B／224 & 全监督 & 约70.4万 \\
+EVA-X\cite{yao2025eva} & ViT-B／224 & 自监督 & 约52.0万 \\
+\oursrow ACE-v2 & SwinV2-B／512 & 自监督 & 约104万 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\bicaption{ACE-v2与大规模胸片基础模型的迁移比较（\%）}{Transfer comparison with large-scale chest radiograph foundation models (\%)}
+\label{tab:ace-transfer}
+\begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{l|ccc}
+\toprule
+方法 & ChestX-ray14 AUC & JSRT锁骨Dice & SIIM Dice \\
+\midrule
+Adam-v2 & 82.16$\pm$0.23 & 92.75$\pm$0.08 & 79.49$\pm$0.09 \\
+RAD-DINO & 83.11$\pm$0.03 & \second{92.87$\pm$0.22} & 79.64$\pm$0.38 \\
+Ark & 83.05$\pm$0.09 & 90.05$\pm$0.15 & 79.54$\pm$0.31 \\
+EVA-X & \second{83.21$\pm$0.14} & 91.91$\pm$0.07 & \second{80.01$\pm$0.14} \\
+\oursrow ACE-v2 & \best{83.52$\pm$0.06} & \best{93.33$\pm$0.07} & \best{81.38$\pm$0.20} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\tablenote{最优结果加粗，次优结果加下划线。}
+\end{table}
+
+\paragraph{少样本迁移}
+少样本实验微调整个网络：JSRT心脏分割分别使用2、5和10个标注样本，SIIM气胸分类（由分割掩码转为图像级标签，以AUC评价）分别使用1\%、10\%和50\%的标注数据。如图\ref{fig:acev2-fewshot-full}所示，在各标注量下ACE-v2均优于POPAR、DINO和Adam-v2；在心脏分割中，ACE-v2仅用2个标注样本即达到全量数据性能的93\%以上。标注越少，ACE-v2的优势越明显。相同设置下ACE用2个样本即可达到全量数据性能的91\%以上。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.42\textheight,keepaspectratio ,pagebox=mediabox,trim={3.53bp 6.16bp 6.38bp 3.81bp},clip]{thesis/exp_acev2-fewshot-full.pdf}
+\bicaption{不同标注量下的心脏分割与气胸识别}{Heart segmentation and pneumothorax recognition under different annotation budgets}
+\label{fig:acev2-fewshot-full}
+\end{figure}
+
+\paragraph{有监督关键点检测}
+关键点检测以ChestLandmarks中7个解剖标志点的高斯热图作为监督信号训练定位网络，与第\ref{sec:ace-emergent}节以冻结嵌入直接检索的跨患者对应不同。图\ref{fig:acev2-landmark-detect}给出了所选标志点与预测示例，对应的像素误差见表\ref{tab:acev2-init}和表\ref{tab:acev2-ssl}的关键点列：主模型的误差为37.75像素，为所有方法中最低。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.45\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 3.79bp 0.00bp 0.00bp},clip]{thesis/exp_acev2-landmark-detect.pdf}
+\bicaption{有监督解剖关键点检测。(a)所选的7个标志点；(b)热图目标中心（绿色）与预测点（红色）}{Supervised anatomical landmark detection. (a) The seven selected landmarks; (b) heatmap target centers (green) and predictions (red)}
+\label{fig:acev2-landmark-detect}
+\end{figure}
+
+\FloatBarrier
+\subsection{弱监督病灶定位}\label{sec:ace-weak}
+\paragraph{实验设置}
+病灶定位实验遵循文献\cite{wang2017chestx}的协议：仅以图像级疾病标签在ChestX-ray14上全监督微调多标签分类模型，再对每类疾病的阳性样本用Grad-CAM\cite{selvaraju2017grad}生成激活图。激活图经最小—最大归一化后，以$\{60,180\}$双阈值二值化，去除少于10个像素的连通域，取最大连通域的边界框作为预测框。Grad-CAM不给出框的置信度，因此以对应疾病的预测概率作为预测框的置信度，舍弃低于0.01的预测。评价在880张带边界框标注的测试影像上进行，涉及肺不张、心影增大、积液、浸润、肿块、结节、肺炎和气胸8类疾病。指标包括：IoU阈值$T$为0.1$\sim$0.5时的精确率与召回率，预测框与标注框的IoU超过$T$即记为真阳性；平均精度（AP）；$T=0.1$下的FROC曲线；以及Pointing Game（PG）准确率\cite{wang2017chestx,luo2025xbench}，即激活最大值落入标注框的比例。POPAR、DINO、BYOL与ACE-v2$_{\text{SwinV1-B}}$均以SwinV1-B在ChestX-ray14上预训练，ACE-v2主模型则与RAD-DINO、Adam-v2两个基础模型比较。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.65\textheight,keepaspectratio ,pagebox=mediabox,trim={2.35bp 0.00bp 0.00bp 2.18bp},clip]{thesis/exp_acev2-gradcam-full.pdf}
+\bicaption{八类胸部疾病的Grad-CAM激活图（白框为标注病灶）}{Grad-CAM heatmaps for eight thoracic diseases (white boxes: annotated lesions)}
+\label{fig:acev2-gradcam-full}
+\end{figure}
+
+\paragraph{总体定位性能}
+如图\ref{fig:acev2-gradcam-full}所示，ACE-v2与ACE-v2$_{\text{SwinV1-B}}$的激活图更紧凑、噪声更少，与标注病灶的重合更好。表\ref{tab:acev2-iou}中，ACE-v2在各IoU阈值下的精确率和召回率均为最高，ACE-v2$_{\text{SwinV1-B}}$次之。$T=0.1$时，ACE-v2的精确率为56.69\%，比对比方法中最高的RAD-DINO（43.19\%）高13.50个百分点；召回率为53.78\%，高12.86个百分点。$T$增大到0.5时，各方法的指标均大幅下降，ACE-v2的精确率降至10.83\%，说明仅凭图像级监督得到的激活区域与精确的病灶边界之间仍有较大差距。
+
+\begin{table}[htbp]
+\centering
+\bicaption{不同IoU阈值下的弱监督病灶定位精确率与召回率（\%）}{Precision and recall (\%) of weakly supervised localization under different IoU thresholds}
+\label{tab:acev2-iou}
+\begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{l|ccccc}
+\toprule
+方法 & $T=0.1$ & $T=0.2$ & $T=0.3$ & $T=0.4$ & $T=0.5$ \\
+\midrule
+\multicolumn{6}{c}{\textit{精确率}} \\
+POPAR & 41.12 & 27.97 & 19.17 & 11.43 & 7.10 \\
+DINO & 37.05 & 20.95 & 11.48 & 5.61 & 2.82 \\
+BYOL & 38.78 & 22.05 & 11.16 & 5.38 & 2.25 \\
+RAD-DINO & 43.19 & 30.89 & 20.36 & 12.97 & 7.25 \\
+Adam-v2 & 35.53 & 22.08 & 12.43 & 6.27 & 1.84 \\
+\oursrow ACE-v2$_{\text{SwinV1-B}}$ & \second{53.54} & \second{37.51} & \second{25.24} & \second{15.49} & \second{8.94} \\
+\oursrow ACE-v2 & \best{56.69} & \best{40.30} & \best{28.39} & \best{19.27} & \best{10.83} \\
+\midrule
+\multicolumn{6}{c}{\textit{召回率}} \\
+POPAR & 37.46 & 25.24 & 17.37 & 10.32 & 6.43 \\
+DINO & 35.19 & 19.79 & 10.76 & 5.27 & 2.62 \\
+BYOL & 36.36 & 20.77 & 10.50 & 5.02 & 2.11 \\
+RAD-DINO & 40.92 & 29.43 & 19.35 & 12.34 & 6.86 \\
+Adam-v2 & 34.31 & 21.37 & 12.07 & 6.11 & 1.79 \\
+\oursrow ACE-v2$_{\text{SwinV1-B}}$ & \second{47.65} & \second{33.71} & \second{22.67} & \second{13.80} & \second{7.89} \\
+\oursrow ACE-v2 & \best{53.78} & \best{38.39} & \best{27.05} & \best{18.35} & \best{10.26} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\tablenote{最优结果加粗，次优结果加下划线。各值为8类疾病的平均。}
+\end{table}
+
+\paragraph{逐疾病定位差异}
+表\ref{tab:acev2-disease-a}和表\ref{tab:acev2-disease-b}按疾病列出PG、AP、精确率与召回率。ACE-v2在8类疾病上的PG均为最优或次优，平均PG为57.95\%，RAD-DINO为38.27\%。结节病灶通常较小、外观隐匿，被认为是弱监督定位中最困难的类别之一；ACE-v2在结节上的PG、AP、精确率和召回率均明显领先，$T=0.1$时AP为29.07\%，其余方法均不超过2.95\%。平均指标上的领先并不覆盖所有病种：ACE-v2在气胸上的PG为23.47\%，低于RAD-DINO的38.78\%；$T=0.3$时心影增大的AP仅为0.33\%，而POPAR为38.18\%。心影增大的病灶范围大，激活峰值落入标注框并不意味着预测框与标注框有足够的重叠，PG与基于IoU的指标在这类疾病上可能给出不同结论。图\ref{fig:acev2-froc-full}的FROC曲线显示，ACE-v2或ACE-v2$_{\text{SwinV1-B}}$在多数疾病上取得最好的曲线，在肺不张、积液和结节等表现弥散或模糊的病种上提升尤为明显；曲线交叉时，模型的相对优劣取决于所选的假阳性数水平。
+
+\begin{table}[htbp]
+\centering
+\bicaption{八类疾病的弱监督定位：PG与AP（\%）}{Disease-wise weakly supervised localization: pointing-game accuracy and AP (\%)}
+\label{tab:acev2-disease-a}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.05}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll|cccccccc|c}
+\toprule
+指标 & 方法 & Atelectasis & Cardiomegaly & Effusion & Infiltration & Mass & Nodule & Pneumonia & Pneumothorax & 平均 \\
+\midrule
+\multirow{7}{*}{PG}
+ & POPAR & 22.78 & 67.12 & 28.76 & 30.89 & 17.65 & 5.06 & 28.33 & 13.27 & 26.73 \\
+ & DINO & 15.00 & 36.99 & 18.30 & 31.71 & 28.24 & 7.59 & 28.33 & 8.16 & 21.79 \\
+ & BYOL & 16.67 & 42.47 & 20.26 & 36.59 & 15.29 & 2.53 & \second{40.00} & 5.18 & 22.37 \\
+ & RAD-DINO & 28.33 & 76.03 & \second{45.10} & 15.45 & \second{60.00} & \second{29.11} & 13.33 & \best{38.78} & 38.27 \\
+ & Adam-v2 & 3.33 & 67.81 & 9.15 & 27.64 & 8.24 & 0.00 & 20.83 & 0.00 & 17.13 \\
+\oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{53.33} & \best{92.47} & 34.64 & \second{53.66} & 38.82 & 11.39 & 30.83 & 22.45 & \second{42.20} \\
+\oursrow & ACE-v2 & \best{58.33} & \second{89.73} & \best{60.13} & \best{61.79} & \best{64.71} & \best{37.97} & \best{67.50} & \second{23.47} & \best{57.95} \\
+\midrule
+\multirow{7}{*}{\makecell{AP\\($T=0.1$)}}
+ & POPAR & 16.37 & 64.84 & 29.49 & 43.03 & 10.29 & 0.21 & 26.90 & 8.45 & 24.95 \\
+ & DINO & 8.70 & 73.49 & 16.03 & 39.53 & 13.10 & 0.26 & 20.81 & 4.86 & 22.10 \\
+ & BYOL & 4.51 & \best{88.67} & 12.78 & \second{46.80} & 12.88 & 0.00 & 32.36 & 7.55 & 25.69 \\
+ & RAD-DINO & 13.10 & 60.73 & 40.84 & 8.38 & \second{50.04} & \second{2.95} & 5.43 & \best{22.94} & 25.55 \\
+ & Adam-v2 & 1.31 & \second{88.32} & 12.24 & 42.08 & 5.36 & 0.00 & \best{38.11} & 5.13 & 24.07 \\
+\oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{45.50} & 75.41 & \second{42.95} & \best{49.55} & 30.45 & 1.39 & 31.05 & \second{14.17} & \second{36.31} \\
+\oursrow & ACE-v2 & \best{56.87} & 60.61 & \best{53.14} & 27.57 & \best{54.00} & \best{29.07} & \second{35.16} & 4.56 & \best{40.12} \\
+\midrule
+\multirow{7}{*}{\makecell{AP\\($T=0.3$)}}
+ & POPAR & 3.57 & \best{38.18} & 3.23 & 6.61 & 5.57 & 0.09 & 5.08 & 0.54 & 7.86 \\
+ & DINO & 0.20 & 4.70 & 0.69 & 10.36 & 3.00 & 0.04 & 3.71 & 0.56 & 2.91 \\
+ & BYOL & 0.39 & 9.68 & 0.33 & \second{11.42} & 2.36 & 0.00 & 1.92 & 1.25 & 3.42 \\
+ & RAD-DINO & 1.82 & 6.62 & \second{15.42} & 0.24 & \second{28.24} & \second{1.16} & 0.94 & \best{8.13} & 7.82 \\
+ & Adam-v2 & 0.02 & \second{33.90} & 0.33 & 3.72 & 0.25 & 0.00 & \second{5.86} & 0.20 & 5.54 \\
+\oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{17.60} & 18.73 & 8.96 & \best{17.45} & 13.50 & 0.00 & 5.39 & \second{4.36} & \second{10.75} \\
+\oursrow & ACE-v2 & \best{26.73} & 0.33 & \best{16.70} & 8.97 & \best{33.70} & \best{11.90} & \best{14.55} & 0.18 & \best{14.13} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{最优结果加粗，次优结果加下划线。}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\bicaption{八类疾病的弱监督定位：精确率与召回率（\%）}{Disease-wise weakly supervised localization: precision and recall (\%)}
+\label{tab:acev2-disease-b}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.05}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll|cccccccc|c}
+\toprule
+指标 & 方法 & Atelectasis & Cardiomegaly & Effusion & Infiltration & Mass & Nodule & Pneumonia & Pneumothorax & 平均 \\
+\midrule
+\multirow{7}{*}{\makecell{精确率\\($T=0.1$)}}
+ & POPAR & 32.75 & 84.09 & 45.75 & 54.92 & 23.38 & 4.41 & 55.06 & 28.57 & 41.12 \\
+ & DINO & 25.00 & 87.23 & 39.22 & 52.46 & 23.17 & 3.85 & 44.21 & 21.28 & 37.05 \\
+ & BYOL & 17.32 & \best{97.08} & 33.33 & \second{56.91} & 25.30 & 0.00 & 55.79 & 24.47 & 38.78 \\
+ & RAD-DINO & 33.52 & 81.34 & \second{57.52} & 26.83 & \second{64.10} & \second{15.19} & 24.73 & \best{42.27} & 43.19 \\
+ & Adam-v2 & 7.78 & \second{94.44} & 32.00 & 54.10 & 19.23 & 0.00 & 58.33 & 18.37 & 35.53 \\
+\oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{55.62} & 91.47 & 56.86 & \best{60.98} & 45.33 & 11.54 & \best{69.86} & \second{36.67} & \second{53.54} \\
+\oursrow & ACE-v2 & \best{69.66} & 78.20 & \best{64.71} & 49.59 & \best{67.95} & \best{44.87} & \second{59.22} & 19.35 & \best{56.69} \\
+\midrule
+\multirow{7}{*}{\makecell{精确率\\($T=0.3$)}}
+ & POPAR & 12.28 & \best{63.64} & 14.38 & 20.49 & 11.69 & 2.94 & 21.35 & 6.59 & 19.17 \\
+ & DINO & 2.84 & 21.99 & 7.84 & 22.95 & 8.54 & 1.28 & 20.00 & 6.38 & 11.48 \\
+ & BYOL & 2.23 & 32.12 & 4.58 & 22.76 & 9.64 & 0.00 & 13.68 & 4.26 & 11.16 \\
+ & RAD-DINO & 11.73 & 26.87 & \second{31.37} & 4.88 & \second{50.00} & \second{8.86} & 6.45 & \best{22.68} & 20.36 \\
+ & Adam-v2 & 1.11 & \second{55.56} & 5.33 & 17.21 & 2.54 & 0.00 & 16.67 & 1.02 & 12.43 \\
+\oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{32.58} & 44.96 & 20.26 & \best{34.96} & 24.00 & 0.00 & \second{27.40} & \second{17.78} & \second{25.24} \\
+\oursrow & ACE-v2 & \best{44.38} & 4.51 & \best{31.37} & \second{26.83} & \best{52.56} & \best{28.21} & \best{34.95} & 4.30 & \best{28.39} \\
+\midrule
+\multirow{7}{*}{\makecell{召回率\\($T=0.1$)}}
+ & POPAR & 31.11 & 76.03 & 45.75 & 54.47 & 21.18 & 3.80 & 40.83 & 26.53 & 37.46 \\
+ & DINO & 24.44 & 84.25 & 39.22 & 52.03 & 22.35 & 3.80 & 35.00 & 20.41 & 35.19 \\
+ & BYOL & 17.22 & \second{91.10} & 33.33 & \second{56.91} & 24.71 & 0.00 & 44.17 & 23.47 & 36.36 \\
+ & RAD-DINO & 33.33 & 74.66 & \second{57.52} & 26.83 & \second{58.82} & \second{15.19} & 19.17 & \best{41.84} & 40.92 \\
+ & Adam-v2 & 7.78 & \best{93.15} & 31.37 & 53.66 & 17.65 & 0.00 & \best{52.50} & 18.37 & 34.31 \\
+\oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{55.03} & 80.82 & 56.86 & \best{60.98} & 40.00 & 11.39 & 42.50 & \second{33.67} & \second{47.65} \\
+\oursrow & ACE-v2 & \best{68.89} & 71.23 & \best{64.71} & 49.59 & \best{62.35} & \best{44.30} & \second{50.83} & 18.37 & \best{53.78} \\
+\midrule
+\multirow{7}{*}{\makecell{召回率\\($T=0.3$)}}
+ & POPAR & 11.67 & \best{57.53} & 14.38 & 20.33 & 10.59 & 2.53 & 15.83 & 6.12 & 17.37 \\
+ & DINO & 2.78 & 21.23 & 7.84 & 22.76 & 8.24 & 1.27 & 15.83 & 6.12 & 10.76 \\
+ & BYOL & 2.22 & 30.14 & 4.58 & 22.76 & 9.41 & 0.00 & 10.83 & 4.08 & 10.50 \\
+ & RAD-DINO & 11.67 & 24.66 & \second{31.37} & 4.88 & \second{45.88} & \second{8.86} & 5.00 & \best{22.45} & 19.35 \\
+ & Adam-v2 & 1.11 & \second{54.79} & 5.23 & 17.07 & 2.35 & 0.00 & 15.00 & 1.02 & 12.07 \\
+\oursrow & ACE-v2$_{\text{SwinV1-B}}$ & \second{32.22} & 39.73 & 20.26 & \best{34.96} & 21.18 & 0.00 & \second{16.67} & \second{16.33} & \second{22.67} \\
+\oursrow & ACE-v2 & \best{43.89} & 4.11 & \best{31.37} & \second{26.83} & \best{48.24} & \best{27.85} & \best{30.00} & 4.08 & \best{27.05} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{最优结果加粗，次优结果加下划线。}
+\end{table}
+
+% 不用p位置、不在此处加\FloatBarrier，使该图与后文同页排版，而不是被强制单独成页。
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.96\linewidth,height=.54\textheight,keepaspectratio ,pagebox=mediabox,trim={0.00bp 0.00bp 0.00bp 3.16bp},clip]{thesis/exp_acev2-froc-full.pdf}
+\bicaption{八类疾病在$T=0.1$下的FROC曲线}{FROC curves for eight thoracic diseases at $T=0.1$}
+\label{fig:acev2-froc-full}
+\end{figure}
+
+\subsection{消融实验}\label{sec:ace-ablation}
+学习目标、整合方式与高斯平滑的消融均使用SwinV1-B backbone，在ChestX-ray14上按相同设置预训练100轮，使用4张NVIDIA A6000显卡。
+
+\paragraph{学习目标与整合方式}
+共预训练5个变体：分别只使用一致性、独特性或组合分解的3个单目标模型，以及以直接相加或循环预训练整合三个学习目标的2个模型。下游迁移以ChestX-ray14分类和SIIM分割评价。三类显式学习的属性沿用第\ref{sec:ace-learned}节的数据与采样方式，在冻结表征上定量测量：一致性以预测匹配矩阵与目标矩阵的Pearson相关系数$r$衡量；独特性以独特性差值$\Delta_{\cos}$衡量，即同一标志点（跨患者、跨尺度）嵌入之间的平均余弦相似度减去不同标志点嵌入之间的平均余弦相似度；组合性以整体区域嵌入与子区域平均嵌入的余弦相似度衡量。此外报告跨患者对应误差、可训练参数量与预训练耗时，结果见表\ref{tab:ace-ablation}。
+
+\begin{table}[htbp]
+\centering
+\bicaption{学习目标与整合方式的消融}{Ablation of learning objectives and integration strategies}
+\label{tab:ace-ablation}
+\begingroup\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll|cc|ccc|c|cc}
+\toprule
+\multicolumn{2}{c|}{预训练} & \multicolumn{2}{c|}{下游迁移} & \multicolumn{3}{c|}{显式学习的属性} & 隐式习得属性 & \multicolumn{2}{c}{计算开销} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(lr){8-8}\cmidrule(lr){9-10}
+学习目标 & 整合方式 & \makecell{ChestX-ray14\\AUC$\uparrow$} & \makecell{SIIM\\Dice$\uparrow$} & \makecell{一致性\\$r\uparrow$} & \makecell{独特性\\$\Delta_{\cos}\uparrow$} & \makecell{组合性\\相似度$\uparrow$} & \makecell{对应误差\\（像素）$\downarrow$} & \makecell{参数量\\（M）} & \makecell{耗时\\（h）$\downarrow$} \\
+\midrule
+一致性 & -- & 81.68$\pm$0.11 & 79.27$\pm$0.13 & \best{0.4809} & 81.83 & 82.41 & 82.91$\pm$45.38 & \best{88.32} & \best{26.94} \\
+独特性 & -- & 82.63$\pm$0.10 & 78.83$\pm$0.21 & 0.2267 & 84.37 & 87.96 & 207.22$\pm$121.09 & \second{110.34} & 52.46 \\
+组合分解 & -- & 82.33$\pm$0.11 & 79.68$\pm$0.20 & 0.2500 & \best{90.76} & \best{94.42} & \best{76.41$\pm$35.27} & 116.13 & \second{29.27} \\
+\midrule
+全部 & 直接相加 & \second{82.96$\pm$0.24} & \second{79.81$\pm$0.16} & \second{0.3644} & 82.49 & 90.15 & 86.22$\pm$47.91 & 140.78 & 113.49 \\
+\oursrow 全部 & 循环预训练 & \best{83.08$\pm$0.06} & \best{80.56$\pm$0.31} & 0.3512 & \second{87.87} & \second{91.31} & \second{79.89$\pm$39.84} & 140.78 & 51.91 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{AUC、Dice、$\Delta_{\cos}$与组合性相似度的单位为\%。参数量为可训练参数，耗时为预训练的实际用时。最优结果加粗，次优结果加下划线。}
+\end{table}
+
+在下游迁移上，各目标的收益互补：独特性目标更有利于分类（ChestX-ray14 AUC 82.63\%），组合分解目标更有利于分割（SIIM Dice 79.68\%）。直接相加在两项任务上均列第二，循环预训练取得最优，SIIM Dice比直接相加高0.75个百分点。在属性上，单独的一致性目标使匹配矩阵相关系数最高（0.4809），组合分解目标的独特性差值与组合性相似度最高（90.76\%和94.42\%），对应误差也最低（76.41像素）；组合分解目标同时促进了不同结构的可区分性。循环预训练的四项属性指标分别为0.3512、87.87\%、91.31\%和79.89像素，保留了较强的独特性与组合性，但没有在每项属性上达到单目标的最好水平，即整合多个目标时，需要在各属性之间折中。计算开销方面，两种整合方式都包含三个学习目标的全部任务头，可训练参数同为140.78M；循环预训练每轮只激活一个学习目标，预训练耗时为51.91小时，约为直接相加（113.49小时）的45.7\%。
+
+\paragraph{循环预训练的训练过程}
+图\ref{fig:acev2-cyclic-loss}给出了循环预训练中三个学习目标的损失随训练轮次的变化：每个目标只在被激活的轮次计算损失，图中各点为该轮的平均损失，同一目标的点以线相连。可以看到三点。第一，三个目标的损失尺度相差两个数量级以上：独特性目标为教师与学生输出分布之间的交叉熵，量级在$10^0\sim10^1$；一致性与组合分解目标为匹配矩阵与高斯平滑目标之间的二元交叉熵，量级在$10^{-2}$。若将三者直接相加，独特性损失会在数值上主导梯度，另两个目标需要逐一调节权重才能起作用；循环预训练中每轮只优化一个目标，天然避免了这一问题。第二，每个目标的损失在整个训练过程中单调下降并趋于平稳，没有因为中间两轮优化其他目标而明显回升：一致性与组合分解目标在被重新激活时的损失总是低于其上一次被激活时的终值，说明其他目标对共享编码器的更新没有破坏已学到的知识，三个目标通过共享的教师—学生编码器相互兼容。第三，独特性损失在第二次被激活时（第4轮）出现一次上升，之后快速下降，这对应训练初期教师输出分布尚未稳定、中心化与锐化操作尚在起作用的阶段；此后仅有幅度很小的波动。总体而言，三个目标在交替优化下均能稳定收敛，与表\ref{tab:ace-ablation}中循环预训练取得最优迁移效果的结果相符。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{thesis/training_loss_epoch_mean.pdf}
+\bicaption{循环预训练中三个学习目标的训练损失曲线（SwinV1-B，ChestX-ray14，100轮）。每个目标只在被激活的轮次计算损失，各点为该轮的平均损失，纵轴为对数坐标}{Training loss curves of the three learning objectives under cyclic pretraining (SwinV1-B, ChestX-ray14, 100 epochs). Each objective is computed only in its activated epochs; each point is the epoch-mean loss, shown on a logarithmic scale}
+\label{fig:acev2-cyclic-loss}
+\end{figure}
+
+\paragraph{高斯平滑}
+为检验高斯平滑目标的作用，将一致性目标与组合分解目标的目标矩阵改为只在精确对应处取1、其余取0，分别预训练并在ChestX-ray14、SIIM和JSRT心脏分割上评价（表\ref{tab:acev2-gaussian-all}）。使用高斯平滑后，一致性目标在三项任务上分别提高0.61、0.45和0.54个百分点，组合分解目标分别提高0.62、0.45和0.39个百分点。两个学习目标的变化方向一致，说明按图像块间相对距离赋值的高斯平滑目标矩阵，比只在精确对应处取1的目标更有利于迁移。
+
+\begin{table}[htbp]
+\centering
+\bicaption{高斯平滑目标的消融（\%）}{Ablation of Gaussian-smoothed targets (\%)}
+\label{tab:acev2-gaussian-all}
+\begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{l|ccc}
+\toprule
+不同变体 & ChestX-ray14 AUC & SIIM Dice & JSRT心脏Dice \\
+\midrule
+一致性，无高斯平滑 & 81.07$\pm$0.10 & 78.82$\pm$0.26 & 94.13$\pm$0.17 \\
+一致性 & \best{81.68$\pm$0.11} & \best{79.27$\pm$0.13} & \best{94.67$\pm$0.10} \\
+\midrule
+组合分解，无高斯平滑 & 81.71$\pm$0.23 & 79.23$\pm$0.25 & 94.52$\pm$0.20 \\
+组合分解 & \best{82.33$\pm$0.11} & \best{79.68$\pm$0.20} & \best{94.91$\pm$0.11} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\tablenote{加粗按每个学习目标内部比较。}
+\end{table}
+
+\paragraph{组合分解目标的作用}
+前期版本ACE只包含全局一致性与组合分解两个学习目标，可用于观察组合分解目标带来的迁移收益。该组实验沿用ACE原文的设置\cite{zhou2025ace}，结果见表\ref{tab:ace-wacv}。SwinV1-B backbone的ACE在ChestX-ray14、JSRT心脏、ChestX-Det和SIIM上取得最优；与同backbone的PEAC相比，ACE在ChestX-Det和SIIM两项病灶分割任务上的Dice分别提高1.36和0.62个百分点，在锁骨分割和RSNA上则略低（91.91\%对92.19\%，74.31\%对74.39\%）。组合分解目标的收益集中在需要综合局部与整体信息的病灶分割任务上，这与上文单目标消融中组合分解目标在SIIM上表现最好的结果一致。
+
+\begin{table}[htbp]
+\centering
+\bicaption{前期版本ACE与其他预训练方法的全量微调比较}{Full fine-tuning comparison of the earlier version ACE with other pretraining methods}
+\label{tab:ace-wacv}
+\begingroup\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll|ccc|cccc}
+\toprule
+\multirow{2}{*}{方法} & \multirow{2}{*}{Backbone} & \multicolumn{3}{c|}{分类} & \multicolumn{4}{c}{分割} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-9}
+ & & ChestX-ray14 & Shenzhen & RSNA & JSRT锁骨 & JSRT心脏 & ChestX-Det & SIIM \\
+\midrule
+\multicolumn{9}{l}{\textit{随机初始化}} \\
+\multirow{2}{*}{--} & ViT-B & 71.59$\pm$0.50 & 83.18$\pm$0.55 & 63.17$\pm$0.33 & 78.12$\pm$0.07 & 93.95$\pm$0.09 & 60.04$\pm$0.41 & 71.01$\pm$2.07 \\
+ & SwinV1-B & 79.28$\pm$0.07 & 84.61$\pm$0.81 & 66.06$\pm$0.01 & 87.13$\pm$1.95 & 92.41$\pm$1.27 & 64.52$\pm$0.24 & 73.69$\pm$0.66 \\
+\midrule
+\multicolumn{9}{l}{\textit{全局特征}} \\
+DINO & ViT-B & 78.93$\pm$0.57 & 94.79$\pm$0.47 & 71.08$\pm$0.19 & 83.04$\pm$0.72 & 94.77$\pm$0.39 & 69.30$\pm$0.28 & 72.52$\pm$2.29 \\
+BYOL & SwinV1-B & 79.44$\pm$0.55 & 89.74$\pm$2.84 & 73.43$\pm$0.20 & 90.14$\pm$0.42 & 94.80$\pm$0.11 & 72.56$\pm$0.36 & 77.04$\pm$0.69 \\
+DINO & SwinV1-B & 80.48$\pm$1.13 & 95.61$\pm$0.32 & 73.44$\pm$0.38 & 91.74$\pm$0.06 & 94.90$\pm$0.11 & 72.25$\pm$1.50 & 78.89$\pm$0.50 \\
+\midrule
+\multicolumn{9}{l}{\textit{局部特征}} \\
+SelfPatch & ViT-B & 79.27$\pm$0.81 & 95.42$\pm$0.84 & 70.94$\pm$1.03 & 83.18$\pm$0.96 & 94.78$\pm$0.34 & 70.14$\pm$0.48 & 73.69$\pm$1.25 \\
+\midrule
+\multicolumn{9}{l}{\textit{固有结构与解剖}} \\
+Adam & ResNet-50 & 81.81$\pm$0.14 & 96.82$\pm$0.50 & 72.97$\pm$0.38 & \best{93.30$\pm$0.07} & \nsig\second{95.33$\pm$0.10} & \second{73.17$\pm$0.11} & 78.44$\pm$0.31 \\
+DropPos & ViT-B & 79.59$\pm$0.44 & 93.83$\pm$0.22 & 72.70$\pm$0.39 & 83.64$\pm$2.47 & 94.87$\pm$0.37 & 69.69$\pm$2.03 & 70.52$\pm$2.55 \\
+POPAR & SwinV1-B & 81.84$\pm$0.02 & 96.97$\pm$0.37 & 73.78$\pm$0.07 & 91.77$\pm$0.08 & 94.63$\pm$0.06 & 73.01$\pm$0.39 & 78.65$\pm$0.18 \\
+\multirow{2}{*}{PEAC} & ViT-B & 80.04$\pm$0.20 & 96.69$\pm$0.30 & 73.77$\pm$0.39 & 80.59$\pm$0.01 & 94.60$\pm$0.08 & 67.41$\pm$0.06 & 72.00$\pm$0.90 \\
+ & SwinV1-B & \second{82.78$\pm$0.21} & 97.39$\pm$0.19 & \nsig\best{74.39$\pm$0.66} & \second{92.19$\pm$0.04} & 95.21$\pm$0.02 & 73.01$\pm$0.16 & \second{78.97$\pm$0.26} \\
+\midrule
+\multicolumn{9}{l}{\textit{VLP}} \\
+KAD & ViT-B & 80.48$\pm$0.19 & 97.86$\pm$0.95 & 72.94$\pm$0.40 & 81.67$\pm$0.06 & 95.07$\pm$0.12 & 69.90$\pm$0.30 & 72.51$\pm$1.78 \\
+CheXzero & ViT-B & 78.67$\pm$0.07 & 96.34$\pm$0.13 & 72.70$\pm$0.21 & 77.45$\pm$0.20 & 93.92$\pm$0.06 & 68.41$\pm$0.37 & 76.41$\pm$0.76 \\
+DeViDe & ViT-B & 81.32$\pm$0.08 & \nsig\best{98.03$\pm$0.24} & 73.86$\pm$0.42 & 81.73$\pm$0.13 & 94.85$\pm$0.03 & 70.27$\pm$0.08 & 75.52$\pm$0.46 \\
+\midrule
+\oursrow & ViT-B & 79.84$\pm$0.44 & 95.73$\pm$0.12 & 71.31$\pm$0.33 & 83.66$\pm$0.56 & 95.03$\pm$0.06 & 70.87$\pm$0.90 & 74.86$\pm$0.56 \\
+\oursrow\multirow{-2}{*}{ACE} & SwinV1-B & \best{82.83$\pm$0.08} & \nsig\second{97.87$\pm$0.29} & \nsig\second{74.31$\pm$0.16} & 91.91$\pm$0.07 & \nsig\best{95.35$\pm$0.06} & \best{74.37$\pm$0.42} & \best{79.59$\pm$0.67} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\endgroup
+\tablenote{ChestX-ray14与Shenzhen为AUC（\%），RSNA为准确率（\%），分割为Dice（\%）。最优结果加粗，次优结果加下划线；浅蓝色底纹表示与该列最优结果的差异不显著（独立双样本$t$检验，$p=0.05$）。KAD、CheXzero与DeViDe在MIMIC-CXR上预训练，直接加载其发布的权重；DINO、BYOL、SelfPatch、DropPos、POPAR、PEAC与ACE均在ChestX-ray14上按相同设置预训练。ChestX-Det\cite{lian2021structure}共3578张，13类病灶合并为单一前景，按官方划分，训练集中取10\%作验证；其余数据集的划分见表\ref{tab:ace-task-map}。}
+\end{table}
+
+\paragraph{组合分解目标向眼底影像的推广}
+组合分解依赖的前提是成像协议使解剖结构在不同个体间具有相对稳定的空间布局。眼底照相同样按标准化流程采集，视盘、黄斑与主要血管弓的相对位置大致稳定。为检验组合分解目标能否推广到其他模态，以前期版本ACE和SwinV1-B backbone在眼底影像上重新预训练。数据来自EyePACS\cite{cuadros2009eyepacs}，包含53,576张无标注影像和35,126张带糖尿病视网膜病变（diabetic retinopathy，DR）分级标注的影像，分级从0（无DR）到4（增殖期DR）共五级。带标注影像按8:1:1随机划分为训练、验证和测试集；预训练使用无标注影像与带标注影像的训练、验证部分，不使用其标签，也不使用测试集。
+
+DR五分级分类采用全量微调，以各级别的AUC及其平均值评价，对比方法为DINO\cite{caron2021emerging}、大规模医学影像自监督模型LVM-Med\cite{mh2024lvm}以及随机初始化。如图\ref{fig:ace-fundus}(a)所示，ACE的平均AUC最高，在轻度与中度DR上的优势最为明显，在重度DR上与DINO相当。轻、中度病变表现为微动脉瘤、点状出血等细小病灶，需要模型在保持整体结构的同时保留局部细节。
+
+无监督解剖对应在FIRE\cite{hernandez2017fire}上评价，该数据集包含39名患者的134对眼底影像，每对影像标注了若干对应的标志点。与第\ref{sec:ace-emergent}节相同，不做任何微调：在查询影像中取标志点所在图像块的嵌入，在另一张影像中检索嵌入最相似的图像块作为预测位置。图\ref{fig:ace-fundus}(b)显示，即使两张影像之间存在明显的位置偏移与亮度差异，预测点仍落在对应标志点附近。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth,height=.4\textheight,keepaspectratio,pagebox=mediabox,trim={19bp 92bp 52bp 118bp},clip]{thesis/ace_fundus.pdf}
+\bicaption{前期版本ACE在眼底影像上的推广。(a)EyePACS糖尿病视网膜病变分级的AUC；(b)FIRE上的无监督标志点对应，圆点为标注的对应标志点，红色叉号为预测位置}{Generalization of the earlier version ACE to fundus images. (a) AUC of diabetic retinopathy grading on EyePACS; (b) unsupervised landmark correspondence on FIRE, where dots are annotated corresponding landmarks and red crosses are predictions}
+\label{fig:ace-fundus}
+\end{figure}
+
+\FloatBarrier
+\section{本章小结}\label{sec:ace-summary}
+针对胸片自监督预训练中部分—整体关系缺乏约束、局部一致性只使用正样本对、多个解剖学习目标难以有效整合等问题，本章提出了ACE-v2。ACE-v2沿用前期版本ACE的组合分解目标，利用跨尺度网格裁剪在两个视图之间建立四对一的图像块对应，以图像块级匹配矩阵和高斯平滑的目标矩阵学习由部分预测整体的组合与由整体预测部分的分解，并进一步引入同尺度图像块级一致性与基于同心多尺度裁剪的结构独特性，以循环预训练整合三个学习目标，并在约104万张胸片上预训练。
+
+实验表明，ACE-v2的冻结表征具备一致性、独特性与组合性，并表现出跨患者对应（13个标志点平均误差约76像素）、左右对称以及嵌入插值外推等隐式习得的解剖属性，54类标志点的嵌入分类准确率达到81.14\%。在三种Transformer backbone、八项下游任务上，ACE-v2的简化版本优于ImageNet-1K与ChestX-ray14全监督预训练，并在同backbone、同数据条件下优于或接近现有自监督方法；主模型在八项任务中的七项取得最优，在ChestX-ray14分类、JSRT锁骨分割和SIIM气胸分割上优于现有大规模胸片基础模型，在少样本迁移和弱监督病灶定位中优势明显（平均PG为57.95\%）。消融实验表明，三个学习目标的收益互补，循环预训练以约45.7\%的耗时取得了优于直接相加的迁移效果，高斯平滑目标在两个学习目标上均带来一致的提升。前期版本ACE在眼底影像上的实验表明，组合分解目标同样适用于其他按标准化流程采集的影像。
+
+本章的监督信号全部来自影像自身，尚不涉及疾病语义。下一章转向异质多源的疾病标注，研究如何在标签定义与缺失情况不一致的条件下学习可共享的疾病表征。

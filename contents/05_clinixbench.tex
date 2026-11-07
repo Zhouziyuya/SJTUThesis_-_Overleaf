@@ -19,18 +19,18 @@
 \label{tab:clinix-bench-compare}
 \begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.2}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lllll}
+\begin{tabular}{llll}
 \toprule
-评估工作 & 评价对象 & 迁移设定 & 评价维度 & 标注量变化 \\
+评估工作 & 评价对象 & 迁移设定 & 评价维度 \\
 \midrule
-BenchX\cite{zhou2024benchx} & VLP模型 & 线性探测、微调 & 分类、分割、报告生成性能 & 否 \\
-XBench\cite{luo2025xbench} & VLP模型 & 零样本 & 解释与专家标注的一致性 & 否 \\
-Saporta等\cite{saporta2022benchmarking} & 有监督分类模型的显著图方法 & 微调 & 显著图与专家标注的一致性 & 否 \\
-CheXclusion\cite{seyyed2021chexclusion} & 有监督分类模型 & 微调 & 亚组公平性 & 否 \\
-Xu等\cite{xu2024calibration} & CheXzero & 零样本 & 校准 & 否 \\
-Nechaev等\cite{nechaev2025samples} & 基础模型 & 微调 & 分类性能随标注量的变化 & 部分 \\
+BenchX\cite{zhou2024benchx} & VLP模型 & 线性探测、微调 & 分类、分割、报告生成性能 \\
+XBench\cite{luo2025xbench} & VLP模型 & 零样本 & 解释与专家标注的一致性 \\
+Saporta等\cite{saporta2022benchmarking} & 有监督分类模型的显著图方法 & 微调 & 显著图与专家标注的一致性 \\
+CheXclusion\cite{seyyed2021chexclusion} & 有监督分类模型 & 微调 & 亚组公平性 \\
+Xu等\cite{xu2024calibration} & CheXzero & 零样本 & 校准 \\
+Nechaev等\cite{nechaev2025samples} & 基础模型 & 微调 & 分类性能随标注量的变化 \\
 \midrule
-CliniXBench（本章） & VLP、监督、自监督共14个模型 & 零样本、线性探测、微调 & 分类性能、公平性、鲁棒性、定位、校准、标注效率 & 嵌套标注子集 \\
+CliniXBench（本章） & VLP、监督、自监督共14个模型 & 零样本、线性探测、微调 & 分类性能、公平性、鲁棒性、定位、校准、标注效率（嵌套标注子集） \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}

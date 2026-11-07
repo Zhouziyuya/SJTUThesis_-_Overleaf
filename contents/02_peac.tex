@@ -258,7 +258,7 @@ PEAC$^{-3}$ & ViT-B & 224 & 224 & 16 & $14\times14$ & 196 & ViT backbone比较 \
 迁移时对编码器做全量微调（full fine-tuning，FT）。分类任务中，ViT-B在[CLS] token的输出后接随机初始化的线性层，SwinV1-B对最后一级特征图平均池化后接线性层。分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化，肺、心脏和锁骨各训练一个分割模型。微调采用AdamW\cite{loshchilov2017decoupled}优化器与cosine学习率调度，linear warmup 20轮，最大学习率$5\times10^{-4}$；分类训练150轮，分割训练500轮；输入为$448\times448$与$224\times224$时batch size分别为32和128，每组实验使用1张RTX 3090显卡。结果以5次独立实验的“均值$\pm$标准差”报告。
 
 \paragraph{对比方法}
-对比的初始化方式包括：随机初始化；ImageNet-1K/21K\cite{deng2009imagenet}与ChestX-ray14上的全监督预训练；在ImageNet上预训练的MoCo~v3\cite{chen2021empirical}、SimMIM\cite{xie2022simmim}、DINO\cite{caron2021emerging}、BEiT\cite{bao2021beit}与MAE\cite{he2022masked}；在ChestX-ray14上预训练的SimSiam\cite{chen2021exploring}、MoCo~v2\cite{chen2020improved}、Barlow Twins\cite{zbontar2021barlow}、SimMIM和POPAR。比较在同一backbone内进行。器官分割任务另与通用分割基础模型SAM\cite{kirillov2023segment}及其医学影像版本MedSAM\cite{ma2024medsam}比较，比较方式见第\ref{sec:peac-limited}节。表中青色底表示：经独立双样本$t$检验，该结果与最优结果无显著差异（显著性水平0.05）。
+对比的初始化方式按预训练数据分为两组。第一组为在自然图像上预训练的模型，直接加载官方发布的权重：ImageNet-1K/21K\cite{deng2009imagenet}全监督预训练，以及在ImageNet-1K上自监督预训练的MoCo~v3\cite{chen2021empirical}、SimMIM\cite{xie2022simmim}、DINO\cite{caron2021emerging}、BEiT\cite{bao2021beit}与MAE\cite{he2022masked}（表\ref{tab:peac-classification}与表\ref{tab:peac-natural}）；这组比较同时改变了预训练数据与方法，用于回答“在约8.6万张胸片上自监督预训练能否优于在大规模自然图像上预训练”。第二组为在ChestX-ray14训练集上按本章相同的数据与划分重新预训练的模型：ChestX-ray14全监督预训练，以及自监督的SimSiam\cite{chen2021exploring}、MoCo~v2\cite{chen2020improved}、Barlow Twins\cite{zbontar2021barlow}、SimMIM和POPAR（表\ref{tab:peac-medical}与表\ref{tab:peac-increment}）；这组比较只改变预训练方法，用于分离方法本身的作用。随机初始化作为两组共同的下界。比较均在同一backbone内进行。器官分割任务另与通用分割基础模型SAM\cite{kirillov2023segment}及其医学影像版本MedSAM\cite{ma2024medsam}比较，比较方式见第\ref{sec:peac-limited}节。表中青色底表示：经独立双样本$t$检验，该结果与最优结果无显著差异（显著性水平0.05）。
 
 \subsection{与现有预训练方法的比较}\label{sec:peac-transfer}
 \paragraph{与全监督预训练的比较}
@@ -528,12 +528,12 @@ PEAC$_{(o,a,g)}$ & & \cmark & \cmark & \cmark & \cmark & \cmark & \xmark & 82.67
 \end{figure}
 
 \paragraph{解剖标志点嵌入分布}
-从54个标志点中预先指定7个具有明确解剖含义、在空间上互不相邻的标志点，分布于颈肩部中线、两侧上肺野、两侧肺门和两侧下肺野，用于检验嵌入对不同解剖结构的区分度；这7个标志点在所有对比方法上保持相同。提取各标志点所在图像块的嵌入并用t-SNE降维，结果如图\ref{fig:peac-tsne-full}所示，图中左侧胸片上的彩色圆点标出了7个标志点的位置，颜色与各方法子图中的簇一一对应。PEAC的7类标志点各自形成边界清晰的簇；SimMIM与POPAR中不同标志点大面积重叠，DINO的簇之间也存在明显交叠。去掉局部嵌入一致性的PEAC$_{(o,a,g)}$虽然仍能形成若干簇，但簇边界模糊，部分标志点相互混杂。结合消融结果可以看到，局部嵌入一致性对分类指标的提升虽小，却明显提高了图像块嵌入对不同解剖结构的区分度。
+从54个标志点中预先指定7个具有明确解剖含义、在空间上互不相邻的标志点，分布于颈肩部中线、两侧上肺野、两侧肺门和两侧下肺野，用于检验嵌入对不同解剖结构的区分度；这7个标志点在所有对比方法上保持相同。提取各标志点所在图像块的嵌入并用t-SNE降维，结果如图\ref{fig:peac-tsne-full}所示，图中左侧胸片上的彩色圆点标出了7个标志点的位置，颜色与各方法子图中的簇一一对应。图中对比的SimMIM、POPAR与DINO均为在ChestX-ray14上重新预训练的SwinV1-B模型，与PEAC使用相同的预训练数据。PEAC的7类标志点各自形成边界清晰的簇；SimMIM与POPAR中不同标志点大面积重叠，DINO的簇之间也存在明显交叠。去掉局部嵌入一致性的PEAC$_{(o,a,g)}$虽然仍能形成若干簇，但簇边界模糊，部分标志点相互混杂。结合消融结果可以看到，局部嵌入一致性对分类指标的提升虽小，却明显提高了图像块嵌入对不同解剖结构的区分度。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=.96\linewidth,height=.40\textheight,keepaspectratio,pagebox=cropbox]{thesis/exp_peac-tsne-full.pdf}
-\bicaption{不同方法的解剖标志点嵌入分布（t-SNE）。左侧胸片上的彩色圆点为预先指定的7个解剖标志点（取自ChestLandmarks的54个专家标注标志点），各子图中的簇颜色与之对应}{t-SNE visualization of anatomical landmark embeddings from different methods. Colored dots on the radiograph (left) mark the 7 pre-specified anatomical landmarks from the 54 expert-annotated landmarks of ChestLandmarks; cluster colors correspond to the dots}
+\bicaption{不同方法的解剖标志点嵌入分布（t-SNE）。左侧胸片上的彩色圆点为预先指定的7个解剖标志点（取自ChestLandmarks的54个专家标注标志点），各子图中的簇颜色与之对应；对比方法均在ChestX-ray14上预训练}{t-SNE visualization of anatomical landmark embeddings from different methods. Colored dots on the radiograph (left) mark the 7 pre-specified anatomical landmarks from the 54 expert-annotated landmarks of ChestLandmarks; cluster colors correspond to the dots. All compared methods are pretrained on ChestX-ray14}
 \label{fig:peac-tsne-full}
 % 实验来源：PEAC_arXiv_BMVC/images/tsne.pdf
 \end{figure}

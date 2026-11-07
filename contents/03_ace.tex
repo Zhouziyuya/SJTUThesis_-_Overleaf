@@ -253,7 +253,7 @@ ChestX-ray14 & 弱监督病灶定位 & 测试集中880张带边界框（bounding
 \end{table}
 
 \paragraph{对比方法}
-对比方法分为五类：（1）随机初始化，以及在ImageNet-1K\cite{deng2009imagenet}或ChestX-ray14上全监督预训练的模型；（2）以全局特征为目标的DINO\cite{caron2021emerging}和BYOL\cite{grill2020bootstrap}；（3）以局部特征为目标的SelfPatch\cite{yun2022patch}和SimMIM\cite{xie2022simmim}；（4）利用图像固有结构与解剖规律的Adam\cite{hosseinzadeh2023towards}、DropPos\cite{wang2023droppos}、POPAR\cite{pang2025popar}、PEAC\cite{zhou2023learning}和ACE\cite{zhou2025ace}；（5）在大规模胸片上预训练并公开发布的基础模型（foundation model）Adam-v2\cite{expand-adam}、RAD-DINO\cite{perez2025exploring}、Ark\cite{ma2023foundation}、EVA-X\cite{yao2025eva}和CheSS\cite{cho2023chess}，以及第\ref{sec:ace-ablation}节与ACE比较时用到的视觉—语言预训练（vision-language pre-training，VLP）模型KAD\cite{zhang2023knowledge}、CheXzero\cite{tiu2022expert}和DeViDe\cite{luo2024devide}。第（2）至（4）类除Adam外均以ViT-B或SwinV1-B在ChestX-ray14上按相同设置预训练；Adam使用ResNet-50 backbone，同样在ChestX-ray14训练集上自监督预训练；第（5）类直接加载官方发布的权重。
+对比方法分为五类：（1）随机初始化，以及在ImageNet-1K\cite{deng2009imagenet}或ChestX-ray14上全监督预训练的模型；（2）以全局特征为目标的DINO\cite{caron2021emerging}和BYOL\cite{grill2020bootstrap}；（3）以局部特征为目标的SelfPatch\cite{yun2022patch}和SimMIM\cite{xie2022simmim}；（4）利用图像固有结构与解剖规律的Adam\cite{hosseinzadeh2023towards}、DropPos\cite{wang2023droppos}、POPAR\cite{pang2025popar}、PEAC\cite{zhou2023learning}和ACE\cite{zhou2025ace}；（5）在大规模胸片上预训练并公开发布的基础模型（foundation model）Adam-v2\cite{expand-adam}、RAD-DINO\cite{perez2025exploring}、Ark\cite{ma2023foundation}、EVA-X\cite{yao2025eva}和CheSS\cite{cho2023chess}，以及第\ref{sec:ace-ablation}节与ACE比较时用到的视觉—语言预训练（vision-language pre-training，VLP）模型KAD\cite{zhang2023knowledge}、CheXzero\cite{tiu2022expert}和DeViDe\cite{luo2024devide}。第（2）至（4）类除Adam外均以ViT-B或SwinV1-B在ChestX-ray14训练集上按与ACE-v2相同的设置（相同backbone、输入分辨率、训练轮次与优化器）重新预训练，不使用其官方发布的ImageNet权重，以排除预训练数据的影响，其中DINO即指这一在胸片上重新预训练的版本；Adam使用ResNet-50 backbone，同样在ChestX-ray14训练集上自监督预训练；第（5）类为在大规模胸片上预训练并公开发布的基础模型，直接加载官方权重，其中RAD-DINO是以DINOv2框架在约88.3万张胸片上训练的ViT-B，与第（2）类中在ChestX-ray14上重新预训练的DINO不是同一模型。
 
 \paragraph{实现细节}
 预训练沿用DINO的优化设置\cite{caron2021emerging}：AdamW优化器，初始学习率$5\times10^{-4}$，前10轮linear warmup，共100轮；权重衰减按余弦规律由0.04增至0.4，每卡batch size为8。ChestX-ray1M上的预训练使用4张NVIDIA A100显卡，ChestX-ray14上使用4张NVIDIA A6000显卡。下游任务以预训练的教师编码器初始化并进行全量微调：分类任务在编码器后接随机初始化的线性层；分割任务采用UperNet\cite{xiao2018unified}，编码器以预训练权重初始化，解码器随机初始化；关键点检测采用相同的UperNet结构，以$11\times11$的高斯热图表示每个标志点并进行热图回归\cite{sun2019deep}。微调采用AdamW与cosine学习率调度，基础学习率$1\times10^{-4}$；分类共150轮、前20轮linear warmup，分割训练500轮；使用2张A6000显卡，每卡batch size为32。每项实验至少重复3次，以“均值$\pm$标准差”报告，并以独立双样本$t$检验比较各方法与最优方法的差异。
@@ -448,7 +448,7 @@ ACE & SwinV1-B & 82.83$\pm$0.08 & \nsig\best{97.87$\pm$0.29} & 74.31$\pm$0.16 & 
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{指标与标记同表\ref{tab:acev2-init}。除ACE-v2主模型在ChestX-ray1M上预训练外，其余方法均在ChestX-ray14上预训练。}
+\tablenote{指标与标记同表\ref{tab:acev2-init}。除ACE-v2主模型在ChestX-ray1M上预训练外，其余方法（含DINO、BYOL、SelfPatch、SimMIM、DropPos）均在ChestX-ray14上按相同设置重新预训练，不使用官方ImageNet权重。}
 \end{table}
 
 \paragraph{与大规模胸片基础模型的比较}
@@ -767,7 +767,7 @@ DeViDe & ViT-B & 81.32$\pm$0.08 & \nsig\best{98.03$\pm$0.24} & 73.86$\pm$0.42 & 
 \end{tabular}
 \end{adjustbox}
 \endgroup
-\tablenote{ChestX-ray14与Shenzhen为AUC（\%），RSNA为准确率（\%），分割为Dice（\%）。最优结果加粗，次优结果加下划线；浅蓝色底纹表示与该列最优结果的差异不显著（独立双样本$t$检验，$p=0.05$）。KAD、CheXzero与DeViDe在MIMIC-CXR上预训练，直接加载其发布的权重。ChestX-Det\cite{lian2021structure}共3578张，13类病灶合并为单一前景，按官方划分，训练集中取10\%作验证；其余数据集的划分见表\ref{tab:ace-task-map}。}
+\tablenote{ChestX-ray14与Shenzhen为AUC（\%），RSNA为准确率（\%），分割为Dice（\%）。最优结果加粗，次优结果加下划线；浅蓝色底纹表示与该列最优结果的差异不显著（独立双样本$t$检验，$p=0.05$）。KAD、CheXzero与DeViDe在MIMIC-CXR上预训练，直接加载其发布的权重；DINO、BYOL、SelfPatch、DropPos、POPAR、PEAC与ACE均在ChestX-ray14上按相同设置预训练。ChestX-Det\cite{lian2021structure}共3578张，13类病灶合并为单一前景，按官方划分，训练集中取10\%作验证；其余数据集的划分见表\ref{tab:ace-task-map}。}
 \end{table}
 
 \paragraph{组合分解目标向眼底影像的推广}

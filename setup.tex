@@ -265,6 +265,8 @@
 % Overleaf 与 TeX Live 均自带 Noto CJK；若本地没有该字体，可改为 Songti SC（macOS）或 SimSun（Windows）。
 \setCJKfallbackfamilyfont{rm}{Noto Serif CJK SC}
 \setCJKfallbackfamilyfont{sf}{Noto Sans CJK SC}
+% 显式的补字字体命令：对个别生僻字可写成 {\rarecjk 玥}。
+\newCJKfontfamily[rarecjk]\rarecjk{Noto Serif CJK SC}
 \newcommand{\cmark}{\ding{51}}
 \newcommand{\xmark}{\ding{55}}
 % 最优/次优标注：\best{}加粗，\second{}下划线；本文方法所在行底色

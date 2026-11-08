@@ -18,8 +18,8 @@
 \bicaption{CliniXBench与现有胸片基础模型评估工作的比较}{Comparison of CliniXBench with existing evaluation studies of chest X-ray foundation models}
 \label{tab:clinix-bench-compare}
 \begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.2}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{llll}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 评估工作 & 评价对象 & 迁移设定 & 评价维度 \\
 \midrule
@@ -32,8 +32,7 @@ Nechaev等\cite{nechaev2025samples} & 基础模型 & 微调 & 分类性能随标
 \midrule
 CliniXBench（本章） & VLP、监督、自监督共14个模型 & 零样本、线性探测、微调 & 分类性能、公平性、鲁棒性、定位、校准、标注效率（嵌套标注子集） \\
 \bottomrule
-\end{tabular}
-\end{adjustbox}
+\end{tabularx}
 \endgroup
 \end{table}
 
@@ -384,7 +383,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 参照基线的位置进一步说明胸片预训练的价值取决于迁移设定。线性探测下，ImageNet预训练的ViT-B、SwinV1-B和ResNet-50的平均AUC为77.0\%$\sim$80.0\%，低于除Lamps与Adam-v2之外的全部基础模型；在ChestX-ray14上，ImageNet预训练的ViT-B为72.9\%，而KAD为79.3\%、Ark+为84.4\%。全量微调后，三种ImageNet基线的平均AUC升至86.2\%$\sim$86.9\%，超过了CheXzero（84.4\%）、MedKLIP（85.9\%）和RadZero（80.3\%），与KAD、DeViDe和Adam-v2相差不到1个百分点；SwinV1-B在ChestX-ray14上达到81.6\%，高于7个VLP模型中的大多数，在CheXpert上达到86.5\%，也高于其中的一部分。随机初始化的模型微调后仍明显较弱，ViT-B仅为71.7\%，SwinV1-B为78.3\%，ResNet-50为83.6\%，说明预训练本身是必要的。因此，在目标任务标注较少或编码器基本不更新时，胸片领域预训练的优势最明显；标注充足且允许全量微调时，这一优势会被压缩，但领先的胸片预训练模型仍高于ImageNet基线。此外，第\ref{sec:clinix-exposure}节的重叠检查表明，Ark+、Foundation X、Lamps和Adam-v2等模型在预训练中使用了CheXpert、ChestX-ray14、RSNA Pneumonia和VinDr-CXR的训练划分，RAD-DINO使用了完整的ChestX-ray14与BRAX，它们在这些数据集上的线性探测与微调结果包含了域内初始化的贡献，与未接触过这些数据的VLP模型比较时应考虑这一差异。
 
 \subsection{亚组公平性}\label{sec:clinix-fair}
-本节在CheXpert、ChestX-ray14和BRAX三个提供人口学信息的数据集上，分析各模型在不同人口亚组之间的差异。图\ref{fig:clinix-fairness-all}给出各模型在三种迁移设定下的DEOdds，图\ref{fig:clinix-fairness-gap}同时给出与阈值无关的最大—最小AUC差，并以归一化后的两项指标联合比较各模型。下面从DEOdds与总体分类性能的关系、下游迁移设定对亚组差异的影响、两项指标给出的不同结论以及不同人口属性四个方面展开。
+本节在CheXpert、ChestX-ray14和BRAX三个提供人口学信息的数据集上，分析各模型在不同人口亚组之间的差异。图\ref{fig:clinix-fairness-all}给出各模型在三种迁移设定下的DEOdds。下面从DEOdds与总体分类性能的关系、下游迁移设定对亚组差异的影响以及不同人口属性三个方面展开。
 
 \begin{figure}[htbp]
 \centering
@@ -394,24 +393,17 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 % 实验来源：papers/Xbench___MIA2026/Nature2026/figs/fairness_stacked.pdf
 \end{figure}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{thesis/exp_clinix-fairness-all.pdf}
-\bicaption{DEOdds与最大—最小AUC差的联合比较：(a) 归一化DEOdds与归一化最大—最小AUC差，两项越小越公平，虚线为Pareto前沿；(b) 各数据集与人口属性上的最大—最小AUC差（向左）与DEOdds（向右）}{Joint comparison of DEOdds and max--min AUC gap: (a) normalized DEOdds versus normalized max--min AUC gap, lower is fairer on both axes and the dashed line marks the Pareto front; (b) max--min AUC gaps (extending left) and DEOdds (extending right) for each dataset and demographic attribute}
-\label{fig:clinix-fairness-gap}
-% 实验来源：zzy_papers/CliniXBench_Submitting_Nature2026/figs/fairness_stacked.pdf
-\end{figure}
 
 \paragraph{DEOdds与总体分类性能强相关}
-线性探测与全量微调后，总体AUC越高的模型平均DEOdds越大。微调后二者在CheXpert、ChestX-ray14和BRAX上的Spearman相关分别为0.63、0.91和0.92，线性探测下在ChestX-ray14和BRAX上也已达到0.89和0.76。这说明在固定阈值下，分类性能的提升往往伴随亚组之间错误率差距的扩大，提高分类性能本身并不会带来更公平的模型。相比之下，总体AUC与最大—最小AUC差之间没有一致的关联，即分类性能高的模型在各亚组上的排序性能差距并不系统地更大。两项指标的差别说明，部分分类性能较低的模型在DEOdds上的优势，主要来自固定阈值下错误率的差异，而不是各亚组排序性能更为一致。因此，比较模型的公平性时需要同时考虑其总体分类性能，公平性也应作为独立于分类性能的维度单独评价。
+线性探测与全量微调后，总体AUC越高的模型平均DEOdds越大。微调后二者在CheXpert、ChestX-ray14和BRAX上的Spearman相关分别为0.63、0.91和0.92，线性探测下在ChestX-ray14和BRAX上也已达到0.89和0.76。这说明在固定阈值下，分类性能的提升往往伴随亚组之间错误率差距的扩大，提高分类性能本身并不会带来更公平的模型。因此，比较模型的公平性时需要同时考虑其总体分类性能，公平性也应作为独立于分类性能的维度单独评价。
 
 \paragraph{下游迁移设定改变亚组差异的大小与排序}
-零样本推理下VLP模型的DEOdds普遍较大（图\ref{fig:clinix-fairness-all}(b)）。以CheXpert为例，7个VLP模型的平均DEOdds在性别、年龄和种族上分别为13.63\%、30.55\%和35.17\%，线性探测后降为7.95\%、19.96\%和19.63\%，全量微调后为9.01\%、20.34\%和21.08\%，ChestX-ray14与BRAX上的年龄DEOdds也有类似幅度的下降。最大—最小AUC差的变化却不同向：CheXpert上VLP模型的平均种族AUC差由零样本的14.65\%降至线性探测的7.50\%和微调后的6.31\%，年龄AUC差却由6.57\%升至10.85\%和11.53\%。也就是说，训练任务特定的分类头能缩小固定阈值下各组错误率的差距，但不一定使各组的排序性能趋于一致；第\ref{sec:clinix-calib}节将说明线性探测与全量微调同时明显改善了概率校准，这可以部分解释DEOdds的下降，但不能解释AUC差的持续存在。
+零样本推理下VLP模型的DEOdds普遍较大（图\ref{fig:clinix-fairness-all}(b)）。以CheXpert为例，7个VLP模型的平均DEOdds在性别、年龄和种族上分别为13.63\%、30.55\%和35.17\%，线性探测后降为7.95\%、19.96\%和19.63\%，全量微调后为9.01\%、20.34\%和21.08\%，ChestX-ray14与BRAX上的年龄DEOdds也有类似幅度的下降。训练任务特定的分类头能缩小固定阈值下各组错误率的差距；第\ref{sec:clinix-calib}节将说明线性探测与全量微调同时明显改善了概率校准，这可以部分解释DEOdds的下降。
 
-预训练范式之间的DEOdds排序也随迁移设定改变。CheXpert上，线性探测时SSL的平均DEOdds最低，微调后VLP最低；SL在线性探测与全量微调下的DEOdds均最差，而其最大—最小AUC差在两种迁移设定下都是三类范式中最小的。同一预训练范式内部的差异也很大：RadZero的CheXpert DEOdds在线性探测下较差（性别10.13\%、年龄27.90\%、种族29.48\%），微调后变为14个模型中最低（5.88\%、14.22\%和17.22\%），同时分类性能下降；Ark+在CheXpert上分类性能最高，微调后的性别AUC差仅1.05\%，DEOdds却在各模型中靠后（12.66\%、27.10\%和22.57\%）。线性探测下，SSL组中CheXWorld的CheXpert性别DEOdds（4.80\%）和ChestX-ray14年龄DEOdds（0.50\%）最低，Adam-v2的CheXpert年龄DEOdds（11.51\%）、ChestX-ray14性别DEOdds（0.45\%）和BRAX年龄DEOdds（7.42\%）最低；但最大—最小AUC差最小的模型分散在各范式之间，MedKLIP的CheXpert性别AUC差（0.42\%）、RAD-DINO的CheXpert种族AUC差（2.13\%）和EVA-X的ChestX-ray14年龄AUC差（4.24\%）分别最小。全量微调后，最低的DEOdds多由VLP模型取得，两个SL模型的CheXpert AUC差则较小（Ark+性别1.05\%，Foundation X年龄6.87\%）；这一规律也不能推广到每个数据集，MAVL在ChestX-ray14（2.51\%）和BRAX（5.52\%）上的年龄AUC差都最小。零样本下的情况同样如此：CheXzero在CheXpert上的最大—最小AUC差最小，但其CheXpert AUC明显低于CARZero，而CARZero在零样本AUC最高的同时，年龄与种族AUC差均为第二小。可见一个较低的差异值既可能出现在总体性能高的模型上，也可能出现在总体性能低的模型上，公平性指标必须与总体和各亚组的分类性能一起解读。
+预训练范式之间的DEOdds排序也随迁移设定改变。CheXpert上，线性探测时SSL的平均DEOdds最低，微调后VLP最低；SL在线性探测与全量微调下的DEOdds均最差。同一预训练范式内部的差异也很大：RadZero的CheXpert DEOdds在线性探测下较差（性别10.13\%、年龄27.90\%、种族29.48\%），微调后变为14个模型中最低（5.88\%、14.22\%和17.22\%），同时分类性能下降；Ark+在CheXpert上分类性能最高，DEOdds却在各模型中靠后（12.66\%、27.10\%和22.57\%）。线性探测下，SSL组中CheXWorld的CheXpert性别DEOdds（4.80\%）和ChestX-ray14年龄DEOdds（0.50\%）最低，Adam-v2的CheXpert年龄DEOdds（11.51\%）、ChestX-ray14性别DEOdds（0.45\%）和BRAX年龄DEOdds（7.42\%）最低；全量微调后，最低的DEOdds多由VLP模型取得。可见一个较低的DEOdds既可能出现在总体性能高的模型上，也可能出现在总体性能低的模型上，公平性指标必须与总体和各亚组的分类性能一起解读。
 
 \paragraph{人口属性的影响}
-年龄在各数据集中产生的差异最大，线性探测与全量微调后依然存在：CheXpert上微调后各模型的年龄DEOdds仍在14\%$\sim$30\%之间，BRAX上在7\%$\sim$21\%之间；性别差异相对较小，ChestX-ray14上微调后各模型的性别DEOdds均低于4\%；CheXpert上还存在明显的种族差异，微调后各模型的种族DEOdds为17\%$\sim$25\%。三个数据集给出的结论并不一致，在一个人群中得到的公平性结论不能直接推广到另一人群。由于不同迁移设定、不同指标和不同人群给出的排序都不相同，公平性应在最终使用的迁移设定与本地阈值确定之后重新评价，并同时报告DEOdds、各亚组AUC及其最大—最小差。
+年龄在各数据集中产生的差异最大，线性探测与全量微调后依然存在：CheXpert上微调后各模型的年龄DEOdds仍在14\%$\sim$30\%之间，BRAX上在7\%$\sim$21\%之间；性别差异相对较小，ChestX-ray14上微调后各模型的性别DEOdds均低于4\%；CheXpert上还存在明显的种族差异，微调后各模型的种族DEOdds为17\%$\sim$25\%。三个数据集给出的结论并不一致，在一个人群中得到的公平性结论不能直接推广到另一人群。由于不同迁移设定和不同人群给出的排序都不相同，公平性应在最终使用的迁移设定与本地阈值确定之后重新评价，并同时报告DEOdds与各亚组的分类性能。
 
 \subsection{扰动鲁棒性}\label{sec:clinix-robust}
 本节考察模型在受控图像退化下的性能稳定性。图\ref{fig:clinix-robustness-all}给出各模型在五类扰动下的敏感性：(a)为同一张影像在强度3下的五类扰动示例，其中金属伪影给出起搏器、固定板和螺钉三种对象；(b)为对五类扰动和14类疾病等权平均后的总体绝对相对AUC变化；(c)为逐扰动类型的模型敏感性。图\ref{fig:clinix-robustness-disease}进一步给出线性探测与全量微调下逐疾病的敏感性。下面依次分析零样本下的鲁棒性、全量微调对扰动敏感性的影响、线性探测与全量微调之间鲁棒性排序的变化、不同扰动类型的影响以及疾病之间的差异。

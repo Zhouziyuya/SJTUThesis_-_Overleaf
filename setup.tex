@@ -260,6 +260,11 @@
 \usepackage{bm}
 \usepackage{makecell}
 \usepackage{pifont}
+
+% 中文备用字体：Fandol 字库缺字（如致谢中的“玥”）时自动改用 Noto Serif CJK SC 取字形。
+% Overleaf 与 TeX Live 均自带 Noto CJK；若本地没有该字体，可改为 Songti SC（macOS）或 SimSun（Windows）。
+\setCJKfallbackfamilyfont{rm}{Noto Serif CJK SC}
+\setCJKfallbackfamilyfont{sf}{Noto Sans CJK SC}
 \newcommand{\cmark}{\ding{51}}
 \newcommand{\xmark}{\ding{55}}
 % 最优/次优标注：\best{}加粗，\second{}下划线；本文方法所在行底色

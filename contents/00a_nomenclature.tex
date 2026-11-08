@@ -4,7 +4,7 @@
 \label{chap:symb}
 
 % 沿用官方模板：符号右对齐、释义左对齐，无表头和横线。
-\begin{longtable}{rl}
+\begin{longtable}{>{\raggedleft\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.72\linewidth}}
 CXR & 胸部X射线影像（Chest X-ray） \\
 SSL & 自监督学习（Self-Supervised Learning） \\
 VLP & 视觉语言预训练（Vision-Language Pre-training） \\
@@ -25,11 +25,11 @@ MCC & Matthews相关系数（Matthews Correlation Coefficient） \\
 TPR & 真阳性率（True Positive Rate） \\
 FPR & 假阳性率（False Positive Rate） \\
 ECE & 期望校准误差（Expected Calibration Error） \\
-PEAC & 全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency），第二章 \\
-ACE & 组合分解解剖一致性预训练框架（Anatomically Consistent Embeddings），第三章 \\
-ACE-v2 & 多目标循环解剖一致性预训练框架，ACE的扩展版本，第三章 \\
-HarMoE & 多源协调混合专家模型（Harmonized Mixture-of-Experts），第四章 \\
-CliniXBench & 面向临床可靠性的胸片基础模型评估基准（Clinical X-ray Benchmark），第五章 \\
+PEAC & 全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency） \\
+ACE & 组合分解解剖一致性预训练框架（Anatomically Consistent Embeddings） \\
+ACE-v2 & 多目标循环解剖一致性预训练框架（ACE的扩展版本） \\
+HarMoE & 多源协调混合专家模型（Harmonized Mixture-of-Experts） \\
+CliniXBench & 面向临床可靠性的胸片基础模型评估基准（Clinical X-ray Benchmark） \\
 $I$ & 输入影像 \\
 $f_\theta$ & 参数为$\theta$的视觉编码器 \\
 $h_{\phi_t}$ & 参数为$\phi_t$的第$t$个下游任务预测头 \\

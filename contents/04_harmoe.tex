@@ -115,7 +115,6 @@ DA-MoE借用了“多个专家、按条件选择”的混合专家思想，但�
 \endgroup
 \end{table}
 
-
 \paragraph{共享路径}
 共享路径在疾病查询与视觉词元之间计算交叉注意力（cross-attention）。第1层的查询来自文本嵌入$\mathbf F_t$，之后各层的查询由上一层的共享输出更新，键和值始终为视觉词元：
 \begin{equation}
@@ -228,7 +227,6 @@ $\lambda_{\mathrm{orth}}$和$\lambda_{\mathrm{reg}}$控制两项约束的强度�
 % （4）专家分离、两项约束和多源数据扩展各自起什么作用（第\ref{sec:harmoe-ablation}节）？
 \section{实验结果与分析}\label{sec:harmoe-exp}
 为全面评估HarMoE框架的有效性与泛化能力，本节从多个维度展开了系统的实验分析。首先，第\ref{sec:harmoe-cls}节在多个域内与域外数据集上评估了模型的零样本多标签分类性能（涵盖AUC与MCC等核心指标），以验证多源联合预训练带来的泛化增益；其次，第\ref{sec:harmoe-ground}节探究了仅在图像级分类目标监督下，模型的跨模态注意力机制能否实现准确的零样本病灶空间定位；再次，第\ref{sec:harmoe-perdisease}节深入到细粒度的逐疾病层面，剖析了HarMoE在各类别上的表现差异及潜在的性能瓶颈；最后，第\ref{sec:harmoe-ablation}节通过详尽的消融实验，定量验证了专家分离结构、两项约束损失以及多源数据扩展对模型性能的具体贡献。
-
 
 \subsection{实验设置}\label{sec:harmoe-setup}
 \paragraph{评价数据集}
@@ -548,37 +546,6 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 
 朴素联合训练与HarMoE使用完全相同的统一词表、三状态标签、掩码监督和训练轮数，唯一的区别是去掉了专家路径，因此二者的差异只能归因于DA-MoE。朴素联合训练在域内得分略高而域外全面下降，其原因可以从训练数据的构成理解：四个预训练数据集在采集设备、投照条件和标注规程上各有系统性差异，而各类疾病的患病率在数据集之间也不同，于是“影像来自哪个数据集”与“影像是否含某种疾病”在训练集中是相关的。单一共享路径没有其他地方可以存放来源信息，只能把这些与来源相关的成像特征和病理特征一起编码进同一组特征，分类头也会利用它们。这种特征在同源测试集上仍然成立，所以ChestX-ray14的AUC反而更高；在来源不同的测试集上，来源线索不再与疾病相关，依赖它们的判断便失效，OpenI与VinDr-CXR的下降幅度分别达到0.156和0.086。HarMoE的两条路径为来源相关的差异提供了专门的存放位置：训练时每个批次只经过所属来源的专家，专家按来源分别更新，而共享路径在全部来源的每一步上都被更新，只有在四个来源上都成立的特征才能稳定地降低共享路径的损失，来源特异的特征则由专家吸收；正交损失进一步要求专家特征与共享特征方向不同，专家正则限制专家的幅度，使共享路径不能把来源信息“寄存”在专家中再间接利用。推理时关闭专家，等于把来源相关的修正一并去掉，共享路径的得分因此不随来源变化。第\ref{sec:harmoe-umap-analysis}节的表征分布分析直接验证了这一机制。
 
-表\ref{tab:harmoe-extra-ablation}进一步比较了几种替代设计。其一是路由方式：在相同的共享解码器上，把按来源数据集的确定性路由换成按输入内容学习的top-$k$路由或软路由（soft routing），这两种可学习路由使用独立前馈网络作为专家，新增参数约7.09M，远多于HarMoE低秩专家的0.79M，但在OpenI和VinDr-CXR上的AUC分别为0.722和0.716、0.654和0.702，均低于HarMoE的0.836和0.753。其二是专家的组织方式：把按来源分配的多个LoRA专家换成一个所有来源共享的全局LoRA，参数量由24.4M减为23.8M，ChestDR与VinDr-CXR的AUC由0.756和0.753降为0.679和0.718，说明提升不来自LoRA增加的参数本身，而来自按来源分配与两项约束。其三是针对来源不平衡的训练策略：在朴素联合训练的基础上对各来源做均衡采样的经验风险最小化（ERM），以及不变风险最小化（IRM）\cite{arjovsky2019invariant}，二者在域内CheXpert和ChestX-ray14上与HarMoE相当（0.928和0.814、0.927和0.812，对HarMoE的0.926和0.810），但在域外ChestDR、VinDr-CXR和COVID-QU-Ex上分别只有0.690、0.726、0.815和0.683、0.719、0.810，低于HarMoE的0.756、0.753和0.916。均衡采样只改变各来源的权重，IRM试图寻找跨环境不变的预测器，二者都没有为来源特异的差异提供单独的存放位置，因此对域外泛化的改善有限。
-
-\begin{table}[htbp]
-\centering
-\bicaption{替代设计的零样本AUC比较}{Zero-shot AUC of alternative designs}
-\label{tab:harmoe-extra-ablation}
-% 实验来源：zzy_papers/HarMoE_arXiv_ACMMM/rebuttal.tex（第5、7条回复）与images/pretraining_scale_auc.png
-\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{ll*{6}{c}}
-\toprule
-消融方面 & 设置 & CheXpert & ChestX-ray14 & OpenI & ChestDR & VinDr-CXR & COVID-QU-Ex \\
-\midrule
-\multirow{2}{*}{路由方式} & 可学习top-$k$路由 & -- & -- & 0.722 & -- & 0.716 & -- \\
- & 可学习软路由 & -- & -- & 0.654 & -- & 0.702 & -- \\
-\midrule
-专家组织 & 全局LoRA（不按来源分配） & -- & -- & -- & 0.679 & 0.718 & -- \\
-\midrule
-\multirow{2}{*}{训练策略} & 均衡采样ERM & 0.928 & 0.814 & -- & 0.690 & 0.726 & 0.815 \\
- & IRM & 0.927 & 0.812 & -- & 0.683 & 0.719 & 0.810 \\
-\midrule
-预训练数据 & HarMoE（仅MIMIC-CXR） & 0.917 & 0.780 & 0.825 & 0.718 & 0.741 & -- \\
-\midrule
-\oursrow \multicolumn{2}{l}{HarMoE（完整）} & 0.926 & 0.810 & 0.836 & 0.756 & 0.753 & 0.916 \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\endgroup
-\tablenote{各替代设计均与HarMoE使用相同的预训练数据、统一词表、掩码监督与训练轮数（“仅MIMIC-CXR”除外）。“--”表示该设置未在此数据集上评价。}
-\end{table}
-
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=.96\linewidth,height=.48\textheight,keepaspectratio]{thesis/exp_harmoe-damoe-full.png}
@@ -601,7 +568,7 @@ ChestX-ray14的逐疾病定位中，心影增大的PG为1.000，Dice为0.592；�
 \paragraph{监督形式与多源数据扩展}
 图\ref{fig:harmoe-scale-full}在四个域外数据集上比较三种预训练配置：MIMIC-CXR上的图文对比学习、仅在MIMIC-CXR上训练的HarMoE（保留专家路径），以及在四个数据集上训练的HarMoE。在同样使用MIMIC-CXR的条件下，以疾病级提示监督代替图文对比，四个数据集的AUC均有提高：SIIM-ACR由0.784提高到0.936，OpenI由0.703提高到0.825，VinDr-CXR由0.673提高到0.741，ChestDR由0.716提高到0.718。在此基础上加入其余三个数据集，四项结果进一步提高：ChestDR由0.718提高到0.756，VinDr-CXR由0.741提高到0.753，OpenI由0.825提高到0.836，SIIM-ACR由0.936提高到0.943。
 
-两步提升的来源不同。第一步只改变监督形式，数据不变：疾病级提示去掉了报告中与疾病无关的描述，监督信号与零样本多标签识别的任务形式一致，SIIM-ACR上0.152的提升说明对气胸这类在报告中常以否定或不确定语气出现的征象，由LLM抽取后的明确标签比对比学习隐式对齐的报告文本更有效；ChestDR上几乎没有变化（0.716对0.718），因为ChestDR的多数长尾类别在MIMIC-CXR中本就少见，监督形式的改变不能弥补类别覆盖的不足。第二步保持监督形式不变，只增加三个标签型数据集，提升最大的恰是ChestDR（0.038）和VinDr-CXR（0.012）：这两个数据集的评价类别多，新增的CheXpert、ChestX-ray14尤其是PadChest的174类征象扩大了词表覆盖，也带来了更多样的采集条件。第一步的对比学习配置无法利用这三个数据集，因为它们没有与影像成对的英文报告；在HarMoE的提示式监督下，这些数据集与MIMIC-CXR以相同的输入形式参与训练，预训练影像由MIMIC-CXR训练集的约36.9万张扩大到约84.0万张（图\ref{fig:harmoe-scale-full}中按数据集原始规模标注为37.7万与87.3万张），各域外数据集都有提升而没有一个下降，与表\ref{tab:harmoe-extra-ablation}中仅MIMIC-CXR的HarMoE在域内数据集上也低于完整模型的结果一致。这说明在来源偏差得到控制的前提下，多源数据扩展对零样本迁移是有益的，而DA-MoE正是使这种扩展不以域外性能为代价的条件。
+两步提升的来源不同。第一步只改变监督形式，数据不变：疾病级提示去掉了报告中与疾病无关的描述，监督信号与零样本多标签识别的任务形式一致，SIIM-ACR上0.152的提升说明对气胸这类在报告中常以否定或不确定语气出现的征象，由LLM抽取后的明确标签比对比学习隐式对齐的报告文本更有效；ChestDR上几乎没有变化（0.716对0.718），因为ChestDR的多数长尾类别在MIMIC-CXR中本就少见，监督形式的改变不能弥补类别覆盖的不足。第二步保持监督形式不变，只增加三个标签型数据集，提升最大的恰是ChestDR（0.038）和VinDr-CXR（0.012）：这两个数据集的评价类别多，新增的CheXpert、ChestX-ray14尤其是PadChest的174类征象扩大了词表覆盖，也带来了更多样的采集条件。第一步的对比学习配置无法利用这三个数据集，因为它们没有与影像成对的英文报告；在HarMoE的提示式监督下，这些数据集与MIMIC-CXR以相同的输入形式参与训练，预训练影像由MIMIC-CXR训练集的约36.9万张扩大到约84.0万张（图\ref{fig:harmoe-scale-full}中按数据集原始规模标注为37.7万与87.3万张），各域外数据集都有提升而没有一个下降。这说明在来源偏差得到控制的前提下，多源数据扩展对零样本迁移是有益的，而DA-MoE正是使这种扩展不以域外性能为代价的条件。
 
 \begin{figure}[htbp]
 \centering

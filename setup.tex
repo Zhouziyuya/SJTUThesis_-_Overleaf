@@ -286,3 +286,25 @@
 
 % 中英混排长句的断行容错，不改变模板字号、行距或页边距。
 \setlength{\emergencystretch}{2em}
+
+% ---------- 盲审版本开关 ----------
+% main.tex 为正式版，main_review.tex 以 review 文档类选项编译为盲审版。
+% \IfReviewTF{盲审版内容}{正式版内容}；fullonly / reviewonly 环境只在对应版本输出其内容。
+% 模板在 review 模式下自动：标题页隐去作者、学号、导师；不输出致谢；
+% 成果目录则由 contents/achievements.tex 中的两个环境分别给出署名版与匿名版。
+\ExplSyntaxOn
+\NewDocumentCommand{\IfReviewTF}{+m +m}{\bool_if:NTF \g__sjtu_review_bool {#1} {#2}}
+\NewDocumentEnvironment{fullonly}{+b}{\bool_if:NF \g__sjtu_review_bool {#1}}{}
+\NewDocumentEnvironment{reviewonly}{+b}{\bool_if:NT \g__sjtu_review_bool {#1}}{}
+% 盲审版仍需附空白的原创性声明及使用授权书（作者、导师处均不签名）；
+% 模板的 review 模式默认不输出该页，这里临时关闭开关强制输出。
+\NewDocumentCommand{\blankcopyrightpage}{}{
+  \bool_if:NTF \g__sjtu_review_bool
+    {
+      \bool_gset_false:N \g__sjtu_review_bool
+      \copyrightpage
+      \bool_gset_true:N \g__sjtu_review_bool
+    }
+    { \copyrightpage }
+}
+\ExplSyntaxOff

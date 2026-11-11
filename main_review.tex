@@ -1,0 +1,34 @@
+% !TeX encoding = UTF-8
+% !TeX program = xelatex
+% 盲审版主文件：与 main.tex 的唯一区别是文档类加了 review 选项，其余结构保持一致。
+% review 模式下模板自动处理：
+%   * 中英文标题页隐去作者姓名、学号、导师姓名，保留院系、专业、学位及论文题目；
+%   * 致谢（acknowledgements 环境）不输出；
+%   * 成果目录只输出 contents/achievements.tex 中 reviewonly 环境里的匿名条目。
+% 原创性声明及使用授权书由 setup.tex 中的 \blankcopyrightpage 强制输出，作者、导师签名处均留空。
+% 若修改 main.tex 的章节结构，请同步修改本文件。
+\documentclass[type=doctor,cjk-font=fandol,review]{sjtuthesis}
+\input{setup}
+\begin{document}
+\maketitle
+\blankcopyrightpage
+\frontmatter
+\input{contents/00_abstract}
+\tableofcontents
+\listoffigures
+\listoftables
+\listofalgorithms
+\input{contents/00a_nomenclature}
+\mainmatter
+\input{contents/01_intro}
+\input{contents/02_peac}
+\input{contents/03_ace}
+\input{contents/04_harmoe}
+\input{contents/05_clinixbench}
+\input{contents/06_summary}
+\printbibliography[heading=bibintoc]
+\backmatter
+\input{contents/achievements}
+% 致谢在 review 模式下由模板自动隐去，此处保留引用以与 main.tex 结构一致。
+\input{contents/acknowledgements}
+\end{document}

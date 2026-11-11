@@ -1,7 +1,12 @@
 % !TEX root = ../main.tex
 % 2026-10-21重写：按作者要求删除拟投稿论文，CliniXBench改为Nature Biomedical Engineering在投，新增三项授权发明专利（信息取自专利证书）。
+% 2026-11-11：新增盲审版（reviewonly 环境）。盲审要求成果不出现作者或他人姓名，只以第几作者注明；
+%   正式版（fullonly 环境）内容未改。两个版本条目一一对应，修改时请同步。
 % *表示共同第一作者，\dag表示通讯作者；本人姓名加粗。
 \begin{achievements}
+
+% ======================= 正式版（署名） =======================
+\begin{fullonly}
 \subsection*{已发表论文}
 \begin{enumerate}
 \item \textbf{Zhou Z}, et al. Learning Anatomically Consistent Embedding for Chest Radiography[C]//Proceedings of the British Machine Vision Conference (BMVC). 2023: Paper 617.（第一作者，CCF-C类会议）
@@ -26,4 +31,33 @@
 \item \textbf{周紫玉}, 丁晓伟. 组合与解构的块匹配学习解剖一致性的自监督方法和系统: 中国, ZL202511321786.1[P]. 2026-08-04.
 \item 刘剑楠, \textbf{周紫玉}, 丁晓伟, 韩婧. 一种基于自监督多模态融合的医学图像配准方法: 中国, ZL202411960769.8[P]. 2025-08-05.
 \end{enumerate}
+\end{fullonly}
+
+% ======================= 盲审版（匿名，只注明第几作者） =======================
+\begin{reviewonly}
+\subsection*{已发表论文}
+\begin{enumerate}
+\item Learning Anatomically Consistent Embedding for Chest Radiography[C]//Proceedings of the British Machine Vision Conference (BMVC). 2023: Paper 617.（第一作者，CCF-C类会议）
+\item ACE: Anatomically Consistent Embeddings in Composition and Decomposition[C]//Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV). 2025: 3823--3833.（第一作者）
+\item Lamps: Learning Anatomy from Multiple Perspectives via Self-Supervision in Chest Radiographs[C]//Foundation Models for General Medical AI: Third International Workshop, MedAGI 2025, Held in Conjunction with MICCAI 2025. Springer, 2025.（第一作者）
+\item HarMoE: Multi-Source Chest Radiograph Pretraining with Dataset-Disentangled Experts[C]//Proceedings of the 34th ACM International Conference on Multimedia (ACM MM). 2026. DOI: 10.1145/3767308.3835205.（共同第一作者第二位，CCF-A类会议）
+\item DeViDe: Faceted Medical Knowledge to Enhance Vision Foundation Model Pretraining for Radiology[C]//Proceedings of the 2025 IEEE International Conference on Bioinformatics and Biomedicine (BIBM). IEEE, 2025: 1779--1782. DOI: 10.1109/BIBM66473.2025.11357035.（共同第一作者第二位，CCF-B类会议）
+\item From Slice to Sequence: Cohesive and Consistent Few-Shot Medical Image Segmentation via SAM2[J]. Displays, 2026: 103464.（第一作者，中科院二区，IF: 3.9）
+\end{enumerate}
+
+\subsection*{在投论文}
+\begin{enumerate}
+\item ACE-v2: Learning Anatomically Consistent Embeddings via Patch Matching with Composition and Decomposition[J]. Medical Image Analysis, 2026, 大修后再审（Major Revision）.（第一作者，中科院一区，IF: 14.0）
+\item CliniXBench: A Unified Benchmark of Chest X-ray Foundation Models Beyond Accuracy[J]. Nature Biomedical Engineering, 2026, 审稿中（Under Review）.（共同第一作者第二位，中科院一区，IF: 26.3）
+\item Artificial Intelligence for Detecting Gastrointestinal Abnormalities in Patients with Inflammatory Bowel Disease: A Multicenter Analysis and Establishment of Endoscopic Image Database[J]. MedComm, 2026, 修回后再审（Under Revision Review）.（共同第一作者第二位，第一位为医生，中科院一区，IF: 14.1）
+\end{enumerate}
+
+\subsection*{授权发明专利}
+\begin{enumerate}
+\item 医学图像可合成分解的解剖一致性自监督学习方法及系统: 中国, ZL202411926190.X[P]. 2025-10-28.（第一发明人）
+\item 组合与解构的块匹配学习解剖一致性的自监督方法和系统: 中国, ZL202511321786.1[P]. 2026-08-04.（第一发明人）
+\item 一种基于自监督多模态融合的医学图像配准方法: 中国, ZL202411960769.8[P]. 2025-08-05.（第二发明人）
+\end{enumerate}
+\end{reviewonly}
+
 \end{achievements}

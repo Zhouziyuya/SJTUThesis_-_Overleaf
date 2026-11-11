@@ -16,11 +16,17 @@ else
 	OPEN = open
 endif
 
-.PHONY : all pvc view wordcount clean cleanall FORCE_MAKE
+.PHONY : all review pvc view wordcount clean cleanall FORCE_MAKE
 
 all : $(THESIS).pdf
 
 $(THESIS).pdf : $(THESIS).tex FORCE_MAKE
+	@latexmk $(LATEXMK_OPT) $<
+
+# 盲审版：make review
+review : main_review.pdf
+
+main_review.pdf : main_review.tex FORCE_MAKE
 	@latexmk $(LATEXMK_OPT) $<
 
 pvc : $(THESIS).tex

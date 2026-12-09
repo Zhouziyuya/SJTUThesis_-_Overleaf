@@ -248,7 +248,7 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 对每个疾病分别计算AUC，再对各疾病取等权平均。零样本指标由VLP模型直接输出的得分计算；线性探测与全量微调对5次实验分别计算后汇总。分类性能的评价共涉及9个评价设置。8个数据集中，VinDr-CXR同时提供两类标签：一类是6种影像级的全局诊断（如肺结核、肺炎），另一类是22种带有病灶框的局部征象（如结节、胸腔积液）。两类标签的粒度不同，因此分别作为VinDr-global与VinDr-local两个设置评价；其余7个数据集各对应一个设置。
 
 \paragraph{亚组公平性}
-公平性在提供人口学信息的三个数据集上评价：CheXpert按性别、年龄和种族分组，ChestX-ray14与BRAX按性别和年龄分组。年龄按预先设定的区间离散化，CheXpert与BRAX为20$\sim$40、40$\sim$60、60$\sim$80和80岁以上，ChestX-ray14另设0$\sim$20岁组。亚组差异采用均衡几率差异（difference in equalized odds，DEOdds）\cite{agarwal2018reductions}衡量，它比较各组在阈值$t$下的真阳性率与假阳性率：
+公平性在提供人口学信息的三个数据集上评价：CheXpert按性别、年龄和种族分组，ChestX-ray14与BRAX按性别和年龄分组。年龄按预先设定的区间离散化，CheXpert与BRAX为20$\sim$40、40$\sim$60、60$\sim$80和80岁以上，ChestX-ray14另设0$\sim$20岁组。各亚组的测试影像数与阳性样本数见表\ref{tab:clinix-subgroup}。亚组差异采用均衡几率差异（difference in equalized odds，DEOdds）\cite{agarwal2018reductions}衡量，它比较各组在阈值$t$下的真阳性率与假阳性率：
 \begin{equation}
  \operatorname{TPR}_g(t)=P(s\geq t\mid y=1,g),\qquad
  \operatorname{FPR}_g(t)=P(s\geq t\mid y=0,g),
@@ -259,7 +259,53 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
  \operatorname{DEOdds}_c=\max_{g,g'\in\mathcal G}\max\Bigl(\bigl|\operatorname{TPR}_g(t)-\operatorname{TPR}_{g'}(t)\bigr|,\ \bigl|\operatorname{FPR}_g(t)-\operatorname{FPR}_{g'}(t)\bigr|\Bigr),
  \label{eq:clinix-deodds}
 \end{equation}
-其中$\mathcal G$为该人口属性下的分组集合。某组在第$c$类上缺少阳性或阴性样本时，其TPR或FPR无定义，该组不参与计算；有效分组少于两个的类别不计入。模型的DEOdds为各类别$\operatorname{DEOdds}_c$的平均（CheXpert只对这5个类别取平均，与分类性能评价一致），越小表示各组的错误率越接近。DEOdds依赖于所选的工作点，作为补充，另计算各亚组AUC的最大值与最小值之差，即最大—最小AUC差，它与阈值无关，反映的是各组排序性能的差异。线性探测与全量微调的公平性指标在5次实验上汇总；零样本模型的预测是确定的，其不确定性以测试样本的bootstrap重采样估计。总体AUC与DEOdds之间的关系用Spearman秩相关描述。CheXpert是唯一同时包含三种人口属性的数据集，另用于比较不同迁移设定下的模型排名：对每个模型取性别、年龄、种族三个属性上DEOdds排名的平均，以Spearman相关衡量不同迁移设定之间排名的一致性。
+其中$\mathcal G$为该人口属性下的分组集合。某组在第$c$类上缺少阳性或阴性样本时，其TPR或FPR无定义，该组不参与计算；有效分组少于两个的类别不计入。由于式\eqref{eq:clinix-deodds}取所有组对之间差值的最大值，DEOdds对样本最少的亚组最为敏感：某一亚组的阳性（或阴性）样本越少，其TPR（或FPR）估计的方差越大，最大差值越容易由该组的抽样波动决定，因此解读DEOdds时需要同时参照表\ref{tab:clinix-subgroup}中各亚组的样本数。模型的DEOdds为各类别$\operatorname{DEOdds}_c$的平均（CheXpert只对这5个类别取平均，与分类性能评价一致），越小表示各组的错误率越接近。DEOdds依赖于所选的工作点，作为补充，另计算各亚组AUC的最大值与最小值之差，即最大—最小AUC差，它与阈值无关，反映的是各组排序性能的差异。线性探测与全量微调的公平性指标在5次实验上汇总；零样本模型的预测是确定的，其不确定性以测试样本的bootstrap重采样估计。总体AUC与DEOdds之间的关系用Spearman秩相关描述。CheXpert是唯一同时包含三种人口属性的数据集，另用于比较不同迁移设定下的模型排名：对每个模型取性别、年龄、种族三个属性上DEOdds排名的平均，以Spearman相关衡量不同迁移设定之间排名的一致性。
+
+\needinfo{B3-1}{表\ref{tab:clinix-subgroup}中以“--”表示的数值、CheXpert的种族分组待补充。CheXpert的性别与年龄各行按val\_labels.csv（234张，含正位与侧位）统计，年龄区间取左闭右开，待确认与本章公平性评价所用的划分、视图与区间边界一致；ChestX-ray14性别两行取自官方测试集，同样待确认。}
+
+\begin{table}[htbp]
+\centering
+\bicaption{公平性评价中各人口亚组的测试样本分布}{Distribution of test samples across demographic subgroups in the fairness evaluation}
+\label{tab:clinix-subgroup}
+\begingroup\small\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{lllrrr}
+\toprule
+数据集 & 属性 & 亚组 & 测试影像数 & 占比（\%） & 阳性样本数 \\
+\midrule
+\multirow{7}{*}{CheXpert}
+ & \multirow{2}{*}{性别} & 男 & 128 & 54.7 & 13$\sim$43 \\
+ & & 女 & 106 & 45.3 & 20$\sim$41 \\
+\cmidrule(lr){2-6}
+ & \multirow{4}{*}{年龄} & 20$\sim$40岁 & 30 & 12.8 & 4$\sim$8 \\
+ & & 40$\sim$60岁 & 69 & 29.5 & 9$\sim$23 \\
+ & & 60$\sim$80岁 & 89 & 38.0 & 7$\sim$33 \\
+ & & 80岁以上 & 42 & 17.9 & 12$\sim$22 \\
+\cmidrule(lr){2-6}
+ & 种族 & （分组待补充） & -- & -- & -- \\
+\midrule
+\multirow{7}{*}{ChestX-ray14}
+ & \multirow{2}{*}{性别} & 男 & 14,882 & 58.1 & -- \\
+ & & 女 & 10,714 & 41.9 & -- \\
+\cmidrule(lr){2-6}
+ & \multirow{5}{*}{年龄} & 0$\sim$20岁 & -- & -- & -- \\
+ & & 20$\sim$40岁 & -- & -- & -- \\
+ & & 40$\sim$60岁 & -- & -- & -- \\
+ & & 60$\sim$80岁 & -- & -- & -- \\
+ & & 80岁以上 & -- & -- & -- \\
+\midrule
+\multirow{6}{*}{BRAX}
+ & \multirow{2}{*}{性别} & 男 & -- & -- & -- \\
+ & & 女 & -- & -- & -- \\
+\cmidrule(lr){2-6}
+ & \multirow{4}{*}{年龄} & 20$\sim$40岁 & -- & -- & -- \\
+ & & 40$\sim$60岁 & -- & -- & -- \\
+ & & 60$\sim$80岁 & -- & -- & -- \\
+ & & 80岁以上 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\endgroup
+\tablenote{占比为该亚组占该数据集测试影像的比例。阳性样本数为该亚组在各评价疾病上阳性影像数的最小值$\sim$最大值，各亚组的TPR由这些样本估计。}
+\end{table}
 
 \paragraph{鲁棒性}
 鲁棒性评价对测试影像施加五类受控扰动，每类设三个强度，每张测试影像均施加扰动：（1）金属伪影，随机渲染起搏器、锁骨固定板或螺钉之一，三者分别置于影像中解剖上合理的位置并给定尺寸与角度（固定板中心位于影像的$(0.78,0.145)$处，长度为影像宽度的0.26，倾角$-4^\circ$；螺钉中心位于$(0.34,0.42)$处，长度为影像短边的0.10，倾角$25^\circ$；起搏器中心位于$(0.79,0.24)$处，长度为影像宽度的0.12），强度1$\sim$3的不透明度由0.91增至0.97，周围的光晕强度由0.08增至0.12（高斯半径1.35$\sim$2.05像素）；（2）低曝光叠加高斯噪声，像素值乘以0.90、0.80或0.70后叠加标准差为3、5或7（8位灰度）的零均值高斯噪声；（3）水平运动模糊，核宽为3、5或7像素；（4）对比度降低与gamma变换，对比度因子0.70、0.60、0.50分别配合gamma值1.35、1.50、1.70；（5）曝光变化，亮度乘以0.70、0.60或0.50。扰动在缩放与中心裁剪之后、归一化之前施加，干净影像与扰动影像的缩放、裁剪和归一化完全相同，主分析使用强度3，图\ref{fig:clinix-robustness-all}(a)给出同一张影像在强度3下的五类扰动示例。SIIM-ACR按掩码是否含阳性区域转为图像级气胸分类。对每个疾病、每次实验和每种扰动条件，先在包含该疾病的各数据集上对AUC取宏平均，再以AUC相对变化的绝对值衡量敏感性\cite{boone2023rood}：
@@ -402,6 +448,8 @@ BRAX         & 40,967 & 14类 & \cmark & \cmark & \cmark & -- & \cmark & -- \\
 
 \paragraph{人口属性的影响}
 年龄在各数据集中产生的差异最大，线性探测与全量微调后依然存在：CheXpert上微调后各模型的年龄DEOdds仍在14\%$\sim$30\%之间，BRAX上在7\%$\sim$21\%之间；性别差异相对较小，ChestX-ray14上微调后各模型的性别DEOdds均低于4\%；CheXpert上还存在明显的种族差异，微调后各模型的种族DEOdds为17\%$\sim$25\%。三个数据集给出的结论并不一致，在一个人群中得到的公平性结论不能直接推广到另一人群。由于不同迁移设定和不同人群给出的排序都不相同，公平性应在最终使用的迁移设定与本地阈值确定之后重新评价，并同时报告DEOdds与各亚组的分类性能。
+
+\needinfo{B3-2}{此处待表\ref{tab:clinix-subgroup}的数值补全后新增“亚组样本分布与差异的关系”一段：指出各属性下样本最少的亚组及其阳性样本数；说明年龄与种族的DEOdds明显高于性别，在多大程度上与亚组规模不均衡有关；结合阈值无关的最大—最小AUC差，区分由样本量造成的估计波动与各组之间稳定存在的性能差异。}
 
 \subsection{扰动鲁棒性}\label{sec:clinix-robust}
 本节考察模型在受控图像退化下的性能稳定性。图\ref{fig:clinix-robustness-all}给出各模型在五类扰动下的敏感性：(a)为同一张影像在强度3下的五类扰动示例，其中金属伪影给出起搏器、固定板和螺钉三种对象；(b)为对五类扰动和14类疾病等权平均后的总体绝对相对AUC变化；(c)为逐扰动类型的模型敏感性。下面依次分析零样本下的鲁棒性、全量微调对扰动敏感性的影响、线性探测与全量微调之间鲁棒性排序的变化以及不同扰动类型的影响。

@@ -77,6 +77,27 @@ HarMoE由三部分组成（图\ref{fig:harmoe-arch}）：多源标签统一（�
 \label{fig:harmoe-prompt}
 \end{figure}
 
+为保证抽取标签的可靠性，对第一步的结果做了两方面的复核。其一是模型复核：抽取完成后，另以一个独立的模型\needcheck{B2-1}{Qwen3-VL（30B）}对照原始报告重新审核各征象的标签，检查其与报告描述是否一致\needcheck{B2-2}{（两次结果不一致的条目如何处理，待补充）}。其二是人工复核：从MIMIC-CXR中随机抽取100份报告，由影像科医生逐份阅读报告并标注各征象是否存在，作为参考标注；\needcheck{B2-3}{其中40份另由临床医生独立标注}。评价时只统计参考标注为明确存在或明确不存在的条目，报告中表述不确定的条目不计入；以参考标注为准，计算LLM抽取标签的敏感性（参考标注为存在的条目中被抽取为1的比例）与特异性（参考标注为不存在的条目中被抽取为0的比例），结果见表\ref{tab:harmoe-label-verify}。
+
+\begin{table}[htbp]
+\centering
+\bicaption{LLM抽取标签的人工复核结果}{Manual verification of the LLM-extracted labels}
+\label{tab:harmoe-label-verify}
+\begingroup\small\setlength{\tabcolsep}{8pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{lccc}
+\toprule
+参考标注 & 报告数 & 敏感性（\%） & 特异性（\%） \\
+\midrule
+影像科医生标注 & 100 & 96.70 & 96.86 \\
+临床医生标注（子集） & 40 & 89.58 & 100.00 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\tablenote{报告随机抽自MIMIC-CXR；只统计参考标注为明确存在或明确不存在的条目。}
+\end{table}
+
+以100份报告的影像科医生标注为参考，抽取标签的敏感性与特异性分别为96.70\%和96.86\%；在临床医生标注的40份子集上，特异性为100.00\%，敏感性为89.58\%，即抽取标签在该子集上没有把不存在的征象标为阳性，误差全部来自漏标。漏标使少量阳性条目在训练中被当作阴性，而被标为阳性的条目是可信的。需要说明的是，人工复核的规模有限，且只针对MIMIC-CXR的报告；CheXpert、ChestX-ray14与PadChest直接使用各数据集发布的标签，其标注噪声未在本章另行评估。
+
 第二步，构建全局疾病词表。记第$k$个数据集的标注类别集合为$\mathcal C_k$，$k=1,\dots,K$，此处$K=4$。将各集合中的类别名统一为小写并去除首尾空白后按数据集顺序合并，某一类别仅在尚未出现时追加，得到统一疾病词表$\mathcal C=\bigcup_{k=1}^{K}\mathcal C_k$，共$|\mathcal C|=229$类。
 
 第三步，为每个样本构造三状态标签$\mathbf y_i\in\{-1,0,1\}^{|\mathcal C|}$，1、0和$-1$分别表示阳性、阴性和未知。训练时，按数据集特定的索引映射将样本的原始标签映射到全局词表，当前数据集未标注的位置一律置为$-1$。记样本$i$的已知标签集合为

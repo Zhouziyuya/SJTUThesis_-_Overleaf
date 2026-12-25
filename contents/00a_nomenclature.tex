@@ -5,44 +5,44 @@
 
 % 沿用官方模板：符号右对齐、释义左对齐，无表头和横线。
 \begin{longtable}{>{\raggedleft\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.72\linewidth}}
-CXR & 胸部X射线影像（Chest X-ray） \\
-SSL & 自监督学习（Self-Supervised Learning） \\
-VLP & 视觉语言预训练（Vision-Language Pre-training） \\
-VLM & 视觉语言模型（Vision-Language Model） \\
-MIM & 掩码图像建模（Masked Image Modeling） \\
-LP & 线性探测（Linear Probing） \\
-FT & 全量微调（Full Fine-Tuning） \\
-ViT & 视觉Transformer（Vision Transformer） \\
-MLP & 多层感知机（Multilayer Perceptron） \\
-EMA & 指数移动平均（Exponential Moving Average） \\
-MoE & 混合专家（Mixture of Experts） \\
-LoRA & 低秩适配（Low-Rank Adaptation） \\
-LLM & 大语言模型（Large Language Model） \\
-ID/OOD & 域内／域外（In-Domain／Out-of-Distribution） \\
-BCE & 二元交叉熵（Binary Cross-Entropy） \\
-AUC & 受试者工作特征曲线下面积（Area Under the ROC Curve） \\
-MCC & Matthews相关系数（Matthews Correlation Coefficient） \\
-TPR & 真阳性率（True Positive Rate） \\
-FPR & 假阳性率（False Positive Rate） \\
-ECE & 期望校准误差（Expected Calibration Error） \\
-PEAC & 全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency） \\
 ACE & 组合分解解剖一致性预训练框架（Anatomically Consistent Embeddings） \\
 ACE-v2 & 多目标循环解剖一致性预训练框架（ACE的扩展版本） \\
-HarMoE & 多源协调混合专家模型（Harmonized Mixture-of-Experts） \\
+AUC & 受试者工作特征曲线下面积（Area Under the ROC Curve） \\
+BCE & 二元交叉熵（Binary Cross-Entropy） \\
 CliniXBench & 面向临床可靠性的胸片基础模型评估基准（Clinical X-ray Benchmark） \\
-$I$ & 输入影像 \\
-$f_\theta$ & 参数为$\theta$的视觉编码器 \\
-$h_{\phi_t}$ & 参数为$\phi_t$的第$t$个下游任务预测头 \\
-$\mathcal D_{\mathrm{pre}}$ & 预训练数据分布 \\
-$\mathcal D_t$ & 第$t$个下游任务的数据 \\
-$\mathcal L$ & 优化所用的损失函数；具体分支由下标区分 \\
+CXR & 胸部X射线影像（Chest X-ray） \\
+ECE & 期望校准误差（Expected Calibration Error） \\
+EMA & 指数移动平均（Exponential Moving Average） \\
+FPR & 假阳性率（False Positive Rate） \\
+FT & 全量微调（Full Fine-Tuning） \\
+HarMoE & 多源协调混合专家模型（Harmonized Mixture-of-Experts） \\
+ID/OOD & 域内／域外（In-Domain／Out-of-Distribution） \\
+LLM & 大语言模型（Large Language Model） \\
+LoRA & 低秩适配（Low-Rank Adaptation） \\
+LP & 线性探测（Linear Probing） \\
+MCC & Matthews相关系数（Matthews Correlation Coefficient） \\
+MIM & 掩码图像建模（Masked Image Modeling） \\
+MLP & 多层感知机（Multilayer Perceptron） \\
+MoE & 混合专家（Mixture of Experts） \\
+PEAC & 全局—局部解剖一致性预训练框架（Patch Embedding of Anatomical Consistency） \\
+SSL & 自监督学习（Self-Supervised Learning） \\
+TPR & 真阳性率（True Positive Rate） \\
+ViT & 视觉Transformer（Vision Transformer） \\
+VLM & 视觉语言模型（Vision-Language Model） \\
+VLP & 视觉语言预训练（Vision-Language Pre-training） \\
 $B$ & 一个训练批次中的样本数 \\
 $d$ & 特征或投影的维度，具体取值以对应模块为准 \\
+$\mathcal D_{\mathrm{pre}}$ & 预训练数据分布 \\
+$\mathcal D_t$ & 第$t$个下游任务的数据 \\
+$f_\theta$ & 参数为$\theta$的视觉编码器 \\
+$g_s$、$g_d$ & HarMoE中的共享表示与来源特异表示 \\
+$h_{\phi_t}$ & 参数为$\phi_t$的第$t$个下游任务预测头 \\
+$I$ & 输入影像 \\
+$\mathcal L$ & 优化所用的损失函数；具体分支由下标区分 \\
+$p_i$、$y_i$ & 校准分析中的预测阳性概率与二元真实标签 \\
 $r$ & 低秩适配矩阵的秩参数 \\
 $\mu$ & 教师参数指数移动平均更新的动量系数 \\
 $\Omega_i$ & 第$i$个样本具有已知监督标签的类别集合 \\
-$g_s$、$g_d$ & HarMoE中的共享表示与来源特异表示 \\
-$p_i$、$y_i$ & 校准分析中的预测阳性概率与二元真实标签 \\
 \end{longtable}
 
 \end{nomenclature}
